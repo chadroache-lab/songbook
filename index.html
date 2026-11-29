@@ -152,6 +152,12 @@ input[type=range]{width:100%;accent-color:var(--amber);height:34px}
 .lyr-empty{padding:22px 16px;text-align:left}
 .lyr-empty h3{font-size:1.2rem;margin-bottom:6px}
 
+/* backing track shared between Lyrics and Play */
+body.v-lyrics #view-bt .sub,body.v-lyrics #view-bt h2,body.v-lyrics #view-bt .btrec,body.v-lyrics #view-bt .btloop{display:none}
+body.v-lyrics #view-bt.loaded #btSetup{display:none}
+body.v-lyrics #view-bt .ytbox{max-width:260px;margin-left:0}
+body.v-lyrics #view-bt section{padding-top:8px}
+body.stage #view-bt{position:fixed;left:-9999px;top:0;width:320px;height:180px;overflow:hidden}
 /* stage mode */
 body.stage header.top,body.stage .views,body.stage .lyr-bar,body.stage .lyr-meta,body.stage .dock{display:none!important}
 body.stage main{padding-top:calc(12px + env(safe-area-inset-top,0px))}
@@ -380,6 +386,57 @@ body.v-riffs .dock{display:none}
   </section>
 </div>
 
+<!-- BACKING TRACK (shared by Lyrics and Play) -->
+<div id="view-bt" hidden>
+  <section class="block" style="padding-top:16px">
+    <h2>Backing track</h2>
+    <p class="sub">Play along with a karaoke or backing track. Slow it down, loop the hard part, and record yourself over it.</p>
+    <div class="panel">
+      <div id="btSetup">
+      <div class="tabs" role="tablist" id="btSrcTabs" aria-label="Backing track source">
+        <button class="tab" role="tab" type="button" data-src="file" aria-selected="true">Audio file</button>
+        <button class="tab" role="tab" type="button" data-src="yt" aria-selected="false">YouTube</button>
+      </div>
+      <div id="btFile" style="margin-top:12px">
+        <p class="empty" id="btFileInfo" style="margin-bottom:10px"></p>
+        <div class="row" style="align-items:center">
+          <span class="btn filepick" id="btFilePick"><span id="btFilePickLabel">Add a backing track</span><input type="file" id="btFileInput" accept="audio/*,.mp3,.m4a,.wav,.aac" aria-label="Choose a backing track file"></span>
+          <button class="btn sm" id="btFileRemove" type="button" hidden>Remove</button>
+        </div>
+        <p class="fine">An MP3 or M4A you own, such as a karaoke track you bought. It stays on this phone and plays offline.</p>
+      </div>
+      <div id="btYt" style="margin-top:12px" hidden>
+        <div class="row">
+          <label class="f grow2" for="btYtUrl">YouTube link<input type="text" id="btYtUrl" inputmode="url" autocomplete="off" placeholder="Paste a youtube.com or youtu.be link"></label>
+          <button class="btn" id="btYtSet" type="button">Use video</button>
+        </div>
+        <p class="fine"><a id="btYtSearch" href="#" target="_blank" rel="noopener">Search YouTube for a karaoke version</a>, then use Share › Copy link on the video and paste it here. Needs an internet connection, and YouTube may show ads.</p>
+      </div>
+      </div>
+      <div class="ytbox" id="ytBox" hidden></div>
+      <div class="transport" id="btTransport" hidden>
+        <input type="range" id="btSeek" min="0" max="1000" value="0" step="1" aria-label="Position in the backing track">
+        <div class="trow">
+          <button class="btn sm" id="btBack" type="button" aria-label="Back 5 seconds">−5s</button>
+          <button class="btn primary" id="btPlay" type="button">Play</button>
+          <span class="ttime" id="btTime">0:00 / 0:00</span>
+          <label class="f" style="flex-direction:row;align-items:center;gap:6px" for="btRate">Speed
+            <select id="btRate"><option value="0.75">0.75×</option><option value="0.85">0.85×</option><option value="1" selected>1×</option></select></label>
+        </div>
+        <div class="trow btloop">
+          <button class="btn sm" id="btSetA" type="button">Set loop start</button>
+          <button class="btn sm" id="btSetB" type="button">Set loop end</button>
+          <button class="btn sm" id="btLoop" type="button" aria-pressed="false">Loop off</button>
+          <span class="ttime" id="btLoopInfo"></span>
+        </div>
+        <label class="chk btrec" for="btWithRec"><input type="checkbox" id="btWithRec" checked> Start the backing track when I record</label>
+      </div>
+      <p class="status" id="btStatus" role="status"></p>
+    </div>
+  </section>
+
+</div>
+
 <!-- LYRICS -->
 <div id="view-lyrics" hidden>
   <section class="block" style="padding-top:16px">
@@ -390,6 +447,7 @@ body.v-riffs .dock{display:none}
       <span class="sizegrp"><button class="btn sm" id="fontMinus" type="button" aria-label="Smaller text">A−</button>
       <button class="btn sm" id="fontPlus" type="button" aria-label="Larger text">A+</button></span>
       <span class="grow"></span>
+      <label class="chk" for="scrollWithTrack" style="min-height:0"><input type="checkbox" id="scrollWithTrack" checked> Start track too</label>
       <button class="btn sm" id="stageBtn" type="button">Stage view</button>
       <button class="btn sm" id="editBtn" type="button">Edit</button>
     </div>
@@ -416,51 +474,6 @@ body.v-riffs .dock{display:none}
 <!-- TAKES -->
 <div id="view-takes" hidden>
   <section class="block" style="padding-top:16px">
-    <h2>Backing track</h2>
-    <p class="sub">Play along with a karaoke or backing track. Slow it down, loop the hard part, and record yourself over it.</p>
-    <div class="panel">
-      <div class="tabs" role="tablist" id="btSrcTabs" aria-label="Backing track source">
-        <button class="tab" role="tab" type="button" data-src="file" aria-selected="true">Audio file</button>
-        <button class="tab" role="tab" type="button" data-src="yt" aria-selected="false">YouTube</button>
-      </div>
-      <div id="btFile" style="margin-top:12px">
-        <p class="empty" id="btFileInfo" style="margin-bottom:10px"></p>
-        <div class="row" style="align-items:center">
-          <span class="btn filepick" id="btFilePick"><span id="btFilePickLabel">Add a backing track</span><input type="file" id="btFileInput" accept="audio/*,.mp3,.m4a,.wav,.aac" aria-label="Choose a backing track file"></span>
-          <button class="btn sm" id="btFileRemove" type="button" hidden>Remove</button>
-        </div>
-        <p class="fine">An MP3 or M4A you own, such as a karaoke track you bought. It stays on this phone and plays offline.</p>
-      </div>
-      <div id="btYt" style="margin-top:12px" hidden>
-        <div class="row">
-          <label class="f grow2" for="btYtUrl">YouTube link<input type="text" id="btYtUrl" inputmode="url" autocomplete="off" placeholder="Paste a youtube.com or youtu.be link"></label>
-          <button class="btn" id="btYtSet" type="button">Use video</button>
-        </div>
-        <p class="fine"><a id="btYtSearch" href="#" target="_blank" rel="noopener">Search YouTube for a karaoke version</a>, then use Share › Copy link on the video and paste it here. Needs an internet connection, and YouTube may show ads.</p>
-        <div class="ytbox" id="ytBox" hidden></div>
-      </div>
-      <div class="transport" id="btTransport" hidden>
-        <input type="range" id="btSeek" min="0" max="1000" value="0" step="1" aria-label="Position in the backing track">
-        <div class="trow">
-          <button class="btn sm" id="btBack" type="button" aria-label="Back 5 seconds">−5s</button>
-          <button class="btn primary" id="btPlay" type="button">Play</button>
-          <span class="ttime" id="btTime">0:00 / 0:00</span>
-          <label class="f" style="flex-direction:row;align-items:center;gap:6px" for="btRate">Speed
-            <select id="btRate"><option value="0.75">0.75×</option><option value="0.85">0.85×</option><option value="1" selected>1×</option></select></label>
-        </div>
-        <div class="trow">
-          <button class="btn sm" id="btSetA" type="button">Set loop start</button>
-          <button class="btn sm" id="btSetB" type="button">Set loop end</button>
-          <button class="btn sm" id="btLoop" type="button" aria-pressed="false">Loop off</button>
-          <span class="ttime" id="btLoopInfo"></span>
-        </div>
-        <label class="chk" for="btWithRec"><input type="checkbox" id="btWithRec" checked> Start the backing track when I record</label>
-      </div>
-      <p class="status" id="btStatus" role="status"></p>
-    </div>
-  </section>
-
-  <section class="block">
     <h2>Record a take</h2>
     <div class="panel recbox">
       <div class="recrow">

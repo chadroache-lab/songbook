@@ -1,7 +1,7 @@
 /* Open Mic Songbook app. Everything the person adds (lyrics, ticks, settings, recordings) stays on this device. */
 (function () {
   'use strict';
-  var APP_VERSION = '1.2.2';
+  var APP_VERSION = '1.2.3';
 
   /* ---------- small helpers ---------- */
   function $(id) { return document.getElementById(id); }
@@ -434,7 +434,8 @@
   function wakeOn() { try { if (navigator.wakeLock && !wake) navigator.wakeLock.request('screen').then(function (w) { wake = w; w.addEventListener('release', function () { wake = null; }); }).catch(function () {}); } catch (e) {} }
   function wakeOff() { if (stageOn || playing || recording) return; try { if (wake) { wake.release(); wake = null; } } catch (e) {} }
   function paintScroll() {
-    var t = scrolling ? 'Pause' : 'Auto-scroll';
+    var both = !!player() && $('scrollWithTrack').checked;
+    var t = scrolling ? 'Pause' : (both ? 'Play + scroll' : 'Auto-scroll');
     $('scrollBtn').textContent = t; $('stageScroll').textContent = t;
     $('scrollBtn').setAttribute('aria-pressed', scrolling ? 'true' : 'false');
   }
@@ -455,7 +456,16 @@
     sraf = requestAnimationFrame(stepScroll);
   }
   function stopScroll() { if (!scrolling) return; scrolling = false; cancelAnimationFrame(sraf); paintScroll(); wakeOff(); }
-  function toggleScroll() { scrolling ? stopScroll() : startScroll(); }
+  function toggleScroll() {
+    var p = player(), both = !!p && $('scrollWithTrack').checked;
+    if (scrolling) { stopScroll(); if (both && p.playing()) p.pause(); return; }
+    startScroll();
+    if (scrolling && both) {
+      if (p.dur() && p.time() >= p.dur() - 1) p.seek(0);
+      if (p.time() < 1 && $('lyrRead')) { spos = Math.max(0, $('lyrRead').offsetTop - 70); window.scrollTo(0, spos); }
+      p.play();
+    }
+  }
   var stageOn = false;
   function setStage(on) {
     if (on && !$('sheet')) { toast('Add lyrics first: tap Edit and paste them.'); return; }
@@ -805,10 +815,10 @@
     if (bt.yt) { try { bt.yt.destroy(); } catch (e) {} bt.yt = null; }
     bt.ytReady = false; bt.ytId = null; bt.kind = null;
     $('ytBox').innerHTML = ''; $('ytBox').hidden = true;
-    $('btTransport').hidden = true;
+    $('btTransport').hidden = true; $('view-bt').classList.remove('loaded'); paintScroll();
   }
   function btShowTransport() {
-    $('btTransport').hidden = false;
+    $('btTransport').hidden = false; $('view-bt').classList.add('loaded'); paintScroll();
     var r = parseFloat(store.get(btKey('rate'), 1)) || 1;
     $('btRate').value = String(r);
     var p = player(); if (p) p.rate(r);
@@ -1018,13 +1028,16 @@
     if (v !== 'lyrics') { stopScroll(); if (stageOn) setStage(false); }
     if (v === 'riffs') stopM(); else if (window.RiffLab) window.RiffLab.hide();
     document.body.classList.toggle('v-riffs', v === 'riffs');
+    document.body.classList.toggle('v-lyrics', v === 'lyrics');
     view = v; store.set('view', v);
     document.querySelectorAll('.vtab').forEach(function (b) { b.setAttribute('aria-selected', b.getAttribute('data-view') === v ? 'true' : 'false'); });
     ['chart', 'lyrics', 'takes', 'riffs', 'prep', 'more'].forEach(function (n) { $('view-' + n).hidden = n !== v; });
+    $('view-bt').hidden = !(v === 'lyrics' || v === 'takes');
     var top = document.querySelector('.views').offsetTop;
     if (window.scrollY > top) window.scrollTo(0, top);
     if (v === 'lyrics') renderLyricsView();
-    if (v === 'takes') { renderTakes(); if (bt.song !== song.id) btLoad(); }
+    if (v === 'takes') renderTakes();
+    if ((v === 'lyrics' || v === 'takes') && bt.song !== song.id) btLoad();
     if (v === 'more') { renderAdmin(); renderStorage(); }
   }
   function setSong(id) {
@@ -1043,7 +1056,8 @@
     if (!$('lyrEdit').hidden) setEditing(false);
     if (view === 'lyrics') renderLyricsView();
     if (bt.song && bt.song !== song.id && !recording) { btUnload(); bt.song = null; }
-    if (view === 'takes') { renderTakes(); if (bt.song !== song.id && !recording) btLoad(); }
+    if (view === 'takes') renderTakes();
+    if ((view === 'takes' || view === 'lyrics') && bt.song !== song.id && !recording) btLoad();
     setTakeStatus(recording ? 'Still recording the take you started on another song.' : '');
   }
 
@@ -1105,6 +1119,8 @@
   $('scrollSpeed').addEventListener('input', function () { store.set('scrollSpeed', parseInt(this.value, 10)); });
   $('scrollBtn').addEventListener('click', toggleScroll);
   $('stageScroll').addEventListener('click', toggleScroll);
+  $('scrollWithTrack').checked = store.get('scrollWithTrack', '1') !== '0';
+  $('scrollWithTrack').addEventListener('change', function () { store.set('scrollWithTrack', this.checked ? '1' : '0'); paintScroll(); });
   $('stageBtn').addEventListener('click', function () { setStage(true); });
   $('stageExit').addEventListener('click', function () { setStage(false); });
   $('lyrRead').addEventListener('click', function (e) { if (stageOn && !e.target.closest('a')) toggleScroll(); });
@@ -1152,7 +1168,11 @@
     btLoad();
   });
   $('btYtUrl').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); $('btYtSet').click(); } });
-  $('btPlay').addEventListener('click', function () { var p = player(); if (!p) return; p.playing() ? p.pause() : p.play(); setTimeout(btTick, 60); });
+  $('btPlay').addEventListener('click', function () {
+    var p = player(); if (!p) return;
+    if (view === 'lyrics' && $('scrollWithTrack').checked && $('sheet')) { toggleScroll(); setTimeout(btTick, 60); return; }
+    p.playing() ? p.pause() : p.play(); setTimeout(btTick, 60);
+  });
   $('btBack').addEventListener('click', function () { var p = player(); if (p) { p.seek(p.time() - 5); btTick(); } });
   $('btRate').addEventListener('change', function () { var r = parseFloat(this.value); store.set(btKey('rate'), r); var p = player(); if (p) p.rate(r); });
   $('btSeek').addEventListener('input', function () { btSeeking = true; var p = player(); if (p && p.dur()) $('btTime').textContent = fmtDur(this.value / 1000 * p.dur()) + ' / ' + fmtDur(p.dur()); });
