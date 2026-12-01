@@ -568,7 +568,7 @@ async function tunerStart(){
   tun.hist = []; tun.silent = 99; tun.cents = 0;
   const ok = await micAdd(tunerSub);
   if (!ok){ tmsg(MIC_BLOCKED, true); return; }
-  tun.on = true; tmsg('Pluck one open string…'); paintTuner();
+  tun.on = true; tmsg('Pluck one open string…'); paintTuner(); if (window.OSBLog) window.OSBLog.act('tuner');
 }
 function tunerStop(){
   if (!tun.on) return;
@@ -676,7 +676,7 @@ function trnAnswer(pc, pos){
     trn.marks = [];
     for (let f = 0; f <= trn.maxF; f++) if ((OPEN[c.s] + f) % 12 === c.pc) trn.marks.push({s:c.s, f, cls:'ok', label:NS[c.pc]});
     trnMsg((trn.wrong ? 'Got it. ' : 'Correct. ') + NS[c.pc] + ' on the ' + STRNAME[c.s] + ' string, fret ' + c.f + ' (' + sec.toFixed(1) + ' s)', 'good');
-    trnStats(); trnBoard(); save();
+    trnStats(); trnBoard(); save(); if (window.OSBLog) window.OSBLog.act('trainer');
     trn.timer = setTimeout(trnNext, 1100);
   } else {
     if (!trn.wrong){ trn.wrong = true; trn.streak = 0; trnStats(); }
@@ -786,6 +786,7 @@ function endCheck(finished){
   $('chkgo').textContent = 'Check my playing';
   if (finished){
     if (state.playing) stopPlay();
+    if (window.OSBLog) window.OSBLog.act('checker');
     const pct = c.total ? Math.round(100 * c.res.ok / c.total) : 0;
     $('chkmsg').textContent = c.res.ok + ' of ' + c.total + ' notes on target (' + pct + '%). ' + c.res.late + ' early or late, ' + c.res.miss + ' missed. Green = right note on time, amber = right note off the beat, red = missed or wrong.';
   } else $('chkmsg').textContent = 'Stopped.';

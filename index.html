@@ -278,6 +278,31 @@ body.stage .lyr-mem{display:none!important}
 .tm-ctl input{width:5em;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 8px}
 
 
+
+/* practice log */
+.pl-top{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 22px}
+.pl-top b{font-family:var(--mono);font-size:2rem;line-height:1}
+.pl-top small{display:block;color:var(--muted);font-size:.75rem;text-transform:uppercase;letter-spacing:.06em}
+.pl-streak b{color:var(--amber-ink)}
+.pl-timer{margin-left:auto;display:flex;align-items:center;gap:12px}
+.pl-timer span{font-family:var(--mono);font-size:1.5rem;font-weight:600}
+.pl-h{font-size:1.05rem;margin:16px 0 6px}
+.pl-h small{font-family:var(--body);font-weight:400;color:var(--muted);font-size:.85rem;margin-left:6px}
+.pl-item{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.pl-item:first-child{border-top:0}
+.pl-item label{display:flex;gap:10px;align-items:flex-start;flex:1 1 auto;min-width:0;cursor:pointer}
+.pl-item input{margin-top:4px;width:20px;height:20px;flex:none;accent-color:var(--amber)}
+.pl-item b{display:block}
+.pl-item span{color:var(--muted);font-size:.9rem}
+.pl-item.done b{text-decoration:line-through;opacity:.6}
+.pl-heat svg{display:block;max-width:100%;height:auto}
+.pl-heat rect{fill:var(--bg);stroke:var(--line)}
+.pl-heat rect.l1{fill:#f6d9a4;stroke:#f6d9a4}
+.pl-heat rect.l2{fill:#eeb04f;stroke:#eeb04f}
+.pl-heat rect.l3{fill:var(--amber);stroke:var(--amber)}
+.pl-heat rect.today{stroke:var(--ink);stroke-width:2}
+.pl-heat rect.future{opacity:.35}
+
 /* chord change drill */
 .cd-pairs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
 .cd-pairs button{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:6px 14px;font:inherit;font-family:var(--mono);font-weight:600;cursor:pointer;min-height:40px}
@@ -967,6 +992,23 @@ body.v-riffs .dock{display:none}
 <!-- PREP -->
 <div id="view-prep" hidden>
   <section class="block" style="padding-top:16px">
+    <h2>Practice log</h2>
+    <p class="sub">Your streak, a plan for today and a timer. It builds itself from what you practise in the app, and stays on this device.</p>
+    <div class="panel">
+      <div class="pl-top">
+        <div class="pl-streak"><b id="plStreak">0</b><small id="plStreakLbl">day streak</small></div>
+        <div class="pl-stat"><b id="plToday">0</b><small>min today</small></div>
+        <div class="pl-stat"><b id="plWeek">0</b><small>min this week</small></div>
+        <div class="pl-timer"><span id="plClock">0:00</span><button class="btn primary" id="plTimer" type="button">Start timer</button></div>
+      </div>
+      <h3 class="pl-h">Today's plan <small id="plTotal"></small></h3>
+      <div id="plPlan"></div>
+      <h3 class="pl-h">Last 10 weeks</h3>
+      <div class="pl-heat" id="plHeat"></div>
+      <p class="fine" id="plSummary"></p>
+    </div>
+  </section>
+  <section class="block">
     <h2>Practice plan</h2>
     <p class="sub">Move on when you can play the step three times in a row without stopping.</p>
     <div class="panel" id="planList"></div>

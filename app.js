@@ -770,7 +770,7 @@
     blob.arrayBuffer().then(function (buf) {
       return putTake({ id: newId(), song: songId, data: buf, type: blob.type, kind: 'audio', size: buf.byteLength, duration: dur, bpm: state.bpm, ts: song.time || '', note: $('takeNote').value.trim().slice(0, 200), createdAt: Date.now() });
     }).then(function () {
-      askPersist(); $('takeNote').value = '';
+      askPersist(); $('takeNote').value = ''; if (window.OSBLog) window.OSBLog.act('take');
       setTakeStatus('Take saved' + (songId !== song.id ? ' to the song you started on.' : '.'));
       renderTakes();
     }).catch(function () { setTakeStatus('That take could not be saved. The phone may be out of storage.', true); });
@@ -1364,6 +1364,7 @@
       msg = parts.join(' ');
     }
     ckShow(name, exp, { res: res, extra: extra }, msg, cls);
+    if (window.OSBLog) window.OSBLog.act('chord');
   }
   function ckRun(name) {
     if (ck.on) return;
@@ -1617,11 +1618,97 @@
       degs: list.map(function (b) { return b.deg; }), bpm: Math.round(song.bpm * f), time: song.time, key: state.key, loop: loop,
       onCount: function (n, of) { $('paBar').textContent = 'Count-in ' + n + ' of ' + of; },
       onBar: function (i) { paShow(i % list.length); },
-      onEnd: function () { pa.on = false; paPaint(); }
+      onEnd: function (finished) { pa.on = false; paPaint(); if (finished && window.OSBLog) window.OSBLog.act('along'); }
     });
     if (!started) { pa.on = false; paPaint(); }
   }
   $('paGo').addEventListener('click', function () { pa.on ? paStop() : paStart(); });
+
+
+  /* ---------- practice log: streak, minutes, today's plan, 10-week calendar ---------- */
+  var plT = { on: false, t0: 0, iv: 0 };
+  function dayKey(d) { d = d || new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function logAll() { var l = store.get('log', {}); return l && typeof l === 'object' ? l : {}; }
+  function logDay(l, k) { var d = l[k] || {}; d.min = d.min || 0; d.a = d.a || {}; d.p = d.p || {}; return d; }
+  function dayActive(d) { return !!d && ((d.min || 0) > 0 || Object.keys(d.a || {}).some(function (x) { return d.a[x] > 0; })); }
+  function logStreak() {
+    var l = logAll(), n = 0, d = new Date();
+    if (!dayActive(l[dayKey(d)])) d.setDate(d.getDate() - 1);
+    while (dayActive(l[dayKey(d)]) && n < 3650) { n++; d.setDate(d.getDate() - 1); }
+    return n;
+  }
+  window.OSBLog = {
+    act: function (kind, n) {
+      var l = logAll(), k = dayKey(), d = logDay(l, k);
+      d.a[kind] = (d.a[kind] || 0) + (n || 1); l[k] = d; store.set('log', l);
+      if (view === 'prep') renderLog();
+    }
+  };
+  var PLAN_DEFS = {
+    tune:    { label: 'Tune up', min: 1, act: 'tuner', need: 1, text: 'Open the tuner on the Riffs tab and tune each string.' },
+    changes: { label: 'Chord change drill', min: 3, act: 'changes', need: 1, text: 'Drill the changes from this song on the Chart tab and beat your best.' },
+    fret:    { label: 'Fretboard drill', min: 2, act: 'trainer', need: 8, text: 'Answer eight notes in the fretboard trainer on the Riffs tab.' },
+    along:   { label: 'Play along with the song', min: 3, act: 'along', need: 1, text: 'Play the whole chart with the play-along on the Chart tab.' },
+    take:    { label: 'Record a take', min: 2, act: 'take', need: 1, text: 'Record yourself on the Play tab, then listen back or check the timing.' },
+    chord:   { label: 'Check a chord', min: 1, act: 'chord', need: 1, text: 'Strum a chord and use the Check button under its diagram on the Chart tab.' }
+  };
+  function planToday() {
+    /* two fixed items plus the two the log says you have left alone the longest */
+    var l = logAll(), kinds = ['tune', 'fret', 'take', 'chord'], since = {}, i, d, k;
+    kinds.forEach(function (x) { since[x] = 99; });
+    for (i = 0; i < 14; i++) {
+      d = new Date(); d.setDate(d.getDate() - i); k = l[dayKey(d)];
+      if (k && k.a) kinds.forEach(function (x) { if (k.a[PLAN_DEFS[x].act] > 0 && since[x] === 99) since[x] = i; });
+    }
+    kinds.sort(function (x, y) { return since[y] - since[x]; });
+    var pick = kinds.slice(0, 2), order = ['tune', 'fret', 'changes', 'along', 'take', 'chord'];
+    pick.push('changes', 'along');
+    return order.filter(function (x) { return pick.indexOf(x) > -1; });
+  }
+  function renderLog() {
+    var l = logAll(), today = dayKey(), td = logDay(l, today), i, n = logStreak();
+    $('plStreak').textContent = n; $('plStreakLbl').textContent = n === 1 ? 'day streak' : 'day streak';
+    var weekMin = 0, weekDays = 0, acts = {}, d;
+    for (i = 0; i < 7; i++) { d = new Date(); d.setDate(d.getDate() - i); var k = l[dayKey(d)]; if (k) { weekMin += k.min || 0; if (dayActive(k)) weekDays++; Object.keys(k.a || {}).forEach(function (x) { acts[x] = (acts[x] || 0) + k.a[x]; }); } }
+    $('plToday').textContent = td.min; $('plWeek').textContent = weekMin;
+    var ids = planToday(), total = 0;
+    $('plPlan').innerHTML = ids.map(function (id) {
+      var p = PLAN_DEFS[id], done = (td.a[p.act] || 0) >= p.need || !!td.p[id]; total += p.min;
+      return '<div class="pl-item' + (done ? ' done' : '') + '"><label for="pl-' + id + '"><input type="checkbox" id="pl-' + id + '" data-id="' + id + '"' + (done ? ' checked' : '') + '><div><b>' + esc(p.label) + '</b><span>' + p.min + ' min. ' + esc(p.text) + '</span></div></label><button class="btn sm" type="button" data-go="' + id + '">Go</button></div>';
+    }).join('');
+    $('plTotal').textContent = '(about ' + total + ' minutes)';
+    /* ten weeks, Sunday at the top of each column, today outlined */
+    var start = new Date(); start.setDate(start.getDate() - 63 - start.getDay());
+    var svg = '<svg viewBox="0 0 270 190" role="img" aria-label="Days you practised in the last ten weeks">';
+    for (var w = 0; w < 10; w++) for (var r = 0; r < 7; r++) {
+      var cd = new Date(start); cd.setDate(start.getDate() + w * 7 + r);
+      var key = dayKey(cd), e = l[key], future = cd > new Date() && key !== today, lvl = 0, tip = cd.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+      if (dayActive(e)) { var score = (e.min || 0) + Object.keys(e.a || {}).reduce(function (s, x) { return s + e.a[x]; }, 0) / 4; lvl = score >= 25 ? 3 : score >= 10 ? 2 : 1; tip += ': ' + (e.min || 0) + ' min' + Object.keys(e.a || {}).map(function (x) { return ', ' + e.a[x] + ' ' + x; }).join(''); }
+      svg += '<rect class="' + (lvl ? 'l' + lvl : '') + (key === today ? ' today' : '') + (future ? ' future' : '') + '" x="' + (w * 27) + '" y="' + (r * 27) + '" width="23" height="23" rx="5"><title>' + esc(tip) + '</title></rect>';
+    }
+    $('plHeat').innerHTML = svg + '</svg>';
+    var names = { changes: ['chord change', 'chord changes'], trainer: ['fretboard answer', 'fretboard answers'], take: ['take', 'takes'], along: ['play-along', 'play-alongs'], checker: ['riff check', 'riff checks'], chord: ['chord check', 'chord checks'], tuner: ['tune-up', 'tune-ups'] }, parts = Object.keys(acts).filter(function (x) { return names[x]; }).map(function (x) { return acts[x] + ' ' + names[x][acts[x] === 1 ? 0 : 1]; });
+    $('plSummary').textContent = 'This week: ' + weekDays + ' day' + (weekDays === 1 ? '' : 's') + ' practised' + (parts.length ? ', ' + parts.join(', ') : '') + '. Tick a plan item yourself if you did it away from the app.';
+  }
+  function plClock() { var s = Math.floor((Date.now() - plT.t0) / 1000); $('plClock').textContent = Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
+  $('plTimer').addEventListener('click', function () {
+    if (!plT.on) { plT.on = true; plT.t0 = Date.now(); plClock(); plT.iv = setInterval(plClock, 500); this.textContent = 'Stop and save'; return; }
+    clearInterval(plT.iv); plT.on = false; this.textContent = 'Start timer';
+    var secs = (Date.now() - plT.t0) / 1000, mins = Math.round(secs / 60) || (secs >= 30 ? 1 : 0);
+    $('plClock').textContent = mins ? 'Saved ' + mins + ' min' : '0:00';
+    if (mins) { var l = logAll(), k = dayKey(), d = logDay(l, k); d.min += mins; l[k] = d; store.set('log', l); }
+    renderLog();
+  });
+  $('plPlan').addEventListener('change', function (e) {
+    var c = e.target.closest('input[data-id]'); if (!c) return;
+    var l = logAll(), k = dayKey(), d = logDay(l, k); d.p[c.getAttribute('data-id')] = c.checked; l[k] = d; store.set('log', l); renderLog();
+  });
+  $('plPlan').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-go]'); if (!b) return;
+    var id = b.getAttribute('data-go'), t = { tune: ['riffs', 'rl-tuner'], fret: ['riffs', 'rl-trainer'], changes: ['chart', 'cdSection'], along: ['chart', 'paSection'], take: ['takes', 'recBtn'], chord: ['chart', 'shapeGrid'] }[id];
+    setView(t[0]);
+    setTimeout(function () { var el = $(t[1]); if (el) { if (el.tagName === 'DETAILS') el.open = true; el.scrollIntoView({ block: 'start' }); window.scrollBy(0, -70); } }, 80);
+  });
 
   /* ---------- views and song switching ---------- */
   var view = store.get('view', 'chart');
@@ -1641,6 +1728,7 @@
     if (v === 'takes') renderTakes();
     if ((v === 'lyrics' || v === 'takes') && bt.song !== song.id) btLoad();
     if (v === 'more') { renderAdmin(); renderStorage(); }
+    if (v === 'prep') renderLog();
   }
   function setSong(id) {
     var found = null;
