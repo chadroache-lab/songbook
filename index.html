@@ -514,11 +514,14 @@ body.v-riffs .dock{display:none}
         <div class="rl-field"><label for="rl-scale">Scale</label><select id="rl-scale"></select></div>
         <div class="rl-field"><label for="rl-prog">Chord progression</label><select id="rl-prog"></select></div>
         <div class="rl-field"><label for="rl-feel">Feel</label><select id="rl-feel"><option value="straight">Straight 8ths</option><option value="shuffle">Shuffle</option></select></div>
+        <div class="rl-field"><label for="rl-ts">Time</label><select id="rl-ts"><option value="4/4">4/4</option><option value="3/4">3/4 (waltz)</option><option value="6/8">6/8</option></select></div>
+        <div class="rl-field"><label for="rl-style">Backing style</label><select id="rl-style"></select></div>
         <div class="rl-field"><span class="rl-lbl">Tempo (BPM)</span>
           <div class="rl-tempo"><input type="range" id="rl-bpm" min="40" max="160" step="1" value="100" aria-label="Riff Lab tempo in beats per minute"><output id="rl-bpmout" for="rl-bpm">100</output></div>
         </div>
         <div class="rl-field"><button class="btn primary rl-play" id="rl-play" type="button"><span id="rl-playicon" aria-hidden="true">&#9654;</span><span id="rl-playtxt">Play backing track</span></button></div>
       </div>
+      <p class="fine" id="rl-tsnote" hidden style="margin:8px 0 0"></p>
       <div class="rl-mix" role="group" aria-label="Mixer">
         <span class="rl-lbl">Mix</span>
         <label><input type="checkbox" id="rl-mDrums" checked> Drums</label>
@@ -580,11 +583,11 @@ body.v-riffs .dock{display:none}
 
   <section class="block">
     <h2>Your riff</h2>
-    <p class="sub">8th notes. An 8-step riff repeats every bar; a 16-step riff covers two bars. Tap a column, then tap a note on the fretboard.</p>
+    <p class="sub">8th notes. A 1-bar riff repeats every bar; a 2-bar riff covers two bars. Tap a column, then tap a note on the fretboard.</p>
     <div class="panel">
       <div class="rl-seg" id="rl-rlen" role="group" aria-label="Riff length" style="margin-bottom:12px"><span class="rl-lbl">Length</span>
-        <button type="button" data-n="8" aria-pressed="true">8 steps, 1 bar</button>
-        <button type="button" data-n="16" aria-pressed="false">16 steps, 2 bars</button>
+        <button type="button" data-n="1" aria-pressed="true">1 bar</button>
+        <button type="button" data-n="2" aria-pressed="false">2 bars</button>
       </div>
       <div class="rl-tabs" id="rl-tab" role="group" aria-label="Riff tab"></div>
       <div class="rl-tools">
