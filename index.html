@@ -235,6 +235,51 @@ body.stage .sheet{border:0;background:transparent;padding-inline:0}
 .toast button{margin-left:10px;font:inherit;font-weight:700;background:none;border:0;color:var(--amber);cursor:pointer;padding:0}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 
+
+/* memorize */
+.lyr-mem{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0 0 12px}
+.lyr-mem .lbl{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600}
+.lyr-mem .tab{min-height:36px;padding:4px 12px}
+.sheet .mw{display:inline-block}
+.sheet.mem .mw.h{color:transparent;border-bottom:2px dotted var(--muted);cursor:pointer}
+.sheet.mem.memhint .mw.h::first-letter{color:var(--ink)}
+.sheet.mem .ln.rev .mw.h{color:inherit;border-bottom-color:transparent}
+body.stage .lyr-mem{display:none!important}
+
+/* chord checker */
+.shape .ckbtn{margin-top:6px;min-height:34px;padding:4px 10px;font-size:.85rem}
+.ck-panel{margin-top:12px}
+.ck-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px}
+.ck-head b{font-family:var(--display);font-size:1.2rem}
+.ck-msg{margin:0 0 10px;font-weight:600}
+.ck-msg.good{color:#1f9d55}
+.ck-msg.bad{color:var(--amber-ink)}
+.ck-n{display:grid;grid-template-columns:3.2em minmax(0,1fr) minmax(0,1.3fr);gap:10px;align-items:center;padding:4px 0}
+.ck-n b{font-family:var(--mono);font-size:1.15rem}
+.ck-n em{font-style:normal;font-size:.85rem;color:var(--muted)}
+.ck-bar{height:12px;border-radius:6px;background:var(--bg);border:1px solid var(--line);overflow:hidden}
+.ck-bar i{display:block;height:100%;background:var(--muted)}
+.ck-n.ok .ck-bar i{background:#1f9d55}
+.ck-n.bad .ck-bar i{background:var(--rec)}
+
+/* play along */
+.pa-stage{margin-top:16px}
+.pa-top{display:flex;justify-content:space-between;gap:10px;font-family:var(--mono);font-size:.85rem;color:var(--muted)}
+.pa-meter{height:8px;border-radius:4px;background:var(--bg);border:1px solid var(--line);overflow:hidden;margin:6px 0 14px}
+.pa-meter i{display:block;height:100%;width:0;background:var(--amber)}
+.pa-cols{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:14px;align-items:start}
+.pa-now,.pa-next{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--bg);text-align:center;min-width:0}
+.pa-now{border-color:var(--amber);box-shadow:inset 0 0 0 2px var(--amber)}
+.pa-name{font-family:var(--mono);font-weight:700;font-size:4rem;line-height:1.05}
+.pa-nname{font-family:var(--mono);font-weight:700;font-size:2rem;line-height:1.1}
+.pa-next small{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.pa-svg svg{display:block;margin:6px auto 0;width:92px;max-width:100%;height:auto;color:var(--ink)}
+.pa-next .pa-svg svg{width:62px}
+.chip.now{background:var(--amber);border-color:var(--amber);color:var(--on-amber)}
+.chip.now i{color:inherit}
+@media (max-width:520px){.pa-name{font-size:3rem}.pa-cols{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}}
+
+
 /* riff lab */
 body.v-riffs .dock{display:none}
 #view-riffs{
@@ -247,6 +292,8 @@ body.v-riffs .dock{display:none}
 .rl-field label,.rl-lbl{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600}
 .rl-field select{width:100%;min-width:0}
 .rl-tempo{display:flex;align-items:center;gap:10px}
+.rl-tempo input[type=range]{flex:1 1 60px;min-width:60px;width:auto}
+.rl-tap{flex:none;min-width:3.6em;padding:4px 10px;min-height:38px}
 .rl-tempo output{font-family:var(--mono);font-weight:600;min-width:3.2ch;text-align:right}
 .rl-play{width:100%;white-space:nowrap}
 .rl-mix{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line);align-items:center}
@@ -347,6 +394,30 @@ body.v-riffs .dock{display:none}
 .rl-str.on{background:var(--amber);border-color:var(--amber);color:var(--on-amber)}
 .rl-str.on small{color:inherit}
 @media (prefers-reduced-motion:reduce){.rl-needle{transition:none}}
+
+/* fretboard trainer and riff checker */
+.rl-trhead{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 18px;margin:16px 0 8px}
+.rl-trprompt{font-family:var(--display);font-weight:700;font-size:1.6rem;line-height:1.2}
+.rl-trstats{display:flex;gap:14px;font-size:.85rem;color:var(--muted)}
+.rl-trstats b{font-family:var(--mono);color:var(--ink);font-size:1rem}
+#rl-trboard{display:block;min-width:700px;width:100%;height:auto}
+#rl-trboard .tc{cursor:pointer}
+#rl-trboard .tm circle{stroke-width:2}
+#rl-trboard .tm.ok circle{fill:var(--rl-good);stroke:#fff}
+#rl-trboard .tm.bad circle{fill:var(--rec);stroke:#fff}
+#rl-trboard .tm.lit circle{fill:var(--amber);stroke:#fff}
+#rl-trboard .tm text{fill:#fff;font-size:12px;font-weight:700;font-family:var(--body)}
+#rl-trboard .tm.lit text{fill:var(--on-amber)}
+.rl-trnotes{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;max-width:520px;margin:12px auto 0}
+.rl-trnotes button{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;min-height:44px;font:inherit;font-family:var(--mono);font-weight:700;cursor:pointer}
+.rl-trmsg{margin:10px 0 0;font-weight:600;min-height:1.5em}
+.rl-trmsg.good{color:var(--rl-good)}
+.rl-trmsg.bad{color:var(--amber-ink)}
+.rl-check{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-top:12px}
+.rl-check .fine{margin:0;flex:1 1 260px}
+.rl-cell.ok{background:var(--rl-good);color:#fff;border-color:var(--rl-good)}
+.rl-cell.late{background:var(--amber);color:var(--on-amber);border-color:var(--amber)}
+.rl-cell.miss{background:var(--rec);color:#fff;border-color:var(--rec)}
 @media (max-width:520px){.rl-vol{margin-left:0}}
 @media (prefers-reduced-motion:reduce){#rl-board .n circle.ring{transition:none}}
 </style>
@@ -397,6 +468,29 @@ body.v-riffs .dock{display:none}
     <div class="panel" id="songMap"></div>
     <p class="fine" id="chartNote"></p>
   </section>
+  <section class="block" id="paSection">
+    <h2>Play along</h2>
+    <p class="sub">Plays the song's chords, one per bar, at the song's tempo with a count-in and the strum you picked below. The big chord is the one to play, and the next one is ready underneath.</p>
+    <div class="panel">
+      <div class="row">
+        <label class="f" for="paFrom">Start from<select id="paFrom"></select></label>
+        <label class="f" for="paSpeed">Speed
+          <select id="paSpeed"><option value="0.7">70%</option><option value="0.85">85%</option><option value="1" selected>Song tempo</option></select>
+        </label>
+        <label class="chk" for="paLoop"><input type="checkbox" id="paLoop"> Loop just this section</label>
+        <button class="btn primary" id="paGo" type="button">Play along</button>
+      </div>
+      <div class="pa-stage" id="paStage" hidden>
+        <div class="pa-top"><span id="paSec"></span><span id="paBar"></span></div>
+        <div class="pa-meter"><i id="paFill"></i></div>
+        <div class="pa-cols">
+          <div class="pa-now"><div class="pa-name" id="paName">–</div><div class="pa-svg" id="paSvg"></div></div>
+          <div class="pa-next"><small>Next</small><div class="pa-nname" id="paNextName">–</div><div class="pa-svg" id="paNextSvg"></div></div>
+        </div>
+      </div>
+      <p class="fine" id="paNote"></p>
+    </div>
+  </section>
   <section class="block">
     <h2>Strumming</h2>
     <p class="sub">Press play on the metronome and the grid lights up in time.</p>
@@ -409,6 +503,12 @@ body.v-riffs .dock{display:none}
     <h2>Chord shapes</h2>
     <p class="sub" id="shapesSub"></p>
     <div class="shapes" id="shapeGrid"></div>
+    <div class="panel ck-panel" id="ckPanel" hidden>
+      <div class="ck-head"><b id="ckTitle"></b><button class="btn sm" id="ckClose" type="button">Close</button></div>
+      <p class="ck-msg" id="ckMsg" role="status" aria-live="polite"></p>
+      <div class="ck-notes" id="ckNotes"></div>
+      <p class="fine">The checker hears which notes are ringing, not which string they came from, so it points to the strings that should make each missing note. It works best with a quiet room and the phone close to the guitar.</p>
+    </div>
   </section>
   <section class="block">
     <h2>Metronome</h2>
@@ -471,6 +571,16 @@ body.v-riffs .dock{display:none}
           <button class="btn sm" id="btLoop" type="button" aria-pressed="false">Loop off</button>
           <span class="ttime" id="btLoopInfo"></span>
         </div>
+        <div class="trow btladder">
+          <label class="chk" for="btLadder"><input type="checkbox" id="btLadder"> Speed ladder</label>
+          <label class="f" style="flex-direction:row;align-items:center;gap:6px" for="btLadStart">From
+            <select id="btLadStart"><option value="0.5">50%</option><option value="0.6" selected>60%</option><option value="0.7">70%</option><option value="0.8">80%</option></select></label>
+          <label class="f" style="flex-direction:row;align-items:center;gap:6px" for="btLadStep">Add
+            <select id="btLadStep"><option value="0.05" selected>5%</option><option value="0.1">10%</option></select></label>
+          <label class="f" style="flex-direction:row;align-items:center;gap:6px" for="btLadEvery">Every
+            <select id="btLadEvery"><option value="1">loop</option><option value="2" selected>2 loops</option><option value="3">3 loops</option><option value="4">4 loops</option></select></label>
+        </div>
+        <p class="fine btladinfo" id="btLadInfo">Loop a hard part, then let the track speed up a little each time you get round it, until it reaches full speed. Needs an audio file and a loop.</p>
         <label class="chk btrec" for="btWithRec"><input type="checkbox" id="btWithRec" checked> Start the backing track when I record</label>
       </div>
       <p class="status" id="btStatus" role="status"></p>
@@ -492,6 +602,19 @@ body.v-riffs .dock{display:none}
       <label class="chk" for="scrollWithTrack" style="min-height:0"><input type="checkbox" id="scrollWithTrack" checked> Start track too</label>
       <button class="btn sm" id="stageBtn" type="button">Stage view</button>
       <button class="btn sm" id="editBtn" type="button">Edit</button>
+    </div>
+    <div class="lyr-mem" id="lyrMem" role="group" aria-label="Memorize the words">
+      <span class="lbl">Memorize</span>
+      <div class="tabs" id="memLevels">
+        <button class="tab" type="button" data-l="0" aria-selected="true">Off</button>
+        <button class="tab" type="button" data-l="25" aria-selected="false">25%</button>
+        <button class="tab" type="button" data-l="50" aria-selected="false">50%</button>
+        <button class="tab" type="button" data-l="75" aria-selected="false">75%</button>
+        <button class="tab" type="button" data-l="100" aria-selected="false">All</button>
+      </div>
+      <label class="chk" for="memHint"><input type="checkbox" id="memHint" checked> First letters</label>
+      <button class="btn sm" id="memShuffle" type="button">Shuffle</button>
+      <span class="fine" style="margin:0">Hides some of the words. Tap a line to peek at it.</span>
     </div>
     <div class="lyr-meta panel" style="margin-bottom:12px">
       <div class="row">
@@ -565,6 +688,32 @@ body.v-riffs .dock{display:none}
   </section>
 
   <section class="block" style="padding-top:16px">
+    <details class="panel rl-tunerbox" id="rl-trainer">
+      <summary><span class="rl-tsum">Fretboard trainer</span><span class="rl-thint">Find notes fast, checked by your microphone</span></summary>
+      <div class="rl-tbody">
+        <div class="rl-controls">
+          <div class="rl-field"><span class="rl-lbl">Drill</span>
+            <div class="rl-seg" id="rl-trmode" role="group" aria-label="Drill type"><button type="button" data-v="find" aria-pressed="true">Find the note</button><button type="button" data-v="name" aria-pressed="false">Name the spot</button></div></div>
+          <div class="rl-field" id="rl-trans"><span class="rl-lbl">Answer by</span>
+            <div class="rl-seg" role="group" aria-label="How to answer"><button type="button" data-v="mic" aria-pressed="true">Playing it</button><button type="button" data-v="tap" aria-pressed="false">Tapping it</button></div></div>
+          <div class="rl-field"><label for="rl-trstr">Strings</label><select id="rl-trstr"><option value="all">All six</option><option value="low">Low E, A, D</option><option value="high">G, B, high e</option></select></div>
+          <div class="rl-field"><label for="rl-trfret">Frets</label><select id="rl-trfret"><option value="5">Open to 5</option><option value="12" selected>Open to 12</option></select></div>
+          <div class="rl-field"><button class="btn primary rl-play" id="rl-trstart" type="button">Start drill</button></div>
+        </div>
+        <div class="rl-trhead">
+          <div class="rl-trprompt" id="rl-trprompt" aria-live="polite">Press Start drill</div>
+          <div class="rl-trstats"><span>Streak <b id="rl-trstreak">0</b></span><span>Best <b id="rl-trbest">0</b></span><span>Avg <b id="rl-travg">–</b></span><span>Done <b id="rl-trn">0</b></span></div>
+        </div>
+        <div class="rl-board-wrap"><svg id="rl-trboard" viewBox="0 0 1000 210" role="img" aria-label="Fretboard for the drill"></svg></div>
+        <div class="rl-trnotes" id="rl-trnotes" hidden></div>
+        <p class="rl-trmsg" id="rl-trmsg" role="status">Standard tuning. Pick a drill and press Start.</p>
+        <div class="rl-tools"><button class="btn sm" type="button" id="rl-trskip" disabled>Skip and show it</button></div>
+        <p class="fine">When you answer by playing, the app listens through the microphone, so pluck one clear note at a time. In Tap mode no microphone is needed. Your best streak is saved on this device.</p>
+      </div>
+    </details>
+  </section>
+
+  <section class="block" style="padding-top:16px">
     <h2>Riff Lab</h2>
     <p class="sub">Pick a key and a scale, start a backing track, and play the lit-up notes. Tap notes on the fretboard to write your own riff.</p>
     <div class="panel">
@@ -578,7 +727,7 @@ body.v-riffs .dock{display:none}
         <div class="rl-field"><label for="rl-style">Backing style</label><select id="rl-style"></select></div>
         <div class="rl-field"><label for="rl-sound">Chord sound</label><select id="rl-sound"></select></div>
         <div class="rl-field"><span class="rl-lbl">Tempo (BPM)</span>
-          <div class="rl-tempo"><input type="range" id="rl-bpm" min="40" max="160" step="1" value="100" aria-label="Riff Lab tempo in beats per minute"><output id="rl-bpmout" for="rl-bpm">100</output></div>
+          <div class="rl-tempo"><input type="range" id="rl-bpm" min="40" max="160" step="1" value="100" aria-label="Riff Lab tempo in beats per minute"><output id="rl-bpmout" for="rl-bpm">100</output><button class="btn sm rl-tap" id="rl-tap" type="button" aria-label="Tap tempo">Tap</button></div>
         </div>
         <div class="rl-field"><button class="btn primary rl-play" id="rl-play" type="button"><span id="rl-playicon" aria-hidden="true">&#9654;</span><span id="rl-playtxt">Play backing track</span></button></div>
       </div>
@@ -663,6 +812,7 @@ body.v-riffs .dock{display:none}
         <button class="btn sm" type="button" id="rl-clearStep">Undo last note</button>
         <button class="btn sm" type="button" id="rl-clearAll">Clear all</button>
       </div>
+      <div class="rl-check"><button class="btn sm" type="button" id="rl-chkgo">Check my playing</button><span class="fine" id="rl-chkmsg">Plays a click, then listens as you play your riff twice. Headphones keep the clicks out of the microphone.</span></div>
       <label class="chk" for="rl-showOrder"><input type="checkbox" id="rl-showOrder" checked> Show note order on the fretboard (the numbered tags)</label>
     </div>
     <p class="fine">A good way to practise: load a recipe, land on the ringed notes when the chord changes, then change one thing (the last note, the position, the key).</p>
