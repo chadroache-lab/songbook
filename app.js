@@ -1,7 +1,7 @@
 /* Open Mic Songbook app. Everything the person adds (lyrics, ticks, settings, recordings) stays on this device. */
 (function () {
   'use strict';
-  var APP_VERSION = '1.4.0';
+  var APP_VERSION = '1.5.0';
 
   /* ---------- small helpers ---------- */
   function $(id) { return document.getElementById(id); }
@@ -1124,6 +1124,163 @@
 
 
 
+
+  /* ---------- find my key: fit the melody's range to your voice ---------- */
+  var NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+  function midiName(m) { m = Math.round(m); return NAMES[((m % 12) + 12) % 12] + (Math.floor(m / 12) - 1); }
+  function noteMidi(n) { var m = /^([A-G])(#?)(-?\d)$/.exec(String(n)); return m ? (parseInt(m[3], 10) + 1) * 12 + NOTE[m[1]] + (m[2] ? 1 : 0) : null; }
+  var vf = { voice: store.get('voice', null), cap: null };
+  function vfMelody() {
+    var own = store.get(sk('melody'), null);
+    if (own && typeof own.lo === 'number' && typeof own.hi === 'number' && own.hi >= own.lo) return { lo: own.lo, hi: own.hi, est: false };
+    if (song.vocalRange) { var lo = noteMidi(song.vocalRange[0]), hi = noteMidi(song.vocalRange[1]); if (lo !== null && hi !== null) return { lo: lo, hi: hi, est: true }; }
+    return null;
+  }
+  function vfOptions(sel, val) {
+    var out = '<option value="">–</option>';
+    for (var m = 36; m <= 84; m++) out += '<option value="' + m + '">' + midiName(m) + '</option>';
+    sel.innerHTML = out; sel.value = val == null ? '' : String(Math.round(val));
+  }
+  var EASY_MAJOR = [0, 2, 4, 7, 9], EASY_MINOR = [9, 4, 2];
+  function vfCapo(k) {
+    var easy = song.minor ? EASY_MINOR : EASY_MAJOR;
+    for (var c = 0; c <= 7; c++) if (easy.indexOf(((k - c) % 12 + 12) % 12) > -1) return c;
+    return 0;
+  }
+  function vfCandidates(v, m) {
+    var best = {}, s;
+    for (s = -24; s <= 24; s++) {
+      var lo = m.lo + s, hi = m.hi + s, k = ((song.key + s) % 12 + 12) % 12;
+      var slack = Math.min(lo - v.lo, v.hi - hi);           // negative = sticks out of the voice
+      var over = Math.max(0, v.lo - lo) + Math.max(0, hi - v.hi);
+      var cur = best[k];
+      if (!cur || slack > cur.slack) best[k] = { k: k, s: s, lo: lo, hi: hi, slack: slack, over: over };
+    }
+    var list = Object.keys(best).map(function (x) { return best[x]; });
+    list.sort(function (x, y) { return y.slack - x.slack || Math.abs(x.s) - Math.abs(y.s); });
+    return list;
+  }
+  function vfBar(c, v) {
+    var W = 480, a = 36, b = 84, X = function (n) { return Math.max(0, Math.min(W, (n - a) / (b - a) * W)); };
+    var svg = '<svg viewBox="0 0 ' + W + ' 30" role="img" aria-label="Melody inside your range">';
+    svg += '<rect class="vb" x="' + X(v.lo) + '" y="4" width="' + (X(v.hi) - X(v.lo)) + '" height="14" rx="4"/>';
+    svg += '<rect class="mb' + (c.slack < 0 ? ' over' : '') + '" x="' + X(c.lo) + '" y="7" width="' + Math.max(3, X(c.hi) - X(c.lo)) + '" height="8" rx="3"/>';
+    for (var m = 36; m <= 84; m += 12) svg += '<text x="' + X(m) + '" y="28" text-anchor="' + (m === 36 ? 'start' : m === 84 ? 'end' : 'middle') + '">' + midiName(m) + '</text>';
+    return svg + '</svg>';
+  }
+  function vfRender() {
+    var v = vf.voice, m = vfMelody();
+    $('vfRange').textContent = v ? 'Your range: ' + midiName(v.lo) + ' to ' + midiName(v.hi) + ' (' + (v.hi - v.lo) + ' semitones).' : 'Not measured yet. Measure it with the microphone, or pick your lowest and highest notes below.';
+    vfOptions($('vfLo'), v ? v.lo : null); vfOptions($('vfHi'), v ? v.hi : null);
+    $('vfSongTitle').textContent = song.short + ': the melody';
+    vfOptions($('vfMLo'), m ? m.lo : null); vfOptions($('vfMHi'), m ? m.hi : null);
+    $('vfMelodyNote').textContent = m ? (m.est ? 'Starting from ' + midiName(m.lo) + ' to ' + midiName(m.hi) + '. ' + (song.vocalRangeNote || '') : 'Your own range for this melody: ' + midiName(m.lo) + ' to ' + midiName(m.hi) + '.')
+      : 'No melody range for this song yet. Pick its lowest and highest sung notes, or sing them to measure.';
+    var out = '';
+    if (!v) out = '<p class="empty">Add your range above to see which keys suit you.</p>';
+    else if (!m) out = '<p class="empty">Add this melody’s range above to see which keys suit you.</p>';
+    else {
+      var list = vfCandidates(v, m), fits = list.filter(function (c) { return c.slack >= 0; }), show = (fits.length ? fits : list).slice(0, 4);
+      var span = m.hi - m.lo, vs = v.hi - v.lo;
+      out += '<p class="vf-line">' + (fits.length
+        ? 'The melody spans ' + span + ' semitones and your range is ' + vs + ', so it fits in ' + fits.length + ' key' + (fits.length > 1 ? 's' : '') + '. The best fits:'
+        : 'The melody spans ' + span + ' semitones but your range is ' + vs + ', so no key fits it all. These keep the notes that stick out to a minimum:') + '</p>';
+      show.forEach(function (c, i) {
+        var semis = ((c.s % 12) + 18) % 12 - 6, rel = semis === 0 ? 'same as the record' : Math.abs(semis) + (Math.abs(semis) === 1 ? ' semitone ' : ' semitones ') + (semis > 0 ? 'higher' : 'lower') + ' than the record';
+        var cap = vfCapo(c.k), shape = ((c.k - cap) % 12 + 12) % 12, flat = FLATKEYS.indexOf(shape) > -1;
+        var how = (cap ? 'Capo on ' + cap + ', ' : 'Open ') + spell(shape, flat) + (song.minor ? 'm' : '') + ' shapes';
+        out += '<div class="vf-res"><div class="vf-key">' + esc(keyName(c.k)) + (i === 0 ? '<span class="vf-badge">best</span>' : '') + '<small>' + esc(rel) + '</small></div><div class="vf-bar">' + vfBar(c, v) + '</div>' +
+          '<div class="vf-act"><span>' + esc(how) + (c.slack >= 0 ? '. ' + c.slack + ' to spare at the closest end.' : '. ' + c.over + ' semitone' + (c.over === 1 ? '' : 's') + ' outside your range.') + '</span><button class="btn sm vfuse" type="button" data-k="' + c.k + '" data-c="' + cap + '">Use this key</button></div></div>';
+      });
+    }
+    $('vfResults').innerHTML = out;
+  }
+  function vfSaveVoice() {
+    var lo = parseInt($('vfLo').value, 10), hi = parseInt($('vfHi').value, 10);
+    if (isFinite(lo) && isFinite(hi) && hi > lo) { vf.voice = { lo: lo, hi: hi }; store.set('voice', vf.voice); vfRender(); }
+    else if (isFinite(lo) && isFinite(hi)) $('vfRange').textContent = 'The highest note has to be above the lowest.';
+  }
+  function vfSaveMelody() {
+    var lo = parseInt($('vfMLo').value, 10), hi = parseInt($('vfMHi').value, 10);
+    if (isFinite(lo) && isFinite(hi) && hi > lo) { store.set(sk('melody'), { lo: lo, hi: hi }); vfRender(); }
+    else if (isFinite(lo) && isFinite(hi)) $('vfMelodyNote').textContent = 'The highest note has to be above the lowest.';
+  }
+  function vfEnd(accept) {
+    var c = vf.cap; if (!c) return;
+    clearInterval(c.iv); try { c.src.disconnect(); } catch (e) {}
+    c.stream.getTracks().forEach(function (t) { t.stop(); }); audioSession('playback');
+    vf.cap = null; $('vfCap').hidden = true;
+    if (accept && c.best !== null) {
+      var r = Math.round(c.best);
+      if (c.kind === 'vlo') { vf.voice = { lo: r, hi: Math.max(r + 1, vf.voice ? vf.voice.hi : r + 12) }; }
+      else if (c.kind === 'vhi') { vf.voice = { lo: Math.min(r - 1, vf.voice ? vf.voice.lo : r - 12), hi: r }; }
+      if (c.kind === 'vlo' || c.kind === 'vhi') { store.set('voice', vf.voice); }
+      else { var mm = vfMelody() || { lo: r, hi: r + 12 }; store.set(sk('melody'), c.kind === 'mlo' ? { lo: r, hi: Math.max(r + 1, mm.hi) } : { lo: Math.min(r - 1, mm.lo), hi: r }); }
+    }
+    vfRender();
+  }
+  var VF_STEPS = {
+    vlo: ['Sing your lowest comfortable note and hold it for a second. Keep going lower if you can, then tap Done.', true],
+    vhi: ['Now sing your highest comfortable note, without straining, and hold it. Keep going higher if you can, then tap Done.', false],
+    mlo: ['Sing the lowest note of this melody the way the record sings it, and hold it. Use the key note as your anchor.', true],
+    mhi: ['Sing the highest note of this melody the way the record sings it, and hold it.', false]
+  };
+  function vfStart(kind, next) {
+    if (vf.cap) return;
+    var C = getCtx();
+    if (!C || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.RiffLab || !window.RiffLab.pitch) { alert_('This browser cannot use the microphone.'); return; }
+    paStop(); stopM(); if (ck.on) ckEnd();
+    audioSession('play-and-record');
+    navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }).then(function (stream) {
+      var src = C.createMediaStreamSource(stream), an = C.createAnalyser(); an.fftSize = 4096; src.connect(an);
+      var buf = new Float32Array(an.fftSize), low = VF_STEPS[kind][1];
+      var cap = { kind: kind, stream: stream, src: src, hist: [], best: null, iv: 0, next: next };
+      vf.cap = cap; $('vfCap').hidden = false; $('vfCapMsg').textContent = VF_STEPS[kind][0]; $('vfLive').textContent = '–'; $('vfBest').textContent = ''; $('vfFill').style.width = '0';
+      cap.iv = setInterval(function () {
+        an.getFloatTimeDomainData(buf);
+        var f = window.RiffLab.pitch(buf, C.sampleRate), m = f && f < 1100 ? 69 + 12 * Math.log2(f / 440) : null;
+        cap.hist.push(m); if (cap.hist.length > 30) cap.hist.shift();
+        $('vfLive').textContent = m === null ? '–' : midiName(m);
+        var v = cap.hist.filter(function (x) { return x !== null; });
+        if (cap.hist.length >= 30 && v.length >= 24) {
+          var s = v.slice().sort(function (x, y) { return x - y; }), med = s[s.length >> 1];
+          var tight = v.every(function (x) { return Math.abs(x - med) < 0.7; });
+          $('vfFill').style.width = tight ? '100%' : '40%';
+          if (tight && (cap.best === null || (low ? med < cap.best : med > cap.best))) { cap.best = med; $('vfBest').textContent = (low ? 'Lowest so far: ' : 'Highest so far: ') + midiName(med); }
+        } else $('vfFill').style.width = Math.round(v.length / 30 * 40) + '%';
+      }, 33);
+    }, function () { audioSession('playback'); alert_('The microphone is blocked. Allow microphone access for this app in your browser or system settings, then try again.'); });
+  }
+  function alert_(msg) { $('vfMelodyNote').textContent = msg; }
+  $('vfMeasure').addEventListener('click', function () { vfStart('vlo'); });
+  $('vfDone').addEventListener('click', function () {
+    var c = vf.cap; if (!c) return; var k = c.kind, had = c.best !== null;
+    vfEnd(true);
+    if (had && k === 'vlo') setTimeout(function () { vfStart('vhi'); }, 150);
+    if (had && k === 'mlo') setTimeout(function () { vfStart('mhi'); }, 150);
+  });
+  $('vfCancel').addEventListener('click', function () { vfEnd(false); });
+  $('vfLo').addEventListener('change', vfSaveVoice); $('vfHi').addEventListener('change', vfSaveVoice);
+  $('vfMLo').addEventListener('change', vfSaveMelody); $('vfMHi').addEventListener('change', vfSaveMelody);
+  $('vfSing').addEventListener('click', function () { vfStart('mlo'); });
+  $('vfRef').addEventListener('click', function () {
+    var C = getCtx(); if (!C) return; var m = 48 + ((song.key % 12) + 12) % 12, t = C.currentTime + 0.02;
+    [[1, 0.25], [2, 0.06]].forEach(function (p) {
+      var o = C.createOscillator(), g = C.createGain(); o.type = 'sine'; o.frequency.value = 440 * Math.pow(2, (m - 69) / 12) * p[0];
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(p[1], t + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + 2.5);
+      o.connect(g); g.connect(C.destination); o.start(t); o.stop(t + 2.6);
+    });
+  });
+  $('vfResults').addEventListener('click', function (e) {
+    var b = e.target.closest('.vfuse'); if (!b) return;
+    var k = parseInt(b.getAttribute('data-k'), 10), c = parseInt(b.getAttribute('data-c'), 10);
+    state.key = k; state.capo = c; store.set(sk('key'), k); store.set(sk('capo'), c);
+    $('keySel').value = String(k); $('capoSel').value = String(c);
+    renderMap(); renderShapes(); tellRiffs();
+    if (view === 'lyrics') renderLyricsView();
+    toast('Chart set to ' + keyName(k) + (c ? ' with the capo on ' + c : ' with no capo') + '.');
+  });
+
   /* ---------- chord checker: listens to one strum and says which notes are ringing ---------- */
   var OPENM = [40, 45, 50, 55, 59, 64], STRNAME = ['low E', 'A', 'D', 'G', 'B', 'high e'];
   var ck = { on: false, stream: null, iv: 0, src: null };
@@ -1297,7 +1454,7 @@
     state.key = store.get(sk('key'), song.key);
     state.capo = store.get(sk('capo'), 0);
     state.pat = store.get(sk('pat'), 0);
-    renderSongTabs(); renderHeader(); renderKeySelect(); renderMap(); paRenderSelect(); renderShapes(); renderPattern(); renderPresets(); renderPrep();
+    renderSongTabs(); renderHeader(); renderKeySelect(); renderMap(); paRenderSelect(); if (vf.cap) vfEnd(false); vfRender(); renderShapes(); renderPattern(); renderPresets(); renderPrep();
     setBpm(store.get(sk('bpm'), song.bpm), false);
     tellRiffs();
     if (!$('lyrEdit').hidden) setEditing(false);
@@ -1480,7 +1637,7 @@
   $('appVersion').textContent = APP_VERSION;
 
   document.addEventListener('visibilitychange', function () {
-    if (document.hidden) { stopM(); stopScroll(); if (ck.on) ckEnd(); if (recording) stopRec(); var bp = player(); if (bp && bt.kind === 'file') bp.pause(); }
+    if (document.hidden) { stopM(); stopScroll(); if (ck.on) ckEnd(); if (vf.cap) vfEnd(false); if (recording) stopRec(); var bp = player(); if (bp && bt.kind === 'file') bp.pause(); }
     else if (stageOn || scrolling) wakeOn();
   });
 

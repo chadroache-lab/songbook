@@ -246,6 +246,38 @@ body.stage .sheet{border:0;background:transparent;padding-inline:0}
 .sheet.mem .ln.rev .mw.h{color:inherit;border-bottom-color:transparent}
 body.stage .lyr-mem{display:none!important}
 
+
+/* find my key */
+.vfbox{padding:0}
+.vfbox summary{list-style:none;cursor:pointer;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 14px;padding:14px 16px;min-height:44px}
+.vfbox summary::-webkit-details-marker{display:none}
+.vfbox summary::after{content:"+";margin-left:auto;font-family:var(--mono);font-size:1.3rem;color:var(--muted)}
+.vfbox[open] summary::after{content:"\2212"}
+.vf-sum{font-family:var(--display);font-weight:700;font-size:1.3rem}
+.vf-hint{color:var(--muted);font-size:.95rem}
+.vf-body{padding:14px 16px 16px;border-top:1px solid var(--line)}
+.vf-body h3{font-size:1.05rem;margin:14px 0 6px}
+.vf-body h3:first-child{margin-top:0}
+.vf-line{margin:0 0 10px;font-weight:600}
+.vf-cap{margin-top:12px;padding:12px;border:1px solid var(--amber);border-radius:10px;background:var(--bg)}
+.vf-capmsg{font-weight:600;margin-bottom:6px}
+.vf-live{display:flex;align-items:baseline;gap:12px}
+.vf-live span{font-family:var(--display);font-weight:700;font-size:3rem;line-height:1}
+.vf-live small{color:var(--muted)}
+.vf-meter{height:8px;border-radius:4px;background:var(--card);border:1px solid var(--line);overflow:hidden;margin:8px 0 10px}
+.vf-meter i{display:block;height:100%;width:0;background:var(--amber)}
+.vf-res{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr);gap:4px 12px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.vf-res:first-child{border-top:0}
+.vf-key{font-family:var(--mono);font-weight:700;font-size:1.15rem}
+.vf-key small{display:block;font-family:var(--body);font-weight:400;font-size:.8rem;color:var(--muted)}
+.vf-bar svg{display:block;width:100%;height:auto}
+.vf-bar .vb{fill:var(--line)}
+.vf-bar .mb{fill:var(--amber)}
+.vf-bar .mb.over{fill:var(--rec)}
+.vf-bar text{fill:var(--muted);font-size:8px;font-family:var(--mono)}
+.vf-act{grid-column:1 / -1;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;font-size:.9rem;color:var(--muted)}
+.vf-badge{display:inline-block;padding:1px 8px;border-radius:999px;background:var(--amber);color:var(--on-amber);font-size:.75rem;font-weight:700;margin-left:6px}
+
 /* chord checker */
 .shape .ckbtn{margin-top:6px;min-height:34px;padding:4px 10px;font-size:.85rem}
 .ck-panel{margin-top:12px}
@@ -461,6 +493,36 @@ body.v-riffs .dock{display:none}
       </div>
       <p class="readout" id="keyReadout"></p>
     </div>
+  </section>
+  <section class="block" id="vfSection">
+    <details class="panel vfbox" id="vfBox">
+      <summary><span class="vf-sum">Find my key</span><span class="vf-hint">Fit this song to your voice</span></summary>
+      <div class="vf-body">
+        <h3>Your voice</h3>
+        <p class="vf-line" id="vfRange">Not measured yet.</p>
+        <div class="row">
+          <button class="btn primary" id="vfMeasure" type="button">Measure my range</button>
+          <label class="f" for="vfLo">Lowest<select id="vfLo"></select></label>
+          <label class="f" for="vfHi">Highest<select id="vfHi"></select></label>
+        </div>
+        <div class="vf-cap" id="vfCap" hidden>
+          <div class="vf-capmsg" id="vfCapMsg"></div>
+          <div class="vf-live"><span id="vfLive">–</span><small id="vfBest"></small></div>
+          <div class="vf-meter"><i id="vfFill"></i></div>
+          <div class="row"><button class="btn primary" id="vfDone" type="button">Done</button><button class="btn" id="vfCancel" type="button">Cancel</button></div>
+        </div>
+        <h3 id="vfSongTitle">This song</h3>
+        <p class="fine" id="vfMelodyNote"></p>
+        <div class="row">
+          <label class="f" for="vfMLo">Melody lowest<select id="vfMLo"></select></label>
+          <label class="f" for="vfMHi">Melody highest<select id="vfMHi"></select></label>
+          <button class="btn sm" id="vfSing" type="button">Sing it to measure</button>
+          <button class="btn sm" id="vfRef" type="button">Hear the key note</button>
+        </div>
+        <div id="vfResults"></div>
+        <p class="fine">Only the shape of the melody matters, so any octave works when you enter or sing its lowest and highest notes. Singing it only works if you match the record's key by ear, so use the key note as your anchor.</p>
+      </div>
+    </details>
   </section>
   <section class="block">
     <h2>Song map</h2>

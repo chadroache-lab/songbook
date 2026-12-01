@@ -13,6 +13,7 @@
                Degrees are Nashville-style Roman numerals relative to the home key:
                I ii iii IV V vi, a leading b or # (bVII), and a suffix
                (7, maj7, m7, sus2, sus4, dim, 6, add9). Lowercase means minor.
+     vocalRange optional [lowest, highest] note of the melody in the recorded key, e.g. ['A2','B3'] (with vocalRangeNote saying where it came from)
      patterns  optional song-specific strum patterns, shown before the standard three
      chartNote, patNote, lyricsUrl, lyricsHelp (plain text)
      links     [{h: group name, items:[{t: text, u: https URL, d: optional detail}]}]
@@ -24,6 +25,7 @@ window.SONGBOOK_SONGS = [
     id: 'nstr', short: 'No Stranger to the Rain', title: "I'm No Stranger to the Rain", artist: 'Keith Whitley', year: 1989,
     writers: 'Sonny Curtis & Ron Hellard',
     key: 4, bpm: 88, time: '4/4', tuning: 'Standard', alt: 'Capo 2, D shapes', lyricsKey: 0,
+    vocalRange: ['G2', 'C4'], vocalRangeNote: 'An estimate from the Singing Carrots site, not measured from the record. Adjust it if it is off.',
     sections: [
       { name: 'Verse 1', note: 'Start soft.', lines: [['I', 'IV'], ['I'], ['V', 'bVII'], ['IV', 'V']] },
       { name: 'Verse 2', note: 'Same changes, then one extra line that settles on the home chord.', lines: [['I', 'IV'], ['I'], ['V', 'bVII'], ['IV', 'V'], ['I']] },
@@ -58,6 +60,7 @@ window.SONGBOOK_SONGS = [
     id: 'ltlyd', short: 'Love to Lay You Down', title: "I'd Love to Lay You Down", artist: 'Conway Twitty', year: 1980,
     writers: 'Johnny MacRae',
     key: 2, bpm: 78, time: '4/4 (assumed)', tuning: 'Standard', lyricsKey: 0,
+    vocalRange: ['A2', 'B3'], vocalRangeNote: 'An estimate from the Singing Carrots site, not measured from the record. Adjust it if it is off.',
     sections: [
       { name: 'Verse 1', note: 'Only three chords. Keep it easy and unhurried.', lines: [['I', 'V7', 'IV', 'I'], ['V7', 'I']] },
       { name: 'Chorus', note: 'Comes back after each verse and after the bridge.', lines: [['I', 'V7', 'IV', 'I'], ['V7', 'IV', 'I'], ['V7', 'I']] },
