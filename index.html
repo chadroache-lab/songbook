@@ -235,6 +235,17 @@ body.stage .sheet{border:0;background:transparent;padding-inline:0}
 .toast button{margin-left:10px;font:inherit;font-weight:700;background:none;border:0;color:var(--amber);cursor:pointer;padding:0}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 
+
+/* memorize */
+.lyr-mem{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0 0 12px}
+.lyr-mem .lbl{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600}
+.lyr-mem .tab{min-height:36px;padding:4px 12px}
+.sheet .mw{display:inline-block}
+.sheet.mem .mw.h{color:transparent;border-bottom:2px dotted var(--muted);cursor:pointer}
+.sheet.mem.memhint .mw.h::first-letter{color:var(--ink)}
+.sheet.mem .ln.rev .mw.h{color:inherit;border-bottom-color:transparent}
+body.stage .lyr-mem{display:none!important}
+
 /* chord checker */
 .shape .ckbtn{margin-top:6px;min-height:34px;padding:4px 10px;font-size:.85rem}
 .ck-panel{margin-top:12px}
@@ -589,6 +600,19 @@ body.v-riffs .dock{display:none}
       <label class="chk" for="scrollWithTrack" style="min-height:0"><input type="checkbox" id="scrollWithTrack" checked> Start track too</label>
       <button class="btn sm" id="stageBtn" type="button">Stage view</button>
       <button class="btn sm" id="editBtn" type="button">Edit</button>
+    </div>
+    <div class="lyr-mem" id="lyrMem" role="group" aria-label="Memorize the words">
+      <span class="lbl">Memorize</span>
+      <div class="tabs" id="memLevels">
+        <button class="tab" type="button" data-l="0" aria-selected="true">Off</button>
+        <button class="tab" type="button" data-l="25" aria-selected="false">25%</button>
+        <button class="tab" type="button" data-l="50" aria-selected="false">50%</button>
+        <button class="tab" type="button" data-l="75" aria-selected="false">75%</button>
+        <button class="tab" type="button" data-l="100" aria-selected="false">All</button>
+      </div>
+      <label class="chk" for="memHint"><input type="checkbox" id="memHint" checked> First letters</label>
+      <button class="btn sm" id="memShuffle" type="button">Shuffle</button>
+      <span class="fine" style="margin:0">Hides some of the words. Tap a line to peek at it.</span>
     </div>
     <div class="lyr-meta panel" style="margin-bottom:12px">
       <div class="row">

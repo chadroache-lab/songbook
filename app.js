@@ -1,7 +1,7 @@
 /* Open Mic Songbook app. Everything the person adds (lyrics, ticks, settings, recordings) stays on this device. */
 (function () {
   'use strict';
-  var APP_VERSION = '1.3.1';
+  var APP_VERSION = '1.4.0';
 
   /* ---------- small helpers ---------- */
   function $(id) { return document.getElementById(id); }
@@ -417,7 +417,7 @@
       return '<div class="ln' + (hasChordLines ? ' lyr' : '') + '">' + esc(l) + '</div>';
     }).join('');
     host.innerHTML = '<div class="sheet" id="sheet">' + html + '</div>';
-    applyFont();
+    applyFont(); applyMemorize();
   }
   var lyrSize = store.get('lyrSize', 19);
   function applyFont() { var s = $('sheet'); if (s) s.style.setProperty('--lyr-size', lyrSize + 'px'); }
@@ -427,6 +427,53 @@
     if (on) { stopScroll(); setTimeout(function () { $('lyricsBox').focus(); }, 50); }
     else renderLyricsView();
   }
+
+
+  /* ---------- memorize: hide some of the words, tap a line to peek ---------- */
+  var mem = { level: store.get('memLevel', 0), hint: store.get('memHint', true), seed: 1 };
+  function memHash(a, b) {
+    var x = (a * 374761393 + b * 668265263 + mem.seed * 1442695041) | 0;
+    x = ((x ^ (x >>> 13)) * 1274126177) | 0; x = x ^ (x >>> 16);
+    return (x >>> 0) % 100;
+  }
+  function applyMemorize() {
+    var sheet = $('sheet'); if (!sheet) return;
+    sheet.classList.toggle('mem', mem.level > 0); sheet.classList.toggle('memhint', !!mem.hint);
+    if (!mem.level) return;
+    var lines = sheet.querySelectorAll('.ln:not(.head):not(.cline)');
+    Array.prototype.forEach.call(lines, function (ln, li) {
+      var wi = 0, walker = document.createTreeWalker(ln, NodeFilter.SHOW_TEXT, null), nodes = [], n;
+      while ((n = walker.nextNode())) { if (!(n.parentNode.closest && n.parentNode.closest('.ch'))) nodes.push(n); }
+      nodes.forEach(function (node) {
+        var parts = node.nodeValue.split(/(\s+)/);
+        var frag = document.createDocumentFragment();
+        parts.forEach(function (p) {
+          if (!p) return;
+          if (/^\s+$/.test(p)) { frag.appendChild(document.createTextNode(p)); return; }
+          var s = document.createElement('span');
+          s.className = 'mw' + (/[A-Za-z0-9]/.test(p) && memHash(li, wi++) < mem.level ? ' h' : '');
+          s.textContent = p; frag.appendChild(s);
+        });
+        node.parentNode.replaceChild(frag, node);
+      });
+    });
+  }
+  function paintMem() {
+    Array.prototype.forEach.call($('memLevels').children, function (b) { b.setAttribute('aria-selected', String(parseInt(b.getAttribute('data-l'), 10) === mem.level)); });
+    $('memHint').checked = !!mem.hint; $('memShuffle').disabled = !mem.level;
+  }
+  $('memLevels').addEventListener('click', function (e) {
+    var b = e.target.closest('.tab'); if (!b) return;
+    mem.level = parseInt(b.getAttribute('data-l'), 10); store.set('memLevel', mem.level); paintMem(); renderLyricsView();
+  });
+  $('memHint').addEventListener('change', function () { mem.hint = this.checked; store.set('memHint', mem.hint); var s = $('sheet'); if (s) s.classList.toggle('memhint', mem.hint); });
+  $('memShuffle').addEventListener('click', function () { mem.seed++; renderLyricsView(); });
+  $('lyrRead').addEventListener('click', function (e) {
+    if (stageOn || !mem.level) return;
+    var ln = e.target.closest('.ln');
+    if (ln && !ln.classList.contains('head') && !ln.classList.contains('cline')) ln.classList.toggle('rev');
+  });
+  paintMem();
 
   /* ---------- auto-scroll and stage view ---------- */
   var scrolling = false, sraf = 0, slast = 0, spos = 0, wake = null;
