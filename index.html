@@ -261,6 +261,12 @@ body.v-riffs .dock{display:none}
 .rl-bar.on{background:var(--rain);border-color:var(--rain);color:var(--card)}
 .rl-bar.on .rl-num{color:inherit;opacity:.85}
 .rl-chordinfo{margin:10px 0 0;font-size:.95rem}
+.rl-fromsong,.rl-builder{margin-bottom:14px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.rl-fromsong label{display:block;font-size:.95rem;margin-bottom:6px}
+.rl-fromsong select{width:100%}
+.rl-bsel{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.rl-bsl{display:flex;flex-direction:column;gap:3px;font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.rl-bsl select{min-width:0;width:100%;text-transform:none;letter-spacing:0;font-size:1rem}
 .rl-chordinfo b{font-family:var(--mono)}
 .rl-opts{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;margin-bottom:12px}
 .rl-seg{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
@@ -508,7 +514,7 @@ body.v-riffs .dock{display:none}
         <div class="rl-field"><label for="rl-prog">Chord progression</label><select id="rl-prog"></select></div>
         <div class="rl-field"><label for="rl-feel">Feel</label><select id="rl-feel"><option value="straight">Straight 8ths</option><option value="shuffle">Shuffle</option></select></div>
         <div class="rl-field"><span class="rl-lbl">Tempo (BPM)</span>
-          <div class="rl-tempo"><input type="range" id="rl-bpm" min="60" max="160" step="1" value="100" aria-label="Riff Lab tempo in beats per minute"><output id="rl-bpmout" for="rl-bpm">100</output></div>
+          <div class="rl-tempo"><input type="range" id="rl-bpm" min="40" max="160" step="1" value="100" aria-label="Riff Lab tempo in beats per minute"><output id="rl-bpmout" for="rl-bpm">100</output></div>
         </div>
         <div class="rl-field"><button class="btn primary rl-play" id="rl-play" type="button"><span id="rl-playicon" aria-hidden="true">&#9654;</span><span id="rl-playtxt">Play backing track</span></button></div>
       </div>
@@ -529,6 +535,16 @@ body.v-riffs .dock{display:none}
     <h2>Chords, one per bar</h2>
     <p class="sub">Tap a chord to see its notes on the fretboard.</p>
     <div class="panel">
+      <div class="rl-fromsong" id="rl-fromsong" hidden>
+        <label for="rl-sections">Use the chords from <b id="rl-songname"></b></label>
+        <select id="rl-sections" aria-label="Load chords from a section of the open song"></select>
+        <p class="fine" style="margin:4px 0 0">Loads one chord per bar from that section of the chart, in the song's key.</p>
+      </div>
+      <div class="rl-builder" id="rl-builder" hidden>
+        <p class="fine" style="margin:0 0 8px">Pick a chord for each bar. Numbers are relative to the key, so they work in any key.</p>
+        <div class="rl-bsel" id="rl-bsel"></div>
+        <div class="rl-tools" style="margin-top:8px"><button class="btn sm" type="button" id="rl-addBar">Add bar</button><button class="btn sm" type="button" id="rl-delBar">Remove bar</button></div>
+      </div>
       <div class="rl-strip" id="rl-strip"></div>
       <p class="rl-chordinfo" id="rl-chordinfo"></p>
     </div>
