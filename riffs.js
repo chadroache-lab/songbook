@@ -110,7 +110,7 @@ const ROLE = ['R','♭2','2','♭3','3','4','♭5','5','♭6','6','♭7','7'];
 const state = {
   key:9, scale:'minpent', prog:'epic', feel:'straight', bpm:100, pos:0, labels:'names', vol:.7, view:'scale', len:8, bars:1, ts:'4/4', style:'rock', capo:0,
   mix:{drums:true,bass:true,chords:true,riff:true},
-  riff:Array(8).fill(null), cursor:0, sel:0, playing:false, step:-1, showOrder:true, countIn:true, loop:false, loopDrums:false, loopBar:0
+  riff:Array(8).fill(null), cursor:0, sel:0, playing:false, step:-1, showOrder:true, countIn:true, sound:'guitar', loop:false, loopDrums:false, loopBar:0
 };
 
 const TUNINGS = {
@@ -121,6 +121,7 @@ const TUNINGS = {
   openG:{name:'Open G (D G D G B D)', m:[38,43,50,55,59,62]},
   openD:{name:'Open D (D A D F♯ A D)', m:[38,45,50,54,57,62]}
 };
+const SOUNDS = {guitar:'Plucked guitar', electric:'Clean electric', pad:'Soft pad', organ:'Organ', keys:'Electric piano'};
 const tun = {on:false, stream:null, src:null, an:null, buf:null, raf:0, last:0, hist:[], silent:99, cents:0, mode:'guitar', tuning:'std'};
 
 /* ---------- helpers ---------- */
@@ -271,6 +272,40 @@ function pluck(t, midi, dur, vel, bright){
   [1, 1.005].forEach(det => { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f * det; o.connect(lp); o.start(t); o.stop(t + dur + .05); });
   lp.connect(g); g.connect(master);
 }
+/* chord voices. 'guitar' is the original plucked sound; the others are built from simple oscillators. */
+function chordNote(t, midi, dur, vel, bright = 2000){
+  const kind = state.sound;
+  if (kind === 'guitar') return pluck(t, midi, dur, vel, bright);
+  const f = hz(midi), g = ctx.createGain(), lp = ctx.createBiquadFilter(), end = t + dur;
+  lp.type = 'lowpass'; lp.connect(g); g.connect(master);
+  const osc = (type, freq, to, gain) => {
+    const o = ctx.createOscillator(); o.type = type; o.frequency.value = freq; o.start(t); o.stop(end + .9);
+    if (gain == null) o.connect(to); else { const x = ctx.createGain(); x.gain.value = gain; o.connect(x); x.connect(to); }
+  };
+  if (kind === 'electric'){            // clean, bright, a little longer than the guitar
+    lp.frequency.setValueAtTime(bright * 1.8, t); lp.frequency.exponentialRampToValueAtTime(900, end);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vel * .9, t + .005); g.gain.exponentialRampToValueAtTime(.0001, end + dur * .3);
+    osc('sawtooth', f, lp); osc('triangle', f * 1.004, lp);
+  } else if (kind === 'pad'){          // slow swell, held for the whole chord
+    lp.frequency.value = 1100;
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vel * .6, t + .18); g.gain.setValueAtTime(vel * .6, end); g.gain.exponentialRampToValueAtTime(.0001, end + .6);
+    osc('sawtooth', f * .997, lp); osc('sawtooth', f * 1.003, lp);
+  } else if (kind === 'organ'){        // three drawbars, steady until released
+    lp.frequency.value = 5000;
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vel * .75, t + .02); g.gain.setValueAtTime(vel * .75, end); g.gain.exponentialRampToValueAtTime(.0001, end + .1);
+    osc('sine', f, lp, 1); osc('sine', f * 2, lp, .5); osc('sine', f * 3, lp, .25);
+  } else {                             // keys: soft electric piano with a bright attack that fades
+    lp.frequency.value = 6000;
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vel * 1.0, t + .006); g.gain.exponentialRampToValueAtTime(.0001, end + dur * .5);
+    osc('sine', f, lp, 1);
+    const tine = ctx.createGain(); tine.gain.setValueAtTime(.45, t); tine.gain.exponentialRampToValueAtTime(.0001, t + .35); tine.connect(lp);
+    const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = f * 4; o.connect(tine); o.start(t); o.stop(t + .4);
+  }
+}
+function previewChord(){
+  ensureCtx(); const c = chordAt(state.sel), base = 52 + ((c.root - 52) % 12 + 12) % 12;
+  QUAL[c.q].iv.forEach((i, k) => chordNote(ctx.currentTime + .02 + k * .012, base + i, 1.4, .075, 2000));
+}
 function bassNote(t, midi, dur){
   const g = ctx.createGain(), o = ctx.createOscillator(), o2 = ctx.createOscillator();
   o.type = 'triangle'; o2.type = 'sine'; o.frequency.value = hz(midi); o2.frequency.value = hz(midi);
@@ -304,11 +339,11 @@ function playStep(step, bar, t, barNo){
     const base = 52 + ((c.root - 52) % 12 + 12) % 12;
     if (ch >= '0' && ch <= '3'){
       const i = +ch;
-      pluck(t, base + (i < iv.length ? iv[i] : iv[0] + 12), e * 3.2, .1, 2600);
+      chordNote(t, base + (i < iv.length ? iv[i] : iv[0] + 12), e * 3.2, .1, 2600);
     } else {
       const notes = iv.map(i => base + i); if (ch === 'u') notes.reverse();
       const dur = ch === 'D' ? Math.min(3.8, sp - step - .2) * e : ch === 'd' ? 1.1 * e : .9 * e, vel = ch === 'u' ? .05 : ch === 'd' ? .08 : .075;
-      notes.forEach((m, k) => pluck(t + k * .012, m, dur, vel, 2000));
+      notes.forEach((m, k) => chordNote(t + k * .012, m, dur, vel, 2000));
     }
   }
   if (state.mix.bass && bs !== '.'){
@@ -499,7 +534,7 @@ $('key').value = state.key; $('scale').value = state.scale; $('prog').value = st
 
 const PKEY = 'riff';
 function save(){
-  const o = {key:state.key, scale:state.scale, prog:state.prog, feel:state.feel, bpm:state.bpm, view:state.view, labels:state.labels, riff:state.riff, recipe:state.recipe || null, showOrder:state.showOrder, custom:PROGS.custom.ch, capo:state.capo, tuning:tun.tuning, tmode:tun.mode, countIn:state.countIn, ts:state.ts, style:state.style, bars:state.bars};
+  const o = {key:state.key, scale:state.scale, prog:state.prog, feel:state.feel, bpm:state.bpm, view:state.view, labels:state.labels, riff:state.riff, recipe:state.recipe || null, showOrder:state.showOrder, custom:PROGS.custom.ch, capo:state.capo, tuning:tun.tuning, tmode:tun.mode, sound:state.sound, countIn:state.countIn, ts:state.ts, style:state.style, bars:state.bars};
   try { localStorage.setItem('osb:' + PKEY, JSON.stringify(o)); } catch (e) {}
 }
 function load(){
@@ -515,6 +550,7 @@ function load(){
     if (o.view === 'chord' || o.view === 'scale') state.view = o.view;
     if (TS[o.ts]) state.ts = o.ts;
     if (STYLES[o.style] || o.style === 'song') state.style = o.style;
+    if (SOUNDS[o.sound]) state.sound = o.sound;
     state.bars = o.bars === 2 || o.len === 16 ? 2 : 1; recalcLen();
     if (['names','ivs','role','none'].includes(o.labels)) state.labels = o.labels;
     if (Array.isArray(o.riff) && o.riff.length === state.len) state.riff = o.riff.map(n => n && typeof n.s === 'number' && typeof n.f === 'number' ? {s:n.s, f:n.f} : null);
@@ -648,6 +684,8 @@ function setSongStyle(pat){
   }
 }
 $('style').onchange = e => { state.style = e.target.value; save(); };
+Object.entries(SOUNDS).forEach(([id, n]) => $('sound').add(new Option(n, id)));
+$('sound').onchange = e => { state.sound = e.target.value; save(); previewChord(); };
 
 /* build your own progression */
 function chordOpts(c){
@@ -733,7 +771,7 @@ $('bpm').value = state.bpm; $('bpmout').textContent = state.bpm;
 $('views').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === state.view));
 $('labels').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.dataset.l === state.labels));
 $('rlen').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', +x.dataset.n === state.bars));
-$('style').value = state.style; paintTs();
+$('style').value = state.style; $('sound').value = state.sound; paintTs();
 $('recipe').value = state.recipe || '';
 paintCapo();
 $('showOrder').checked = state.showOrder; $('countIn').checked = state.countIn;
