@@ -253,6 +253,7 @@ function loadRecipe(id){
 
 /* ---------- audio ---------- */
 let ctx, master, noise, timer, raf, nextT, barStart, stepI, barI, barN; const queue = [];
+let run = null, chk = null;   // run: stop after a set number of bars; chk: the riff checker session
 const hz = m => 440 * Math.pow(2, (m - 69) / 12);
 function ensureCtx(){
   if (!ctx){
@@ -331,6 +332,7 @@ function stepOffset(step){
 }
 const barDur = () => TS[state.ts].beats * 60 / state.bpm;
 function playStep(step, bar, t, barNo){
+  if (chk) return checkStep(step, bar, t, barNo);
   const sp = spb(), stl = STYLES[state.style] || STYLES.rock, pat = stl.p[state.ts], dv = stl.dv, c = chordAt(bar);
   if (step >= sp) return;
   const e = state.ts === '6/8' ? 60 / state.bpm / 3 : 60 / state.bpm / 2;   // one 8th note
@@ -365,6 +367,10 @@ function schedule(){
   while (nextT < ctx.currentTime + .12){
     playStep(stepI, barI, nextT, barN);
     stepI++;
+    if (stepI >= spb() && run && barN + 1 >= run.limit){
+      barStart += barDur(); clearInterval(timer);
+      const r = run; setTimeout(() => { if (run === r) r.done(); }, Math.max(0, (barStart - ctx.currentTime) * 1000) + 700); return;
+    }
     if (stepI >= spb()){ stepI = 0; barN++; barI = state.loop ? state.loopBar % prog().ch.length : (barI + 1) % prog().ch.length; barStart += barDur(); }
     nextT = barStart + stepOffset(stepI);
   }
@@ -395,26 +401,30 @@ function startPlay(){
   tunerStop();
   ensureCtx(); queue.length = 0; stepI = 0; barI = state.loop ? state.loopBar % prog().ch.length : 0; barN = 0; barStart = ctx.currentTime + .12;
   state.playing = true; state.step = -1;
-  if (state.countIn && !state.loop){   // one bar of clicks: every beat in 4/4 and 3/4, all six 8ths in 6/8
+  if ((state.countIn && !state.loop) || chk){   // one bar of clicks: every beat in 4/4 and 3/4, all six 8ths in 6/8
     const pulse = 60 / state.bpm, six = state.ts === '6/8', n = six ? 6 : TS[state.ts].beats;
     for (let i = 0; i < n; i++){
       const t = barStart + (six ? i * pulse / 3 : i * pulse);
-      clickAt(t, six ? i % 3 === 0 : i === 0); queue.push({t, count:i + 1});
+      if (chk) noiseHit(t, 3500, .04, (six ? i % 3 === 0 : i === 0) ? .5 : .3); else clickAt(t, six ? i % 3 === 0 : i === 0);
+      queue.push({t, count:i + 1});
     }
     barStart += barDur();
   }
   nextT = barStart;
   timer = setInterval(schedule, 25); schedule(); raf = requestAnimationFrame(tick);
-  $('playtxt').textContent = state.countIn && !state.loop ? 'Count-in 1' : 'Stop'; $('playicon').innerHTML = '&#9632;';
+  $('playtxt').textContent = (state.countIn && !state.loop) || chk ? 'Count-in 1' : 'Stop'; $('playicon').innerHTML = '&#9632;';
 }
 const paintPlayLabel = () => { if (!state.playing) $('playtxt').textContent = state.loop ? 'Play loop' : 'Play backing track'; };
 function stopPlay(){
+  if (chk) endCheck(false);
+  if (run) run = null;
   state.playing = false; clearInterval(timer); cancelAnimationFrame(raf); queue.length = 0; state.step = -1;
   paintPlayLabel(); $('playicon').innerHTML = '&#9654;'; paintHit();
 }
 function audition(s, f){ ensureCtx(); pluck(ctx.currentTime + .01, OPEN[s] + f, .6, .32, 3200); }
 
 /* ---------- tuner ---------- */
+/* (the trainer and checker below use the same microphone) */
 /* YIN pitch detection on the microphone signal; returns Hz, or 0 when there is no clear note. */
 function detectPitch(buf, sr){
   let rms = 0; for (let i = 0; i < buf.length; i++) rms += buf[i] * buf[i];
@@ -467,39 +477,64 @@ function showTuner(f, idle){
   const bit = Math.abs(c) <= 25 ? ' a little' : '';
   tmsg(good ? 'In tune' : c > 0 ? 'Too high: loosen the string' + bit : 'Too low: tighten the string' + bit);
 }
-function tunerTick(ts){
+/* one microphone shared by the tuner, the fretboard trainer and the riff checker */
+const mic = {on:false, stream:null, src:null, an:null, buf:null, raf:0, last:0, subs:new Set(), opening:null};
+function micTick(ts){
+  if (!mic.on) return;
+  mic.raf = requestAnimationFrame(micTick);
+  if (ts - mic.last < 33) return; mic.last = ts;
+  mic.an.getFloatTimeDomainData(mic.buf);
+  let f = detectPitch(mic.buf, ctx.sampleRate); if (f > 750) f = 0;   // above the guitar's range: a click or noise
+  const now = ctx.currentTime;
+  mic.subs.forEach(s => s(f, now));
+}
+async function micAdd(sub){
+  mic.subs.add(sub);
+  if (mic.on) return true;
+  if (!mic.opening) mic.opening = (async () => {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return false;
+    ensureCtx();
+    try { if (navigator.audioSession) navigator.audioSession.type = 'play-and-record'; } catch (e) {}
+    try {
+      mic.stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false, noiseSuppression:false, autoGainControl:false}});
+    } catch (e) {
+      try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e2) {}
+      return false;
+    }
+    mic.src = ctx.createMediaStreamSource(mic.stream); mic.an = ctx.createAnalyser(); mic.an.fftSize = 4096; mic.src.connect(mic.an);
+    mic.buf = new Float32Array(mic.an.fftSize); mic.on = true; mic.raf = requestAnimationFrame(micTick);
+    return true;
+  })();
+  const ok = await mic.opening; mic.opening = null;
+  if (!ok) mic.subs.delete(sub);
+  return ok;
+}
+function micRemove(sub){
+  mic.subs.delete(sub);
+  if (mic.subs.size || !mic.on) return;
+  cancelAnimationFrame(mic.raf); try { mic.src.disconnect(); } catch (e) {}
+  if (mic.stream) mic.stream.getTracks().forEach(t => t.stop());
+  mic.on = false; mic.stream = null; mic.src = null; mic.an = null;
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+}
+const MIC_BLOCKED = 'The microphone is blocked. Allow microphone access for this app in your browser or system settings, then try again.';
+function tunerSub(f){
   if (!tun.on) return;
-  tun.raf = requestAnimationFrame(tunerTick);
-  if (ts - tun.last < 33) return; tun.last = ts;
-  tun.an.getFloatTimeDomainData(tun.buf);
-  const f = detectPitch(tun.buf, ctx.sampleRate);
   if (!f){ if (++tun.silent > 25){ tun.hist = []; showTuner(null); } return; }
   tun.silent = 0; tun.hist.push(f); if (tun.hist.length > 5) tun.hist.shift();
   const s = tun.hist.slice().sort((x, y) => x - y); showTuner(s[s.length >> 1]);
 }
 async function tunerStart(){
   if (tun.on) return;
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ tmsg('This browser cannot use the microphone.', true); return; }
   if (state.playing) stopPlay();
-  ensureCtx();
-  try { if (navigator.audioSession) navigator.audioSession.type = 'play-and-record'; } catch (e) {}
-  try {
-    tun.stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false, noiseSuppression:false, autoGainControl:false}});
-  } catch (e) {
-    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e2) {}
-    tmsg('The microphone is blocked. Allow microphone access for this app in your browser or system settings, then try again.', true); return;
-  }
-  tun.src = ctx.createMediaStreamSource(tun.stream); tun.an = ctx.createAnalyser(); tun.an.fftSize = 4096; tun.src.connect(tun.an);
-  tun.buf = new Float32Array(tun.an.fftSize); tun.on = true; tun.hist = []; tun.silent = 99; tun.cents = 0;
-  tmsg('Pluck one open string…'); paintTuner(); tun.raf = requestAnimationFrame(tunerTick);
+  tun.hist = []; tun.silent = 99; tun.cents = 0;
+  const ok = await micAdd(tunerSub);
+  if (!ok){ tmsg(MIC_BLOCKED, true); return; }
+  tun.on = true; tmsg('Pluck one open string…'); paintTuner();
 }
 function tunerStop(){
-  if (!tun.on && !tun.stream) return;
-  cancelAnimationFrame(tun.raf); try { if (tun.src) tun.src.disconnect(); } catch (e) {}
-  if (tun.stream) tun.stream.getTracks().forEach(t => t.stop());
-  tun.on = false; tun.stream = null; tun.src = null; tun.an = null;
-  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
-  paintTuner();
+  if (!tun.on) return;
+  tun.on = false; micRemove(tunerSub); paintTuner();
 }
 function refTone(m){
   ensureCtx(); const t = ctx.currentTime + .02, f = hz(m);
@@ -519,6 +554,183 @@ $('tstart').onclick = () => tun.on ? tunerStop() : tunerStart();
 $('tstrings').onclick = e => { const b = e.target.closest('.rl-str'); if (b) refTone(+b.dataset.m); };
 $('tuner').addEventListener('toggle', () => { if (!$('tuner').open) tunerStop(); });
 
+/* ---------- fretboard trainer ---------- */
+const STRNAME = ['low E', 'A', 'D', 'G', 'B', 'high e'];
+const trn = {on:false, mode:'find', ans:'mic', strs:'all', maxF:12, cur:null, t0:0, wrong:false, locked:false, armed:false, armAt:0, quiet:0, hold:{pc:-1, c:0},
+  streak:0, best:0, n:0, times:[], marks:[], timer:0};
+function trnPool(){ return trn.strs === 'low' ? [0, 1, 2] : trn.strs === 'high' ? [3, 4, 5] : [0, 1, 2, 3, 4, 5]; }
+function trnBoard(){
+  const W = 1000, nutX = 64, endX = 984, fw = (endX - nutX) / 12, top = 24, gap = 30;
+  const X = f => f === 0 ? nutX - 26 : nutX + (f - .5) * fw, Y = s => top + (5 - s) * gap;
+  let b = `<rect x="${nutX}" y="${top - 14}" width="${endX - nutX}" height="${5 * gap + 28}" rx="5" fill="var(--rl-wood)"/>`;
+  for (let f = 1; f <= 12; f++){
+    b += `<line x1="${nutX + f * fw}" x2="${nutX + f * fw}" y1="${top - 14}" y2="${top + 5 * gap + 14}" stroke="var(--rl-fret)" stroke-width="2"/>`;
+    b += `<text x="${X(f)}" y="${top + 5 * gap + 34}" text-anchor="middle" font-size="12" fill="var(--muted)">${f}</text>`;
+  }
+  b += `<rect x="${nutX - 3}" y="${top - 14}" width="6" height="${5 * gap + 28}" fill="var(--rl-marker)"/>`;
+  [3, 5, 7, 9].forEach(f => b += `<circle cx="${X(f)}" cy="${top + 2.5 * gap}" r="6" fill="var(--rl-marker)" opacity=".5"/>`);
+  b += `<circle cx="${X(12)}" cy="${top + 1.5 * gap}" r="6" fill="var(--rl-marker)" opacity=".5"/><circle cx="${X(12)}" cy="${top + 3.5 * gap}" r="6" fill="var(--rl-marker)" opacity=".5"/>`;
+  for (let s = 0; s < 6; s++){
+    b += `<line x1="${nutX - 46}" x2="${endX}" y1="${Y(s)}" y2="${Y(s)}" stroke="var(--rl-string)" stroke-width="${(2.4 - s * .3).toFixed(2)}"/>`;
+    b += `<text x="10" y="${Y(s)}" dy=".35em" font-size="12" font-weight="600" fill="var(--muted)">${STRN[s]}</text>`;
+  }
+  if (trn.maxF < 12) b += `<rect x="${nutX + trn.maxF * fw}" y="${top - 14}" width="${endX - nutX - trn.maxF * fw}" height="${5 * gap + 28}" fill="#000" opacity=".35"/>`;
+  if (trn.on && trn.mode === 'find' && trn.ans === 'tap' && !trn.locked){
+    const pool = trnPool();
+    pool.forEach(s => { for (let f = 0; f <= trn.maxF; f++) b += `<circle class="tc" data-s="${s}" data-f="${f}" cx="${X(f)}" cy="${Y(s)}" r="14" fill="transparent"/>`; });
+  }
+  trn.marks.forEach(m => b += `<g class="tm ${m.cls}" pointer-events="none"><circle cx="${X(m.f)}" cy="${Y(m.s)}" r="13"/><text x="${X(m.f)}" y="${Y(m.s)}" dy=".35em" text-anchor="middle">${m.label || ''}</text></g>`);
+  $('trboard').innerHTML = b;
+}
+function trnStats(){
+  $('trstreak').textContent = trn.streak; $('trbest').textContent = trn.best; $('trn').textContent = trn.n;
+  const t = trn.times.slice(-10); $('travg').textContent = t.length ? (t.reduce((x, y) => x + y, 0) / t.length).toFixed(1) + ' s' : '–';
+}
+function trnPrompt(){
+  const c = trn.cur;
+  if (!trn.on){ $('trprompt').textContent = 'Press Start drill'; return; }
+  if (trn.mode === 'find'){
+    $('trprompt').innerHTML = `Find <b>${NS[c.pc]}</b> on the <b>${STRNAME[c.s]}</b> string`;
+  } else $('trprompt').innerHTML = 'What note is the amber dot?';
+  $('trnotes').hidden = !(trn.on && trn.mode === 'name');
+}
+function trnNext(){
+  clearTimeout(trn.timer);
+  const pool = trnPool(); let s, f, tries = 0;
+  do { s = pool[(Math.random() * pool.length) | 0]; f = (Math.random() * (trn.maxF + 1)) | 0; tries++; } while (trn.cur && trn.cur.s === s && trn.cur.f === f && tries < 10);
+  trn.cur = {s, f, pc:(OPEN[s] + f) % 12}; trn.t0 = performance.now(); trn.wrong = false; trn.locked = false;
+  trn.armed = false; trn.armAt = performance.now() + 1500; trn.quiet = 0; trn.hold = {pc:-1, c:0};
+  trn.marks = trn.mode === 'name' ? [{s, f, cls:'lit', label:'?'}] : [];
+  trnMsg(trn.mode === 'find' ? (trn.ans === 'mic' ? 'Play it on your guitar.' : 'Tap the spot on the fretboard.') : 'Tap the note name below.');
+  trnPrompt(); trnBoard(); trnStats();
+}
+function trnMsg(t, cls){ const m = $('trmsg'); m.textContent = t; m.className = 'rl-trmsg' + (cls ? ' ' + cls : ''); }
+function trnAnswer(pc, pos){
+  if (!trn.on || trn.locked) return;
+  const c = trn.cur, rightNote = pc === c.pc, rightString = !pos || pos.s === c.s;
+  if (rightNote && rightString){
+    const sec = (performance.now() - trn.t0) / 1000;
+    trn.locked = true; trn.n++; if (!trn.wrong) trn.streak++; trn.best = Math.max(trn.best, trn.streak); trn.times.push(sec); if (trn.times.length > 30) trn.times.shift();
+    trn.marks = [];
+    for (let f = 0; f <= trn.maxF; f++) if ((OPEN[c.s] + f) % 12 === c.pc) trn.marks.push({s:c.s, f, cls:'ok', label:NS[c.pc]});
+    trnMsg((trn.wrong ? 'Got it. ' : 'Correct. ') + NS[c.pc] + ' on the ' + STRNAME[c.s] + ' string, fret ' + c.f + ' (' + sec.toFixed(1) + ' s)', 'good');
+    trnStats(); trnBoard(); save();
+    trn.timer = setTimeout(trnNext, 1100);
+  } else {
+    if (!trn.wrong){ trn.wrong = true; trn.streak = 0; trnStats(); }
+    if (pos && rightNote) trnMsg('Right note, wrong string. Find ' + NS[c.pc] + ' on the ' + STRNAME[c.s] + ' string.', 'bad');
+    else trnMsg('That was ' + NS[pc] + '. Find ' + NS[c.pc] + (trn.mode === 'find' ? ' on the ' + STRNAME[c.s] + ' string.' : '.'), 'bad');
+    if (pos){ trn.marks = trn.marks.filter(m => m.cls !== 'bad').concat([{s:pos.s, f:pos.f, cls:'bad', label:NS[((OPEN[pos.s] + pos.f) % 12)]}]); trnBoard(); }
+  }
+}
+function trnSub(f){
+  if (!trn.on || trn.mode !== 'find' || trn.ans !== 'mic' || trn.locked) return;
+  const now = performance.now();
+  if (!f){ trn.quiet++; trn.hold = {pc:-1, c:0}; if (!trn.armed && trn.quiet >= 8) trn.armed = true; return; }
+  trn.quiet = 0;
+  if (!trn.armed){ if (now > trn.armAt) trn.armed = true; else return; }
+  const m = 69 + 12 * Math.log2(f / 440), r = Math.round(m);
+  if (Math.abs(m - r) * 100 > 40){ trn.hold = {pc:-1, c:0}; return; }
+  const pc = ((r % 12) + 12) % 12;
+  if (trn.hold.pc === pc) trn.hold.c++; else trn.hold = {pc, c:1};
+  if (trn.hold.c >= 3){ trn.hold = {pc:-1, c:0}; trnAnswer(pc, null); }
+}
+async function trnStart(){
+  if (trn.on) return;
+  if (state.playing) stopPlay(); tunerStop();
+  trn.on = true; trn.streak = 0; trn.n = 0; trn.times = []; trn.cur = null;
+  if (trn.mode === 'find' && trn.ans === 'mic'){
+    const ok = await micAdd(trnSub);
+    if (!ok){ trn.on = false; trnMsg(MIC_BLOCKED, 'bad'); trnPaint(); return; }
+  }
+  trnPaint(); trnNext();
+}
+function trnStop(){
+  if (!trn.on) return;
+  trn.on = false; clearTimeout(trn.timer); micRemove(trnSub); trn.marks = []; trnPaint(); trnPrompt(); trnBoard();
+  trnMsg('Drill stopped. Best streak: ' + trn.best + '.');
+}
+function trnPaint(){
+  $('trstart').textContent = trn.on ? 'Stop drill' : 'Start drill'; $('trainer').classList.toggle('live', trn.on);
+  $('trskip').disabled = !trn.on; $('trans').hidden = trn.mode !== 'find';
+  $('trmode').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === trn.mode));
+  $('trans').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === trn.ans));
+  $('trstr').value = trn.strs; $('trfret').value = trn.maxF;
+}
+$('trstart').onclick = () => trn.on ? trnStop() : trnStart();
+$('trskip').onclick = () => {
+  if (!trn.on || !trn.cur) return; const c = trn.cur; trn.streak = 0; trn.locked = true; trnStats();
+  trn.marks = [];
+  for (let f = 0; f <= trn.maxF; f++) if ((OPEN[c.s] + f) % 12 === c.pc) trn.marks.push({s:c.s, f, cls:'ok', label:NS[c.pc]});
+  trnMsg('It was ' + NS[c.pc] + ' on the ' + STRNAME[c.s] + ' string.'); trnBoard(); trn.timer = setTimeout(trnNext, 1500);
+};
+$('trmode').onclick = e => { const b = e.target.closest('button'); if (!b) return; const was = trn.on; if (was) trnStop(); trn.mode = b.dataset.v; trnPaint(); trnPrompt(); trnBoard(); save(); };
+$('trans').onclick = e => { const b = e.target.closest('button'); if (!b) return; const was = trn.on; if (was) trnStop(); trn.ans = b.dataset.v; trnPaint(); trnBoard(); save(); };
+$('trstr').onchange = e => { trn.strs = e.target.value; if (trn.on) trnNext(); save(); };
+$('trfret').onchange = e => { trn.maxF = +e.target.value; trnBoard(); if (trn.on) trnNext(); save(); };
+$('trboard').onclick = e => {
+  const c = e.target.closest('.tc'); if (!c) return; const s = +c.dataset.s, f = +c.dataset.f;
+  audition(s, f); trnAnswer((OPEN[s] + f) % 12, {s, f});
+};
+$('trnotes').innerHTML = NS.map((n, i) => `<button type="button" data-pc="${i}">${n}</button>`).join('');
+$('trnotes').onclick = e => { const b = e.target.closest('button'); if (b) trnAnswer(+b.dataset.pc, null); };
+$('trainer').addEventListener('toggle', () => { if (!$('trainer').open) trnStop(); });
+
+/* ---------- riff checker: listens while you play your riff against a click ---------- */
+function checkStep(step, bar, t, barNo){
+  const sp = spb(), ri = state.bars > 1 ? (barNo % state.bars) * sp + step : step, e = state.ts === '6/8' ? 60 / state.bpm / 3 : 60 / state.bpm / 2;
+  const beat = state.ts === '6/8' ? step % 3 === 0 : step % 2 === 0;
+  if (beat) noiseHit(t, 3500, .04, step === 0 ? .5 : .3);
+  const n = state.riff[ri];
+  if (n) chk.exp.push({t, ri, e, pc:(OPEN[n.s] + n.f) % 12, done:false});
+  queue.push({t, bar, step:ri});
+}
+function chkPaint(ri, cls){
+  const c = $('tab').querySelector(`.rl-cell[data-step="${ri}"]`); if (!c) return;
+  c.classList.remove('ok', 'late', 'miss');
+  $('tab').querySelectorAll(`.rl-cell[data-step="${ri}"]`).forEach(x => x.classList.add(cls));
+}
+function chkClear(){ $('tab').querySelectorAll('.rl-cell').forEach(x => x.classList.remove('ok', 'late', 'miss')); }
+function chkJudge(x){
+  const lo = x.t - .15, hit = x.t + .9 * x.e + .05, late = x.t + 1.7 * x.e + .2;
+  let res = 'miss';
+  for (const d of chk.det){
+    if (d.pc !== x.pc || d.time < lo || d.time > late) continue;
+    if (d.time <= hit){ res = 'ok'; break; } res = 'late';
+  }
+  x.done = true; chk.res[res]++; chk.total++; chkPaint(x.ri, res);
+}
+function chkSub(f, now){
+  if (!chk) return;
+  if (f){ const m = 69 + 12 * Math.log2(f / 440), r = Math.round(m); if (Math.abs(m - r) * 100 <= 45) chk.det.push({time:now, pc:((r % 12) + 12) % 12}); }
+  if (chk.det.length > 600) chk.det.splice(0, 200);
+  chk.exp.forEach(x => { if (!x.done && now > x.t + 1.7 * x.e + .35) chkJudge(x); });
+}
+async function startCheck(){
+  if (state.playing) stopPlay();
+  if (!state.riff.some(Boolean)){ $('chkmsg').textContent = 'Add some notes to your riff first.'; return; }
+  tunerStop(); trnStop(); chkClear();
+  chk = {exp:[], det:[], res:{ok:0, late:0, miss:0}, total:0, passes:2};
+  const ok = await micAdd(chkSub);
+  if (!ok){ chk = null; $('chkmsg').textContent = MIC_BLOCKED; return; }
+  run = {limit:chk.passes * state.bars, done:() => endCheck(true)};
+  $('chkgo').textContent = 'Stop checking'; $('chkmsg').textContent = 'Count-in, then play your riff twice along with the clicks.';
+  startPlay();
+}
+function endCheck(finished){
+  const c = chk; if (!c) return;
+  chk = null; run = null; micRemove(chkSub);
+  c.exp.forEach(x => { if (!x.done) { x.done = true; if (finished) { c.res.miss++; c.total++; chkPaint(x.ri, 'miss'); } } });
+  $('chkgo').textContent = 'Check my playing';
+  if (finished){
+    if (state.playing) stopPlay();
+    const pct = c.total ? Math.round(100 * c.res.ok / c.total) : 0;
+    $('chkmsg').textContent = c.res.ok + ' of ' + c.total + ' notes on target (' + pct + '%). ' + c.res.late + ' early or late, ' + c.res.miss + ' missed. Green = right note on time, amber = right note off the beat, red = missed or wrong.';
+  } else $('chkmsg').textContent = 'Stopped.';
+}
+$('chkgo').onclick = () => chk ? stopPlay() : startCheck();
+
+
 
 /* ---------- wiring ---------- */
 KEYS.forEach((k, i) => $('key').add(new Option(k[0], i)));
@@ -534,7 +746,7 @@ $('key').value = state.key; $('scale').value = state.scale; $('prog').value = st
 
 const PKEY = 'riff';
 function save(){
-  const o = {key:state.key, scale:state.scale, prog:state.prog, feel:state.feel, bpm:state.bpm, view:state.view, labels:state.labels, riff:state.riff, recipe:state.recipe || null, showOrder:state.showOrder, custom:PROGS.custom.ch, capo:state.capo, tuning:tun.tuning, tmode:tun.mode, sound:state.sound, countIn:state.countIn, ts:state.ts, style:state.style, bars:state.bars};
+  const o = {key:state.key, scale:state.scale, prog:state.prog, feel:state.feel, bpm:state.bpm, view:state.view, labels:state.labels, riff:state.riff, recipe:state.recipe || null, showOrder:state.showOrder, custom:PROGS.custom.ch, capo:state.capo, tuning:tun.tuning, tmode:tun.mode, trn:{mode:trn.mode, ans:trn.ans, strs:trn.strs, maxF:trn.maxF, best:trn.best}, sound:state.sound, countIn:state.countIn, ts:state.ts, style:state.style, bars:state.bars};
   try { localStorage.setItem('osb:' + PKEY, JSON.stringify(o)); } catch (e) {}
 }
 function load(){
@@ -556,6 +768,13 @@ function load(){
     if (Array.isArray(o.riff) && o.riff.length === state.len) state.riff = o.riff.map(n => n && typeof n.s === 'number' && typeof n.f === 'number' ? {s:n.s, f:n.f} : null);
     state.recipe = o.recipe && RECIPES[o.recipe] ? o.recipe : null;
     if (typeof o.showOrder === 'boolean') state.showOrder = o.showOrder;
+    if (o.trn && typeof o.trn === 'object'){
+      if (o.trn.mode === 'find' || o.trn.mode === 'name') trn.mode = o.trn.mode;
+      if (o.trn.ans === 'mic' || o.trn.ans === 'tap') trn.ans = o.trn.ans;
+      if (['all', 'low', 'high'].includes(o.trn.strs)) trn.strs = o.trn.strs;
+      if ([5, 12].includes(o.trn.maxF)) trn.maxF = o.trn.maxF;
+      if (Number.isInteger(o.trn.best) && o.trn.best >= 0) trn.best = o.trn.best;
+    }
     if (TUNINGS[o.tuning]) tun.tuning = o.tuning;
     if (o.tmode === 'guitar' || o.tmode === 'any') tun.mode = o.tmode;
     if (typeof o.countIn === 'boolean') state.countIn = o.countIn;
@@ -755,9 +974,9 @@ $('match').onclick = () => {
   $('key').value = state.key; $('bpm').value = state.bpm; $('bpmout').textContent = state.bpm; paintCapo();
   renderStrip(); if (state.recipe) loadRecipe(state.recipe); else { renderTab(); renderFretboard(); }
 };
-document.addEventListener('visibilitychange', () => { if (document.hidden){ stopPlay(); tunerStop(); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden){ stopPlay(); tunerStop(); trnStop(); } });
 window.RiffLab = {
-  hide(){ if (state.playing) stopPlay(); tunerStop(); },
+  hide(){ if (state.playing) stopPlay(); tunerStop(); trnStop(); },
   song(s, key, capo, pat){ setSongStyle(s ? pat : null); songInfo = s && typeof s.key === 'number' ? {short:s.short || s.title, key:(((typeof key === 'number' ? key : s.key) % 12) + 12) % 12, capo:Math.max(0, Math.min(7, capo | 0)), ts:(/^(\d+\/\d+)/.exec(s.time || '') || [])[1] in TS ? /^(\d+\/\d+)/.exec(s.time)[1] : '4/4', bpm:s.bpm || 90, minor:!!s.minor, sections:Array.isArray(s.sections) ? s.sections : []} : null; paintMatch(); }
 };
 
@@ -766,6 +985,7 @@ const had = load();
 $('ttuning').value = tun.tuning; tunerStrings();
 $('tmode').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.dataset.m === tun.mode));
 showTuner(null, true);
+trnPaint(); trnPrompt(); trnBoard(); trnStats(); $('trnotes').hidden = true;
 $('key').value = state.key; $('scale').value = state.scale; $('prog').value = state.prog; $('feel').value = state.feel;
 $('bpm').value = state.bpm; $('bpmout').textContent = state.bpm;
 $('views').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === state.view));

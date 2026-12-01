@@ -347,6 +347,30 @@ body.v-riffs .dock{display:none}
 .rl-str.on{background:var(--amber);border-color:var(--amber);color:var(--on-amber)}
 .rl-str.on small{color:inherit}
 @media (prefers-reduced-motion:reduce){.rl-needle{transition:none}}
+
+/* fretboard trainer and riff checker */
+.rl-trhead{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 18px;margin:16px 0 8px}
+.rl-trprompt{font-family:var(--display);font-weight:700;font-size:1.6rem;line-height:1.2}
+.rl-trstats{display:flex;gap:14px;font-size:.85rem;color:var(--muted)}
+.rl-trstats b{font-family:var(--mono);color:var(--ink);font-size:1rem}
+#rl-trboard{display:block;min-width:700px;width:100%;height:auto}
+#rl-trboard .tc{cursor:pointer}
+#rl-trboard .tm circle{stroke-width:2}
+#rl-trboard .tm.ok circle{fill:var(--rl-good);stroke:#fff}
+#rl-trboard .tm.bad circle{fill:var(--rec);stroke:#fff}
+#rl-trboard .tm.lit circle{fill:var(--amber);stroke:#fff}
+#rl-trboard .tm text{fill:#fff;font-size:12px;font-weight:700;font-family:var(--body)}
+#rl-trboard .tm.lit text{fill:var(--on-amber)}
+.rl-trnotes{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;max-width:520px;margin:12px auto 0}
+.rl-trnotes button{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;min-height:44px;font:inherit;font-family:var(--mono);font-weight:700;cursor:pointer}
+.rl-trmsg{margin:10px 0 0;font-weight:600;min-height:1.5em}
+.rl-trmsg.good{color:var(--rl-good)}
+.rl-trmsg.bad{color:var(--amber-ink)}
+.rl-check{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-top:12px}
+.rl-check .fine{margin:0;flex:1 1 260px}
+.rl-cell.ok{background:var(--rl-good);color:#fff;border-color:var(--rl-good)}
+.rl-cell.late{background:var(--amber);color:var(--on-amber);border-color:var(--amber)}
+.rl-cell.miss{background:var(--rec);color:#fff;border-color:var(--rec)}
 @media (max-width:520px){.rl-vol{margin-left:0}}
 @media (prefers-reduced-motion:reduce){#rl-board .n circle.ring{transition:none}}
 </style>
@@ -565,6 +589,32 @@ body.v-riffs .dock{display:none}
   </section>
 
   <section class="block" style="padding-top:16px">
+    <details class="panel rl-tunerbox" id="rl-trainer">
+      <summary><span class="rl-tsum">Fretboard trainer</span><span class="rl-thint">Find notes fast, checked by your microphone</span></summary>
+      <div class="rl-tbody">
+        <div class="rl-controls">
+          <div class="rl-field"><span class="rl-lbl">Drill</span>
+            <div class="rl-seg" id="rl-trmode" role="group" aria-label="Drill type"><button type="button" data-v="find" aria-pressed="true">Find the note</button><button type="button" data-v="name" aria-pressed="false">Name the spot</button></div></div>
+          <div class="rl-field" id="rl-trans"><span class="rl-lbl">Answer by</span>
+            <div class="rl-seg" role="group" aria-label="How to answer"><button type="button" data-v="mic" aria-pressed="true">Playing it</button><button type="button" data-v="tap" aria-pressed="false">Tapping it</button></div></div>
+          <div class="rl-field"><label for="rl-trstr">Strings</label><select id="rl-trstr"><option value="all">All six</option><option value="low">Low E, A, D</option><option value="high">G, B, high e</option></select></div>
+          <div class="rl-field"><label for="rl-trfret">Frets</label><select id="rl-trfret"><option value="5">Open to 5</option><option value="12" selected>Open to 12</option></select></div>
+          <div class="rl-field"><button class="btn primary rl-play" id="rl-trstart" type="button">Start drill</button></div>
+        </div>
+        <div class="rl-trhead">
+          <div class="rl-trprompt" id="rl-trprompt" aria-live="polite">Press Start drill</div>
+          <div class="rl-trstats"><span>Streak <b id="rl-trstreak">0</b></span><span>Best <b id="rl-trbest">0</b></span><span>Avg <b id="rl-travg">–</b></span><span>Done <b id="rl-trn">0</b></span></div>
+        </div>
+        <div class="rl-board-wrap"><svg id="rl-trboard" viewBox="0 0 1000 210" role="img" aria-label="Fretboard for the drill"></svg></div>
+        <div class="rl-trnotes" id="rl-trnotes" hidden></div>
+        <p class="rl-trmsg" id="rl-trmsg" role="status">Standard tuning. Pick a drill and press Start.</p>
+        <div class="rl-tools"><button class="btn sm" type="button" id="rl-trskip" disabled>Skip and show it</button></div>
+        <p class="fine">When you answer by playing, the app listens through the microphone, so pluck one clear note at a time. In Tap mode no microphone is needed. Your best streak is saved on this device.</p>
+      </div>
+    </details>
+  </section>
+
+  <section class="block" style="padding-top:16px">
     <h2>Riff Lab</h2>
     <p class="sub">Pick a key and a scale, start a backing track, and play the lit-up notes. Tap notes on the fretboard to write your own riff.</p>
     <div class="panel">
@@ -663,6 +713,7 @@ body.v-riffs .dock{display:none}
         <button class="btn sm" type="button" id="rl-clearStep">Undo last note</button>
         <button class="btn sm" type="button" id="rl-clearAll">Clear all</button>
       </div>
+      <div class="rl-check"><button class="btn sm" type="button" id="rl-chkgo">Check my playing</button><span class="fine" id="rl-chkmsg">Plays a click, then listens as you play your riff twice. Headphones keep the clicks out of the microphone.</span></div>
       <label class="chk" for="rl-showOrder"><input type="checkbox" id="rl-showOrder" checked> Show note order on the fretboard (the numbered tags)</label>
     </div>
     <p class="fine">A good way to practise: load a recipe, land on the ringed notes when the chord changes, then change one thing (the last note, the position, the key).</p>
