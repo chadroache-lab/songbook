@@ -1016,7 +1016,7 @@ $('match').onclick = () => {
 };
 document.addEventListener('visibilitychange', () => { if (document.hidden){ stopPlay(); tunerStop(); trnStop(); } });
 window.RiffLab = {
-  conduct, stopConduct(){ if (cond) stopPlay(); }, show(){ if (cond) stopPlay(); },
+  pitch: detectPitch, conduct, stopConduct(){ if (cond) stopPlay(); }, show(){ if (cond) stopPlay(); },
   hide(){ if (state.playing) stopPlay(); tunerStop(); trnStop(); },
   song(s, key, capo, pat){ setSongStyle(s ? pat : null); songInfo = s && typeof s.key === 'number' ? {short:s.short || s.title, key:(((typeof key === 'number' ? key : s.key) % 12) + 12) % 12, capo:Math.max(0, Math.min(7, capo | 0)), ts:(/^(\d+\/\d+)/.exec(s.time || '') || [])[1] in TS ? /^(\d+\/\d+)/.exec(s.time)[1] : '4/4', bpm:s.bpm || 90, minor:!!s.minor, sections:Array.isArray(s.sections) ? s.sections : []} : null; paintMatch(); }
 };
