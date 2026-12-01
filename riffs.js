@@ -110,7 +110,7 @@ const ROLE = ['R','♭2','2','♭3','3','4','♭5','5','♭6','6','♭7','7'];
 const state = {
   key:9, scale:'minpent', prog:'epic', feel:'straight', bpm:100, pos:0, labels:'names', vol:.7, view:'scale', len:8, bars:1, ts:'4/4', style:'rock', capo:0,
   mix:{drums:true,bass:true,chords:true,riff:true},
-  riff:Array(8).fill(null), cursor:0, sel:0, playing:false, step:-1, showOrder:true
+  riff:Array(8).fill(null), cursor:0, sel:0, playing:false, step:-1, showOrder:true, countIn:true
 };
 
 /* ---------- helpers ---------- */
@@ -322,11 +322,21 @@ function schedule(){
     nextT = barStart + stepOffset(stepI);
   }
 }
+function clickAt(t, strong){
+  const o = ctx.createOscillator(), g = ctx.createGain();
+  o.frequency.value = strong ? 1250 : 900;
+  g.gain.setValueAtTime(.5, t); g.gain.exponentialRampToValueAtTime(.001, t + .06);
+  o.connect(g); g.connect(master); o.start(t); o.stop(t + .08);
+}
 function tick(){
   if (!state.playing) return;
   let last = null;
-  while (queue.length && queue[0].t <= ctx.currentTime) last = queue.shift();
+  while (queue.length && queue[0].t <= ctx.currentTime){
+    const q = queue.shift();
+    if (q.count) $('playtxt').textContent = 'Count-in ' + q.count; else last = q;
+  }
   if (last){
+    if ($('playtxt').textContent !== 'Stop') $('playtxt').textContent = 'Stop';
     const barChanged = last.bar % prog().ch.length !== state.sel;
     state.step = last.step; state.sel = last.bar % prog().ch.length;
     if (barChanged) paintChord();
@@ -335,10 +345,19 @@ function tick(){
   raf = requestAnimationFrame(tick);
 }
 function startPlay(){
-  ensureCtx(); queue.length = 0; stepI = 0; barI = 0; barN = 0; barStart = ctx.currentTime + .12; nextT = barStart;
+  ensureCtx(); queue.length = 0; stepI = 0; barI = 0; barN = 0; barStart = ctx.currentTime + .12;
   state.playing = true; state.step = -1;
+  if (state.countIn){   // one bar of clicks: every beat in 4/4 and 3/4, all six 8ths in 6/8
+    const pulse = 60 / state.bpm, six = state.ts === '6/8', n = six ? 6 : TS[state.ts].beats;
+    for (let i = 0; i < n; i++){
+      const t = barStart + (six ? i * pulse / 3 : i * pulse);
+      clickAt(t, six ? i % 3 === 0 : i === 0); queue.push({t, count:i + 1});
+    }
+    barStart += barDur();
+  }
+  nextT = barStart;
   timer = setInterval(schedule, 25); schedule(); raf = requestAnimationFrame(tick);
-  $('playtxt').textContent = 'Stop'; $('playicon').innerHTML = '&#9632;';
+  $('playtxt').textContent = state.countIn ? 'Count-in 1' : 'Stop'; $('playicon').innerHTML = '&#9632;';
 }
 function stopPlay(){
   state.playing = false; clearInterval(timer); cancelAnimationFrame(raf); queue.length = 0; state.step = -1;
@@ -360,7 +379,7 @@ $('key').value = state.key; $('scale').value = state.scale; $('prog').value = st
 
 const PKEY = 'riff';
 function save(){
-  const o = {key:state.key, scale:state.scale, prog:state.prog, feel:state.feel, bpm:state.bpm, view:state.view, labels:state.labels, riff:state.riff, recipe:state.recipe || null, showOrder:state.showOrder, custom:PROGS.custom.ch, capo:state.capo, ts:state.ts, style:state.style, bars:state.bars};
+  const o = {key:state.key, scale:state.scale, prog:state.prog, feel:state.feel, bpm:state.bpm, view:state.view, labels:state.labels, riff:state.riff, recipe:state.recipe || null, showOrder:state.showOrder, custom:PROGS.custom.ch, capo:state.capo, countIn:state.countIn, ts:state.ts, style:state.style, bars:state.bars};
   try { localStorage.setItem('osb:' + PKEY, JSON.stringify(o)); } catch (e) {}
 }
 function load(){
@@ -381,6 +400,7 @@ function load(){
     if (Array.isArray(o.riff) && o.riff.length === state.len) state.riff = o.riff.map(n => n && typeof n.s === 'number' && typeof n.f === 'number' ? {s:n.s, f:n.f} : null);
     state.recipe = o.recipe && RECIPES[o.recipe] ? o.recipe : null;
     if (typeof o.showOrder === 'boolean') state.showOrder = o.showOrder;
+    if (typeof o.countIn === 'boolean') state.countIn = o.countIn;
     return true;
   } catch (e) { return false; }
 }
@@ -437,6 +457,7 @@ $('clearStep').onclick = () => {
   if (!state.riff[state.cursor]) state.cursor = (state.cursor - 1 + state.len) % state.len;
   state.riff[state.cursor] = null; renderTab(); renderFretboard();
 };
+$('countIn').onchange = e => { state.countIn = e.target.checked; save(); };
 $('showOrder').onchange = e => { state.showOrder = e.target.checked; renderFretboard(); };
 $('clearAll').onclick = () => { state.recipe = null; $('recipe').value = ''; state.riff = Array(state.len).fill(null); state.cursor = 0; renderTab(); renderFretboard(); };
 
@@ -584,7 +605,7 @@ $('rlen').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed',
 $('style').value = state.style; paintTs();
 $('recipe').value = state.recipe || '';
 paintCapo();
-$('showOrder').checked = state.showOrder;
+$('showOrder').checked = state.showOrder; $('countIn').checked = state.countIn;
 refreshAll();
 if (!had) { state.recipe = 'chug'; $('recipe').value = 'chug'; loadRecipe('chug'); }
 
