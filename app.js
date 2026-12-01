@@ -1075,6 +1075,7 @@
       tuning: str(s.tuning, 40) || 'Standard', alt: str(s.alt, 80), sections: sections,
       chartNote: str(s.chartNote, 800), patNote: str(s.patNote, 400), lyricsUrl: safeUrl(s.lyricsUrl), lyricsHelp: str(s.lyricsHelp, 400)
     };
+    if (s.minor === true) out.minor = true;
     var lk = parseInt(s.lyricsKey, 10);
     if (lk >= 0 && lk <= 11) out.lyricsKey = lk;
     if (Array.isArray(s.patterns)) out.patterns = s.patterns.slice(0, 4).filter(function (p) {
@@ -1624,6 +1625,98 @@
   }
   $('paGo').addEventListener('click', function () { pa.on ? paStop() : paStart(); });
 
+
+
+  /* ---------- add a song from a pasted chart: find the chords, guess the key, write them as numbers ---------- */
+  var DEG_NAMES = ['I', 'bII', 'II', 'bIII', 'III', 'IV', 'bV', 'V', 'bVI', 'VI', 'bVII', 'VII'];
+  var MAJOR_SCALE = { 0: 'M', 2: 'm', 4: 'm', 5: 'M', 7: 'M', 9: 'm', 11: 'dim' }, MINOR_SCALE = { 0: 'm', 2: 'dim', 3: 'M', 5: 'm', 7: 'm', 8: 'M', 10: 'M' };
+  var pcParsed = null;
+  function chordTriad(q) { return /^(dim|°)/.test(q) ? 'dim' : /^(min|m(?!aj))/.test(q) ? 'm' : 'M'; }
+  function chartParse(text) {
+    var sections = [], cur = null, all = [];
+    function line(chs) {
+      if (!chs.length) return;
+      if (!cur) { cur = { name: 'Song', lines: [] }; sections.push(cur); }
+      cur.lines.push(chs); chs.forEach(function (c) { all.push(c); });
+    }
+    text.replace(/\r\n?/g, '\n').split('\n').forEach(function (l) {
+      if (!l.trim()) return;
+      if (HEAD_RE.test(l)) { cur = { name: l.trim().replace(/^[\(\[]|[\):\]]+$/g, '').slice(0, 60) || 'Section', lines: [] }; sections.push(cur); return; }
+      var chs = [], m;
+      if (/\[[^\]]+\]/.test(l)) { var re = /\[([^\]]+)\]/g; while ((m = re.exec(l))) { var c = parseChord(m[1].trim()); if (c) chs.push(c); } line(chs); }
+      else if (isChordLine(l)) { l.trim().split(/\s+/).forEach(function (t) { var c = parseChord(t); if (c) chs.push(c); }); line(chs); }
+    });
+    return { sections: sections.filter(function (s) { return s.lines.length; }), chords: all };
+  }
+  function chartKeys(chords) {
+    var out = [], t, minor;
+    for (t = 0; t < 12; t++) for (minor = 0; minor < 2; minor++) {
+      var scale = minor ? MINOR_SCALE : MAJOR_SCALE, score = 0;
+      chords.forEach(function (c, i) {
+        var off = (c.pc - t + 12) % 12, want = scale[off], tri = chordTriad(c.q);
+        if (want === tri) score += 1; else if (want !== undefined) score += 0.25;
+        else if (minor && off === 7 && tri === 'M') score += 0.8;
+        if (off === 0 && tri === (minor ? 'm' : 'M')) score += 0.15;
+      });
+      if (chords.length) {
+        var f = chords[0], l = chords[chords.length - 1];
+        if ((f.pc - t + 12) % 12 === 0 && chordTriad(f.q) === (minor ? 'm' : 'M')) score += 2;
+        if ((l.pc - t + 12) % 12 === 0 && chordTriad(l.q) === (minor ? 'm' : 'M')) score += 2;
+      }
+      out.push({ tonic: t, minor: !!minor, score: score - (minor ? 0.01 : 0) });
+    }
+    return out.sort(function (x, y) { return y.score - x.score; });
+  }
+  function degreeFor(c, tonic) {
+    var name = DEG_NAMES[(c.pc - tonic + 12) % 12], q = c.q || '', tri = chordTriad(q), deg;
+    if (tri === 'dim') deg = name.toLowerCase() + 'dim';
+    else if (tri === 'm') deg = name.toLowerCase() + q.replace(/^(min|m(?!aj))/, '');
+    else deg = name + q;
+    return parseDeg(deg) ? deg : null;
+  }
+  function chartSong(parsed, tonic, minor, meta) {
+    var sections = parsed.sections.slice(0, 40).map(function (s) {
+      return { name: s.name, note: '', lines: s.lines.slice(0, 40).map(function (l) { return l.slice(0, 16).map(function (c) { return degreeFor(c, tonic); }).filter(Boolean); }).filter(function (l) { return l.length; }) };
+    }).filter(function (s) { return s.lines.length; });
+    var slug = (meta.title || 'song').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 24) || 'song';
+    return { id: 'u-' + slug + '-' + Date.now().toString(36).slice(-5), short: meta.title.slice(0, 40), title: meta.title, artist: meta.artist, year: '', writers: '', key: tonic, bpm: meta.bpm, time: meta.time, tuning: 'Standard',
+      sections: sections, chartNote: 'Built from a chart you pasted. The key is a best guess from the chords, so check it against the record.', minor: minor, lyricsKey: tonic };
+  }
+  function pcStatus(msg, err) { var el = $('pcStatus'); el.textContent = msg || ''; el.classList.toggle('err', !!err); }
+  function pcRenderSummary() {
+    var sel = $('pcKey').value.split(':'), tonic = parseInt(sel[0], 10), minor = sel[1] === '1';
+    var meta = { title: $('pcTitle').value.trim() || 'Untitled', artist: '', bpm: 90, time: '4/4' }, song = chartSong(pcParsed, tonic, minor, meta);
+    $('pcSummary').innerHTML = song.sections.map(function (s) {
+      return '<div class="sect"><div><h3>' + esc(s.name) + '</h3><p class="note">' + s.lines.length + ' line' + (s.lines.length === 1 ? '' : 's') + '</p></div><div class="lines">' + s.lines.slice(0, 2).map(function (l) {
+        return '<div class="line">' + l.map(function (d) { var p = parseDeg(d); return '<div class="chip"><b>' + esc(chordFromDeg(d, tonic)) + '</b><i>' + esc(p ? p.n : d) + '</i></div>'; }).join('') + '</div>';
+      }).join('') + '</div></div>';
+    }).join('');
+  }
+  $('pcBuild').addEventListener('click', function () {
+    var text = $('pcText').value;
+    if (!text.trim()) { pcStatus('Paste a chart first.', true); return; }
+    pcParsed = chartParse(text);
+    if (!pcParsed.chords.length) { $('pcPreview').hidden = true; pcStatus('I could not find any chords. Put them on their own line above the words, or in [brackets].', true); return; }
+    var keys = chartKeys(pcParsed.chords).slice(0, 6);
+    $('pcKey').innerHTML = keys.map(function (k) { return '<option value="' + k.tonic + ':' + (k.minor ? 1 : 0) + '">' + KEYLABEL[k.tonic] + (k.minor ? ' minor' : ' major') + '</option>'; }).join('');
+    $('pcPreview').hidden = false; pcStatus('Found ' + pcParsed.chords.length + ' chords in ' + pcParsed.sections.length + ' section' + (pcParsed.sections.length === 1 ? '' : 's') + '. Check the key, then add it.');
+    pcRenderSummary();
+  });
+  $('pcKey').addEventListener('change', pcRenderSummary);
+  $('pcAdd').addEventListener('click', function () {
+    if (!pcParsed) return;
+    var title = $('pcTitle').value.trim();
+    if (!title) { pcStatus('Give the song a title first.', true); $('pcTitle').focus(); return; }
+    var bpm = parseInt($('pcBpm').value, 10); if (!(bpm >= 30 && bpm <= 260)) { pcStatus('The tempo must be between 30 and 260.', true); return; }
+    var sel = $('pcKey').value.split(':'), tonic = parseInt(sel[0], 10), minor = sel[1] === '1';
+    var s = chartSong(pcParsed, tonic, minor, { title: title.slice(0, 120), artist: $('pcArtist').value.trim().slice(0, 120), bpm: bpm, time: $('pcTime').value });
+    try { s = cleanSong(s); } catch (e) { pcStatus(e.message || 'That chart could not be turned into a song.', true); return; }
+    var imp = imported().filter(function (x) { return x.id !== s.id; }); imp.push(s); store.set('imported', imp);
+    store.set(s.id + ':lyrics', $('pcText').value); store.set(s.id + ':lyrKey', tonic);
+    SONGS = allSongs();
+    $('pcText').value = ''; $('pcTitle').value = ''; $('pcArtist').value = ''; $('pcPreview').hidden = true; pcParsed = null;
+    pcStatus('"' + s.title + '" added to your set list.'); renderAdmin(); setSong(s.id);
+  });
 
   /* ---------- practice log: streak, minutes, today's plan, 10-week calendar ---------- */
   var plT = { on: false, t0: 0, iv: 0 };

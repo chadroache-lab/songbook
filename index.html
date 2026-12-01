@@ -279,6 +279,18 @@ body.stage .lyr-mem{display:none!important}
 
 
 
+
+/* paste a chart */
+.pcbox{padding:0}
+.pcbox summary{list-style:none;cursor:pointer;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 14px;padding:14px 16px;min-height:44px}
+.pcbox summary::-webkit-details-marker{display:none}
+.pcbox summary::after{content:"+";margin-left:auto;font-family:var(--mono);font-size:1.3rem;color:var(--muted)}
+.pcbox[open] summary::after{content:"\2212"}
+.pc-body{padding:14px 16px 16px;border-top:1px solid var(--line)}
+.pc-body textarea{width:100%;font-family:var(--mono);font-size:14px;line-height:1.45;white-space:pre;overflow:auto}
+.pc-sum{margin-top:10px}
+.pc-sum .sect{padding:8px 0}
+
 /* practice log */
 .pl-top{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 22px}
 .pl-top b{font-family:var(--mono);font-size:2rem;line-height:1}
@@ -1040,6 +1052,26 @@ body.v-riffs .dock{display:none}
       <span class="btn primary filepick">Add a song from a file<input type="file" id="songFile" accept=".json,application/json,text/plain" aria-label="Choose a song file"></span>
     </div>
     <p class="status" id="songStatus" role="status"></p>
+    <details class="panel pcbox" id="pcBox" style="margin-top:12px">
+      <summary><span class="vf-sum">Add a song from a pasted chart</span><span class="vf-hint">Chords above the words, or [C] in brackets</span></summary>
+      <div class="pc-body">
+        <div class="row">
+          <label class="f" for="pcTitle">Title<input type="text" id="pcTitle" maxlength="120" placeholder="Song title"></label>
+          <label class="f" for="pcArtist">Artist<input type="text" id="pcArtist" maxlength="120" placeholder="Artist"></label>
+          <label class="f" for="pcBpm">Tempo<input type="number" id="pcBpm" min="30" max="260" value="90" style="width:6em"></label>
+          <label class="f" for="pcTime">Time<select id="pcTime"><option value="4/4">4/4</option><option value="3/4">3/4</option><option value="6/8">6/8</option></select></label>
+        </div>
+        <label class="f" for="pcText" style="margin-top:12px">Chart
+          <textarea id="pcText" rows="9" spellcheck="false" placeholder="Verse 1&#10;G        D&#10;Words go here&#10;Em       C&#10;More words&#10;&#10;Chorus&#10;[G]Or put the [D]chords in [C]brackets"></textarea></label>
+        <div class="row" style="margin-top:10px"><button class="btn primary" id="pcBuild" type="button">Read the chart</button></div>
+        <div id="pcPreview" hidden>
+          <div class="row" style="margin-top:12px"><label class="f" for="pcKey">Key I found<select id="pcKey"></select></label><button class="btn primary" id="pcAdd" type="button">Add to my songs</button></div>
+          <div id="pcSummary" class="pc-sum"></div>
+        </div>
+        <p class="status" id="pcStatus" role="status"></p>
+        <p class="fine">The chart stays on this device. It is also saved as the song's lyrics, so you can read it on the Lyrics tab and in Stage view.</p>
+      </div>
+    </details>
   </section>
   <section class="block">
     <h2>Back up</h2>
