@@ -311,6 +311,37 @@ body.v-riffs .dock{display:none}
 .rl-cell.cur{background:var(--rain);color:var(--card);border-color:var(--rain)}
 .rl-tools{display:flex;flex-wrap:wrap;gap:8px 10px;margin-top:12px;align-items:center}
 .rl-tools select{min-width:190px}
+
+/* tuner */
+#view-riffs{--rl-good:#1f9d55}
+@media (prefers-color-scheme: dark){ #view-riffs{--rl-good:#4ade80} }
+.rl-tunerbox{padding:0}
+.rl-tunerbox summary{list-style:none;cursor:pointer;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 14px;padding:14px 16px;min-height:44px}
+.rl-tunerbox summary::-webkit-details-marker{display:none}
+.rl-tunerbox summary::after{content:"+";margin-left:auto;font-family:var(--mono);font-size:1.3rem;color:var(--muted)}
+.rl-tunerbox[open] summary::after{content:"−"}
+.rl-tsum{font-family:var(--display);font-weight:700;font-size:1.5rem}
+.rl-thint{color:var(--muted);font-size:.95rem}
+.rl-tunerbox.live .rl-thint::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--rec);margin-right:7px}
+.rl-tbody{padding:0 16px 16px;border-top:1px solid var(--line);padding-top:14px}
+.rl-tdisp{margin-top:16px;text-align:center}
+.rl-tnote{font-family:var(--display);font-weight:700;font-size:4.2rem;line-height:1}
+.rl-tnote sup{font-size:1.4rem;color:var(--muted);margin-left:2px}
+.rl-gauge{position:relative;height:16px;border-radius:8px;background:var(--bg);border:1px solid var(--line);max-width:520px;margin:14px auto 4px}
+.rl-gmid{position:absolute;left:50%;top:-4px;bottom:-4px;width:2px;background:var(--muted);transform:translateX(-50%);opacity:.6}
+.rl-needle{position:absolute;top:-6px;width:6px;height:26px;border-radius:3px;background:var(--amber);left:50%;transform:translateX(-50%);transition:left .12s linear,background .15s}
+.rl-needle.good{background:var(--rl-good)}
+.rl-gl{display:flex;justify-content:space-between;max-width:520px;margin:0 auto;font-size:.78rem;color:var(--muted)}
+.rl-tread{display:flex;justify-content:center;gap:18px;font-family:var(--mono);margin-top:6px;min-height:1.5em}
+.rl-tmsg{margin:8px 0 0;font-size:1.05rem;font-weight:600;min-height:1.5em}
+.rl-tmsg.err{color:var(--amber-ink)}
+.rl-strings{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;max-width:520px;margin:14px auto 0}
+.rl-str{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:8px 0;cursor:pointer;font:inherit;min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.rl-str b{font-family:var(--mono);font-size:1.1rem;line-height:1.1}
+.rl-str small{font-size:.7rem;color:var(--muted)}
+.rl-str.on{background:var(--amber);border-color:var(--amber);color:var(--on-amber)}
+.rl-str.on small{color:inherit}
+@media (prefers-reduced-motion:reduce){.rl-needle{transition:none}}
 @media (max-width:520px){.rl-vol{margin-left:0}}
 @media (prefers-reduced-motion:reduce){#rl-board .n circle.ring{transition:none}}
 </style>
@@ -504,6 +535,30 @@ body.v-riffs .dock{display:none}
 
 <!-- RIFFS -->
 <div id="view-riffs" hidden>
+  <section class="block" style="padding-top:16px">
+    <details class="panel rl-tunerbox" id="rl-tuner">
+      <summary><span class="rl-tsum">Tuner</span><span class="rl-thint">Tune up with the microphone</span></summary>
+      <div class="rl-tbody">
+        <div class="rl-controls">
+          <div class="rl-field"><label for="rl-ttuning">Tuning</label><select id="rl-ttuning"></select></div>
+          <div class="rl-field"><span class="rl-lbl">Listen for</span>
+            <div class="rl-seg" id="rl-tmode" role="group" aria-label="Tuner mode"><button type="button" data-m="guitar" aria-pressed="true">Guitar strings</button><button type="button" data-m="any" aria-pressed="false">Any note</button></div>
+          </div>
+          <div class="rl-field"><button class="btn primary rl-play" id="rl-tstart" type="button">Start tuner</button></div>
+        </div>
+        <div class="rl-tdisp">
+          <div class="rl-tnote"><span id="rl-tnote">–</span><sup id="rl-toct"></sup></div>
+          <div class="rl-gauge" aria-hidden="true"><span class="rl-gmid"></span><span class="rl-needle" id="rl-tneedle"></span></div>
+          <div class="rl-gl" aria-hidden="true"><span>flat ♭</span><span>sharp ♯</span></div>
+          <div class="rl-tread"><span id="rl-tcents"></span><span id="rl-thz"></span></div>
+          <p class="rl-tmsg" id="rl-tmsg" role="status" aria-live="polite">Press Start tuner, then pluck one open string.</p>
+        </div>
+        <div class="rl-strings" id="rl-tstrings"></div>
+        <p class="fine">Tap a string to hear its note. Take the capo off, pluck one open string at a time, and tune until the needle sits in the middle. A quiet room works best. The tuner stops when you leave this tab.</p>
+      </div>
+    </details>
+  </section>
+
   <section class="block" style="padding-top:16px">
     <h2>Riff Lab</h2>
     <p class="sub">Pick a key and a scale, start a backing track, and play the lit-up notes. Tap notes on the fretboard to write your own riff.</p>
