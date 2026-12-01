@@ -65,11 +65,50 @@ const RECIPES = {
   arp:{name:'Arpeggio ripple (minor)', rs:1, notes:[0,3,7,12,7,3,0,null], notes2:[0,3,7,12,15,12,7,3]},
   majhook:{name:'Major pentatonic hook', rs:1, notes:[0,2,4,7,4,2,0,null], notes2:[0,2,4,7,9,7,4,2]}
 };
+/* time signatures: spb = 8th-note steps per bar. In 6/8 the tempo counts the two dotted-quarter beats. */
+const TS = {
+  '4/4':{spb:8, beats:4, hd:['1','&','2','&','3','&','4','&']},
+  '3/4':{spb:6, beats:3, hd:['1','&','2','&','3','&']},
+  '6/8':{spb:6, beats:2, hd:['1','2','3','4','5','6']}
+};
+/* backing styles: one character per step.
+   c chords: D long strum, d short strum, u up-strum, 0-3 arpeggio note (root, 3rd, 5th, top)
+   b bass: r root, f fifth, o octave   k kick   s snare, r rim   h hat, g quiet hat, o open hat */
+const STYLES = {
+  rock:{name:'Rock', dv:1, p:{
+    '4/4':{c:'D...D...', b:'r.r.r.f.', k:'k...kk..', s:'..s...s.', h:'hghghghg'},
+    '3/4':{c:'D...D.', b:'r.r.f.', k:'k.....', s:'..s.s.', h:'hghghg'},
+    '6/8':{c:'D..D..', b:'r..f..', k:'k.....', s:'...s..', h:'hgghgg'}}},
+  boom:{name:'Country boom-chuck', dv:.8, p:{
+    '4/4':{c:'..d...d.', b:'r...f...', k:'k...k...', s:'..r...r.', h:'........'},
+    '3/4':{c:'..d.d.', b:'r.....', k:'k.....', s:'..r.r.', h:'......'},
+    '6/8':{c:'.dd.dd', b:'r..f..', k:'k..k..', s:'...r..', h:'......'}}},
+  folk:{name:'Folk strum', dv:.6, p:{
+    '4/4':{c:'D.du.udu', b:'r...f...', k:'k.......', s:'..r...r.', h:'........'},
+    '3/4':{c:'D.du.u', b:'r...f.', k:'k.....', s:'..r.r.', h:'......'},
+    '6/8':{c:'D..d.u', b:'r..f..', k:'k.....', s:'...r..', h:'......'}}},
+  ballad:{name:'Ballad (arpeggios)', dv:.55, p:{
+    '4/4':{c:'01232123', b:'r...f...', k:'k.......', s:'..r...r.', h:'........'},
+    '3/4':{c:'012321', b:'r.....', k:'k.....', s:'......', h:'......'},
+    '6/8':{c:'012321', b:'r..f..', k:'k.....', s:'...r..', h:'......'}}},
+  half:{name:'Half-time rock', dv:1, p:{
+    '4/4':{c:'D.......', b:'r.r...f.', k:'k....k..', s:'....s...', h:'hghghghg'},
+    '3/4':{c:'D.....', b:'r.....', k:'k.....', s:'....s.', h:'hghghg'},
+    '6/8':{c:'D.....', b:'r..f..', k:'k.....', s:'...s..', h:'hgghgg'}}},
+  funk:{name:'Funk', dv:1, p:{
+    '4/4':{c:'D..dd..d', b:'r.rr..f.', k:'k..k..k.', s:'..s.r.s.', h:'hghghgho'},
+    '3/4':{c:'D.d.dd', b:'r.r.f.', k:'k..k..', s:'..s.s.', h:'hghghg'},
+    '6/8':{c:'D.dd.d', b:'r.rr.r', k:'k.....', s:'...s..', h:'hhhhhh'}}},
+  reggae:{name:'Reggae offbeat', dv:1, p:{
+    '4/4':{c:'.d.d.d.d', b:'r.r...f.', k:'....k...', s:'....r...', h:'.h.h.h.h'},
+    '3/4':{c:'.d.d.d', b:'r...f.', k:'....k.', s:'....r.', h:'.h.h.h'},
+    '6/8':{c:'.d..d.', b:'r..f..', k:'...k..', s:'...r..', h:'.h.h.h'}}}
+};
 const NUMS = ['I','♭II','II','♭III','III','IV','♭V','V','♭VI','VI','♭VII','VII'];
 const ROLE = ['R','♭2','2','♭3','3','4','♭5','5','♭6','6','♭7','7'];
 
 const state = {
-  key:9, scale:'minpent', prog:'epic', feel:'straight', bpm:100, pos:0, labels:'names', vol:.7, view:'scale', len:8, capo:0,
+  key:9, scale:'minpent', prog:'epic', feel:'straight', bpm:100, pos:0, labels:'names', vol:.7, view:'scale', len:8, bars:1, ts:'4/4', style:'rock', capo:0,
   mix:{drums:true,bass:true,chords:true,riff:true},
   riff:Array(8).fill(null), cursor:0, sel:0, playing:false, step:-1, showOrder:true
 };
@@ -87,6 +126,8 @@ function chordAt(i){
   const num = numeral(c[0], c[1]);
   return {off:c[0], root, q:c[1], name:spell(root) + q.s, num, pcs:q.iv.map(i => (root + i) % 12)};
 }
+const spb = () => TS[state.ts].spb;
+const recalcLen = () => { state.len = state.bars * spb(); };
 const fretLabel = f => f < state.capo ? '×' : f - state.capo;   // frets are stored from the nut; shown from the capo
 function inWindow(f, w){ return [-12,0,12].some(k => f >= w[0] + k && f <= w[1] + k); }
 function posWindows(){
@@ -167,15 +208,15 @@ function renderPositions(){
   $('positions').innerHTML = '<span class="rl-lbl">Position</span>' + ['All', ...Array.from({length:n}, (_, i) => i + 1)].map((t, i) => `<button type="button" data-p="${i}" aria-pressed="${state.pos === i}">${t}</button>`).join('');
 }
 function renderTab(){
-  let out = '';
-  for (let blk = 0; blk < state.len / 8; blk++){
-    let h = '<span></span>' + ['1','&','2','&','3','&','4','&'].map(t => `<span class="rl-hd">${t}</span>`).join('');
+  let out = ''; const sp = spb();
+  for (let blk = 0; blk < state.bars; blk++){
+    let h = '<span></span>' + TS[state.ts].hd.map(t => `<span class="rl-hd">${t}</span>`).join('');
     for (let s = 5; s >= 0; s--){
       h += `<span class="rl-sl">${STRN[s]}</span>`;
-      for (let j = 0; j < 8; j++){ const i = blk * 8 + j, n = state.riff[i], here = n && n.s === s;
+      for (let j = 0; j < sp; j++){ const i = blk * sp + j, n = state.riff[i], here = n && n.s === s;
         h += `<button type="button" class="rl-cell${here ? ' has' : ''}" data-step="${i}" aria-label="Step ${i + 1}, string ${STRN[s]}">${here ? fretLabel(n.f) : '–'}</button>`; }
     }
-    out += `<div>${state.len > 8 ? `<div class="rl-bt">Riff bar ${blk + 1}</div>` : ''}<div class="rl-tab">${h}</div></div>`;
+    out += `<div>${state.bars > 1 ? `<div class="rl-bt">Riff bar ${blk + 1}</div>` : ''}<div class="rl-tab" style="grid-template-columns:24px repeat(${sp},minmax(0,1fr))">${h}</div></div>`;
   }
   $('tab').innerHTML = out; paintHit();
 }
@@ -192,8 +233,8 @@ function loadRecipe(id){
     while (f < state.capo && s > 0){ s--; f = pitch - OPEN[s]; }
     return {s, f};
   };
-  const a = r.notes.map(conv), b = (r.notes2 || r.notes).map(conv);
-  state.riff = state.len === 16 ? a.concat(b) : a;
+  const sp = spb(), a = r.notes.slice(0, sp).map(conv), b = (r.notes2 || r.notes).slice(0, sp).map(conv);   // 3/4 and 6/8 use the first six notes
+  state.riff = state.bars === 2 ? a.concat(b) : a;
   state.cursor = 0; renderTab(); renderFretboard();
 }
 
@@ -224,10 +265,10 @@ function bassNote(t, midi, dur){
   g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.42, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
   o.connect(g); o2.connect(g); g.connect(master); o.start(t); o2.start(t); o.stop(t + dur + .05); o2.stop(t + dur + .05);
 }
-function kick(t){
+function kick(t, v = 1){
   const o = ctx.createOscillator(), g = ctx.createGain();
   o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(42, t + .12);
-  g.gain.setValueAtTime(.9, t); g.gain.exponentialRampToValueAtTime(.0001, t + .22);
+  g.gain.setValueAtTime(.9 * v, t); g.gain.exponentialRampToValueAtTime(.0001, t + .22);
   o.connect(g); g.connect(master); o.start(t); o.stop(t + .25);
 }
 function noiseHit(t, hp, dur, vel){
@@ -237,33 +278,47 @@ function noiseHit(t, hp, dur, vel){
   s.connect(f); f.connect(g); g.connect(master); s.start(t); s.stop(t + dur + .02);
 }
 function stepOffset(step){
-  const beat = 60 / state.bpm;
-  return (step >> 1) * beat + ((step & 1) ? beat * (state.feel === 'shuffle' ? 2 / 3 : .5) : 0);
+  const pulse = 60 / state.bpm;
+  if (state.ts === '6/8') return step * pulse / 3;
+  return (step >> 1) * pulse + ((step & 1) ? pulse * (state.feel === 'shuffle' ? 2 / 3 : .5) : 0);
 }
+const barDur = () => TS[state.ts].beats * 60 / state.bpm;
 function playStep(step, bar, t, barNo){
-  const beat = 60 / state.bpm, c = chordAt(bar);
-  if (state.mix.chords && (step === 0 || step === 4)){
+  const sp = spb(), pat = STYLES[state.style].p[state.ts], dv = STYLES[state.style].dv, c = chordAt(bar);
+  if (step >= sp) return;
+  const e = state.ts === '6/8' ? 60 / state.bpm / 3 : 60 / state.bpm / 2;   // one 8th note
+  const ch = pat.c[step], bs = pat.b[step], iv = QUAL[c.q].iv;
+  if (state.mix.chords && ch !== '.'){
     const base = 52 + ((c.root - 52) % 12 + 12) % 12;
-    QUAL[c.q].iv.forEach((i, k) => pluck(t + k * .012, base + i, beat * 1.9, .075, 2000));
+    if (ch >= '0' && ch <= '3'){
+      const i = +ch;
+      pluck(t, base + (i < iv.length ? iv[i] : iv[0] + 12), e * 3.2, .1, 2600);
+    } else {
+      const notes = iv.map(i => base + i); if (ch === 'u') notes.reverse();
+      const dur = ch === 'D' ? Math.min(3.8, sp - step - .2) * e : ch === 'd' ? 1.1 * e : .9 * e, vel = ch === 'u' ? .05 : ch === 'd' ? .08 : .075;
+      notes.forEach((m, k) => pluck(t + k * .012, m, dur, vel, 2000));
+    }
   }
-  if (state.mix.bass && step % 2 === 0){
+  if (state.mix.bass && bs !== '.'){
     const r = 36 + ((c.root - 36) % 12 + 12) % 12;
-    bassNote(t, step === 6 ? r + 7 : r, beat * .9);
+    bassNote(t, bs === 'f' ? r + 7 : bs === 'o' ? r + 12 : r, e * 1.8);
   }
   if (state.mix.drums){
-    if (step === 0 || step === 4 || step === 5) kick(t);
-    if (step === 2 || step === 6){ noiseHit(t, 1200, .16, .5); }
-    noiseHit(t, 7000, .04, step % 2 ? .1 : .18);
+    if (pat.k[step] === 'k') kick(t, dv);
+    if (pat.s[step] === 's') noiseHit(t, 1200, .16, .5 * dv);
+    else if (pat.s[step] === 'r') noiseHit(t, 2600, .07, .22 * dv);
+    const hh = pat.h[step];
+    if (hh === 'h') noiseHit(t, 7000, .04, .18 * dv); else if (hh === 'g') noiseHit(t, 7000, .04, .1 * dv); else if (hh === 'o') noiseHit(t, 6000, .14, .2 * dv);
   }
-  const ri = state.len === 16 ? (barNo % 2) * 8 + step : step, n = state.riff[ri];
-  if (state.mix.riff && n) pluck(t, OPEN[n.s] + n.f, beat * .5, .3, 3200);
+  const ri = state.bars > 1 ? (barNo % state.bars) * sp + step : step, n = state.riff[ri];
+  if (state.mix.riff && n) pluck(t, OPEN[n.s] + n.f, e, .3, 3200);
   queue.push({t, bar, step: ri});
 }
 function schedule(){
   while (nextT < ctx.currentTime + .12){
     playStep(stepI, barI, nextT, barN);
     stepI++;
-    if (stepI >= 8){ stepI = 0; barN++; barI = (barI + 1) % prog().ch.length; barStart += 4 * 60 / state.bpm; }
+    if (stepI >= spb()){ stepI = 0; barN++; barI = (barI + 1) % prog().ch.length; barStart += barDur(); }
     nextT = barStart + stepOffset(stepI);
   }
 }
@@ -305,7 +360,7 @@ $('key').value = state.key; $('scale').value = state.scale; $('prog').value = st
 
 const PKEY = 'riff';
 function save(){
-  const o = {key:state.key, scale:state.scale, prog:state.prog, feel:state.feel, bpm:state.bpm, view:state.view, len:state.len, labels:state.labels, riff:state.riff, recipe:state.recipe || null, showOrder:state.showOrder, custom:PROGS.custom.ch, capo:state.capo};
+  const o = {key:state.key, scale:state.scale, prog:state.prog, feel:state.feel, bpm:state.bpm, view:state.view, labels:state.labels, riff:state.riff, recipe:state.recipe || null, showOrder:state.showOrder, custom:PROGS.custom.ch, capo:state.capo, ts:state.ts, style:state.style, bars:state.bars};
   try { localStorage.setItem('osb:' + PKEY, JSON.stringify(o)); } catch (e) {}
 }
 function load(){
@@ -319,7 +374,9 @@ function load(){
     if (o.feel === 'shuffle' || o.feel === 'straight') state.feel = o.feel;
     if (typeof o.bpm === 'number') state.bpm = Math.max(40, Math.min(160, o.bpm));
     if (o.view === 'chord' || o.view === 'scale') state.view = o.view;
-    if (o.len === 8 || o.len === 16) state.len = o.len;
+    if (TS[o.ts]) state.ts = o.ts;
+    if (STYLES[o.style]) state.style = o.style;
+    state.bars = o.bars === 2 || o.len === 16 ? 2 : 1; recalcLen();
     if (['names','ivs','role','none'].includes(o.labels)) state.labels = o.labels;
     if (Array.isArray(o.riff) && o.riff.length === state.len) state.riff = o.riff.map(n => n && typeof n.s === 'number' && typeof n.f === 'number' ? {s:n.s, f:n.f} : null);
     state.recipe = o.recipe && RECIPES[o.recipe] ? o.recipe : null;
@@ -384,12 +441,29 @@ $('showOrder').onchange = e => { state.showOrder = e.target.checked; renderFretb
 $('clearAll').onclick = () => { state.recipe = null; $('recipe').value = ''; state.riff = Array(state.len).fill(null); state.cursor = 0; renderTab(); renderFretboard(); };
 
 $('rlen').onclick = e => {
-  const b = e.target.closest('button'); if (!b) return; const n = +b.dataset.n; if (n === state.len) return;
-  if (n === 16) state.riff = state.riff.slice(0, 8).concat(state.riff.slice(0, 8).map(x => x && {s:x.s, f:x.f})); else state.riff = state.riff.slice(0, 8);
-  state.len = n; if (state.cursor >= n) state.cursor = 0;
+  const b = e.target.closest('button'); if (!b) return; const n = +b.dataset.n; if (n === state.bars) return;
+  const bar1 = state.riff.slice(0, spb());
+  state.riff = n === 2 ? bar1.concat(bar1.map(x => x && {s:x.s, f:x.f})) : bar1;
+  state.bars = n; recalcLen(); if (state.cursor >= state.len) state.cursor = 0;
   $('rlen').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', +x.dataset.n === n));
   if (state.recipe) loadRecipe(state.recipe); else { renderTab(); renderFretboard(); }
 };
+function paintTs(){
+  $('ts').value = state.ts; $('feel').disabled = state.ts === '6/8';
+  const n = $('tsnote'); n.hidden = state.ts !== '6/8';
+  n.textContent = state.ts === '6/8' ? 'In 6/8 the tempo counts the two big beats of each bar, and the feel setting does not apply.' : '';
+}
+function setTs(ts){
+  if (!TS[ts]) return;
+  const old = spb(), bars = [];
+  state.ts = ts; const sp = spb();
+  for (let b = 0; b < state.bars; b++){ const bar = state.riff.slice(b * old, (b + 1) * old); while (bar.length < sp) bar.push(null); bars.push(bar.slice(0, sp)); }
+  state.riff = [].concat(...bars); recalcLen(); if (state.cursor >= state.len) state.cursor = 0;
+  paintTs(); if (state.recipe) loadRecipe(state.recipe); else { renderTab(); renderFretboard(); }
+}
+$('ts').onchange = e => setTs(e.target.value);
+Object.entries(STYLES).forEach(([id, s]) => $('style').add(new Option(s.name, id)));
+$('style').onchange = e => { state.style = e.target.value; save(); };
 
 /* build your own progression */
 function chordOpts(c){
@@ -435,7 +509,7 @@ function sectionChords(sec){
 let songInfo = null;
 function paintMatch(){
   const b = $('match'); if (!songInfo){ b.hidden = true; return; }
-  b.hidden = false; b.textContent = 'Match ' + songInfo.short + ': key of ' + KEYS[songInfo.key][0] + (songInfo.capo ? ', capo ' + songInfo.capo : '') + ', ' + songInfo.bpm + ' BPM';
+  b.hidden = false; b.textContent = 'Match ' + songInfo.short + ': key of ' + KEYS[songInfo.key][0] + (songInfo.ts !== '4/4' ? ', ' + songInfo.ts : '') + (songInfo.capo ? ', capo ' + songInfo.capo : '') + ', ' + songInfo.bpm + ' BPM';
   const secs = songInfo.sections.map(sec => ({name:sec.name, ch:sectionChords(sec)})).filter(x => x.ch.length);
   songInfo.secChords = secs;
   $('fromsong').hidden = !secs.length;
@@ -446,6 +520,7 @@ $('sections').onchange = e => {
   if (!songInfo || e.target.value === '') return;
   const sec = songInfo.secChords[+e.target.value]; e.target.value = ''; if (!sec) return;
   PROGS.custom.ch = sec.ch.map(c => c.slice()); state.prog = 'custom'; $('prog').value = 'custom';
+  if (songInfo.ts !== state.ts) setTs(songInfo.ts);
   state.key = songInfo.key; state.capo = songInfo.capo; state.bpm = Math.max(40, Math.min(160, songInfo.bpm)); state.feel = 'straight';
   state.scale = (songInfo.minor || sec.ch[0][1][0] === 'm') ? 'minpent' : 'majpent'; state.sel = 0; state.pos = 0;
   $('key').value = state.key; $('scale').value = state.scale; $('feel').value = 'straight'; $('bpm').value = state.bpm; $('bpmout').textContent = state.bpm;
@@ -453,6 +528,7 @@ $('sections').onchange = e => {
 };
 $('match').onclick = () => {
   if (!songInfo) return;
+  if (songInfo.ts !== state.ts) setTs(songInfo.ts);
   state.key = songInfo.key; state.capo = songInfo.capo; state.bpm = Math.max(40, Math.min(160, songInfo.bpm));
   $('key').value = state.key; $('bpm').value = state.bpm; $('bpmout').textContent = state.bpm; paintCapo();
   renderStrip(); if (state.recipe) loadRecipe(state.recipe); else { renderTab(); renderFretboard(); }
@@ -460,7 +536,7 @@ $('match').onclick = () => {
 document.addEventListener('visibilitychange', () => { if (document.hidden) stopPlay(); });
 window.RiffLab = {
   hide(){ if (state.playing) stopPlay(); },
-  song(s, key, capo){ songInfo = s && typeof s.key === 'number' ? {short:s.short || s.title, key:(((typeof key === 'number' ? key : s.key) % 12) + 12) % 12, capo:Math.max(0, Math.min(7, capo | 0)), bpm:s.bpm || 90, minor:!!s.minor, sections:Array.isArray(s.sections) ? s.sections : []} : null; paintMatch(); }
+  song(s, key, capo){ songInfo = s && typeof s.key === 'number' ? {short:s.short || s.title, key:(((typeof key === 'number' ? key : s.key) % 12) + 12) % 12, capo:Math.max(0, Math.min(7, capo | 0)), ts:(/^(\d+\/\d+)/.exec(s.time || '') || [])[1] in TS ? /^(\d+\/\d+)/.exec(s.time)[1] : '4/4', bpm:s.bpm || 90, minor:!!s.minor, sections:Array.isArray(s.sections) ? s.sections : []} : null; paintMatch(); }
 };
 
 const had = load();
@@ -468,7 +544,8 @@ $('key').value = state.key; $('scale').value = state.scale; $('prog').value = st
 $('bpm').value = state.bpm; $('bpmout').textContent = state.bpm;
 $('views').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === state.view));
 $('labels').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.dataset.l === state.labels));
-$('rlen').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', +x.dataset.n === state.len));
+$('rlen').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', +x.dataset.n === state.bars));
+$('style').value = state.style; paintTs();
 $('recipe').value = state.recipe || '';
 paintCapo();
 $('showOrder').checked = state.showOrder;
