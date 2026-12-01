@@ -113,6 +113,16 @@ const state = {
   riff:Array(8).fill(null), cursor:0, sel:0, playing:false, step:-1, showOrder:true, countIn:true
 };
 
+const TUNINGS = {
+  std:{name:'Standard (E A D G B E)', m:[40,45,50,55,59,64]},
+  dropd:{name:'Drop D (D A D G B E)', m:[38,45,50,55,59,64]},
+  half:{name:'Half step down (E♭ A♭ D♭ G♭ B♭ E♭)', m:[39,44,49,54,58,63]},
+  dadgad:{name:'DADGAD (D A D G A D)', m:[38,45,50,55,57,62]},
+  openG:{name:'Open G (D G D G B D)', m:[38,43,50,55,59,62]},
+  openD:{name:'Open D (D A D F♯ A D)', m:[38,45,50,54,57,62]}
+};
+const tun = {on:false, stream:null, src:null, an:null, buf:null, raf:0, last:0, hist:[], silent:99, cents:0, mode:'guitar', tuning:'std'};
+
 /* ---------- helpers ---------- */
 function numeral(off, q){
   let n = NUMS[off]; if (q === 'm' || q === 'm7') n = n.toLowerCase();
@@ -345,6 +355,7 @@ function tick(){
   raf = requestAnimationFrame(tick);
 }
 function startPlay(){
+  tunerStop();
   ensureCtx(); queue.length = 0; stepI = 0; barI = 0; barN = 0; barStart = ctx.currentTime + .12;
   state.playing = true; state.step = -1;
   if (state.countIn){   // one bar of clicks: every beat in 4/4 and 3/4, all six 8ths in 6/8
@@ -365,6 +376,112 @@ function stopPlay(){
 }
 function audition(s, f){ ensureCtx(); pluck(ctx.currentTime + .01, OPEN[s] + f, .6, .32, 3200); }
 
+/* ---------- tuner ---------- */
+/* YIN pitch detection on the microphone signal; returns Hz, or 0 when there is no clear note. */
+function detectPitch(buf, sr){
+  let rms = 0; for (let i = 0; i < buf.length; i++) rms += buf[i] * buf[i];
+  if (Math.sqrt(rms / buf.length) < 0.008) return 0;
+  const W = buf.length >> 1, tauMax = Math.min(W - 1, Math.floor(sr / 60)), tauMin = Math.max(2, Math.floor(sr / 800));
+  const d = new Float32Array(tauMax + 2), cm = new Float32Array(tauMax + 2);
+  for (let tau = 1; tau <= tauMax; tau++){ let s = 0; for (let k = 0; k < W; k++){ const x = buf[k] - buf[k + tau]; s += x * x; } d[tau] = s; }
+  let run = 0; cm[0] = 1;
+  for (let tau = 1; tau <= tauMax; tau++){ run += d[tau]; cm[tau] = run ? d[tau] * tau / run : 1; }
+  let tau = tauMin;
+  while (tau < tauMax){
+    if (cm[tau] < 0.12){ while (tau + 1 < tauMax && cm[tau + 1] < cm[tau]) tau++; break; }
+    tau++;
+  }
+  if (tau >= tauMax) return 0;
+  const x0 = cm[tau - 1], x1 = cm[tau], x2 = cm[tau + 1], den = x0 - 2 * x1 + x2;
+  return sr / (tau + (den ? .5 * (x0 - x2) / den : 0));
+}
+const tmsg = (t, err) => { const m = $('tmsg'); m.textContent = t; m.classList.toggle('err', !!err); };
+function tunerStrings(){
+  $('tstrings').innerHTML = TUNINGS[tun.tuning].m.map((m, i) => `<button type="button" class="rl-str" data-i="${i}" data-m="${m}" aria-label="Play string ${6 - i}, ${NS[m % 12]}"><b>${NS[m % 12]}</b><small>${Math.floor(m / 12) - 1}</small></button>`).join('');
+}
+function paintTuner(){
+  $('tstart').textContent = tun.on ? 'Stop tuner' : 'Start tuner';
+  $('tuner').classList.toggle('live', tun.on);
+  if (!tun.on) showTuner(null, true);
+}
+function showTuner(f, idle){
+  const strs = $('tstrings').querySelectorAll('.rl-str'), nd = $('tneedle');
+  strs.forEach(b => b.classList.remove('on'));
+  if (!f){
+    $('tnote').textContent = '–'; $('toct').textContent = ''; $('tcents').textContent = ''; $('thz').textContent = '';
+    nd.style.left = '50%'; nd.className = 'rl-needle'; tun.cents = 0;
+    if (idle) tmsg(tun.on ? 'Pluck one open string…' : 'Press Start tuner, then pluck one open string.'); else tmsg('Pluck one open string…');
+    return;
+  }
+  let target, cents;
+  if (tun.mode === 'guitar'){
+    const ms = TUNINGS[tun.tuning].m; let best = 0, bd = 1e9;
+    ms.forEach((m, i) => { const dd = Math.abs(Math.log2(f / hz(m))); if (dd < bd){ bd = dd; best = i; } });
+    target = ms[best]; cents = 1200 * Math.log2(f / hz(target)); if (strs[best]) strs[best].classList.add('on');
+  } else {
+    const m = 69 + 12 * Math.log2(f / 440); target = Math.round(m); cents = (m - target) * 100;
+  }
+  tun.cents = Math.abs(cents - tun.cents) > 40 ? cents : tun.cents + (cents - tun.cents) * .45;
+  const c = tun.cents, good = Math.abs(c) <= 5;
+  $('tnote').textContent = NS[((target % 12) + 12) % 12]; $('toct').textContent = Math.floor(target / 12) - 1;
+  $('tcents').textContent = (c > 0 ? '+' : '') + Math.round(c) + ' cents'; $('thz').textContent = f.toFixed(1) + ' Hz';
+  nd.style.left = (50 + Math.max(-50, Math.min(50, c))) + '%'; nd.className = 'rl-needle' + (good ? ' good' : '');
+  const bit = Math.abs(c) <= 25 ? ' a little' : '';
+  tmsg(good ? 'In tune' : c > 0 ? 'Too high: loosen the string' + bit : 'Too low: tighten the string' + bit);
+}
+function tunerTick(ts){
+  if (!tun.on) return;
+  tun.raf = requestAnimationFrame(tunerTick);
+  if (ts - tun.last < 33) return; tun.last = ts;
+  tun.an.getFloatTimeDomainData(tun.buf);
+  const f = detectPitch(tun.buf, ctx.sampleRate);
+  if (!f){ if (++tun.silent > 25){ tun.hist = []; showTuner(null); } return; }
+  tun.silent = 0; tun.hist.push(f); if (tun.hist.length > 5) tun.hist.shift();
+  const s = tun.hist.slice().sort((x, y) => x - y); showTuner(s[s.length >> 1]);
+}
+async function tunerStart(){
+  if (tun.on) return;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ tmsg('This browser cannot use the microphone.', true); return; }
+  if (state.playing) stopPlay();
+  ensureCtx();
+  try { if (navigator.audioSession) navigator.audioSession.type = 'play-and-record'; } catch (e) {}
+  try {
+    tun.stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false, noiseSuppression:false, autoGainControl:false}});
+  } catch (e) {
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e2) {}
+    tmsg('The microphone is blocked. Allow microphone access for this app in your browser or system settings, then try again.', true); return;
+  }
+  tun.src = ctx.createMediaStreamSource(tun.stream); tun.an = ctx.createAnalyser(); tun.an.fftSize = 4096; tun.src.connect(tun.an);
+  tun.buf = new Float32Array(tun.an.fftSize); tun.on = true; tun.hist = []; tun.silent = 99; tun.cents = 0;
+  tmsg('Pluck one open string…'); paintTuner(); tun.raf = requestAnimationFrame(tunerTick);
+}
+function tunerStop(){
+  if (!tun.on && !tun.stream) return;
+  cancelAnimationFrame(tun.raf); try { if (tun.src) tun.src.disconnect(); } catch (e) {}
+  if (tun.stream) tun.stream.getTracks().forEach(t => t.stop());
+  tun.on = false; tun.stream = null; tun.src = null; tun.an = null;
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+  paintTuner();
+}
+function refTone(m){
+  ensureCtx(); const t = ctx.currentTime + .02, f = hz(m);
+  [[1, .22], [2, .05]].forEach(([mult, vel]) => {
+    const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine'; o.frequency.value = f * mult;
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vel, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + 2.4);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t + 2.5);
+  });
+}
+Object.entries(TUNINGS).forEach(([id, t]) => $('ttuning').add(new Option(t.name, id)));
+$('ttuning').onchange = e => { tun.tuning = e.target.value; tunerStrings(); showTuner(null, true); save(); };
+$('tmode').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return; tun.mode = b.dataset.m;
+  $('tmode').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); showTuner(null, true); save();
+};
+$('tstart').onclick = () => tun.on ? tunerStop() : tunerStart();
+$('tstrings').onclick = e => { const b = e.target.closest('.rl-str'); if (b) refTone(+b.dataset.m); };
+$('tuner').addEventListener('toggle', () => { if (!$('tuner').open) tunerStop(); });
+
+
 /* ---------- wiring ---------- */
 KEYS.forEach((k, i) => $('key').add(new Option(k[0], i)));
 for (let c = 0; c <= 7; c++) $('capo').add(new Option(c ? 'Capo on fret ' + c : 'No capo', c));
@@ -379,7 +496,7 @@ $('key').value = state.key; $('scale').value = state.scale; $('prog').value = st
 
 const PKEY = 'riff';
 function save(){
-  const o = {key:state.key, scale:state.scale, prog:state.prog, feel:state.feel, bpm:state.bpm, view:state.view, labels:state.labels, riff:state.riff, recipe:state.recipe || null, showOrder:state.showOrder, custom:PROGS.custom.ch, capo:state.capo, countIn:state.countIn, ts:state.ts, style:state.style, bars:state.bars};
+  const o = {key:state.key, scale:state.scale, prog:state.prog, feel:state.feel, bpm:state.bpm, view:state.view, labels:state.labels, riff:state.riff, recipe:state.recipe || null, showOrder:state.showOrder, custom:PROGS.custom.ch, capo:state.capo, tuning:tun.tuning, tmode:tun.mode, countIn:state.countIn, ts:state.ts, style:state.style, bars:state.bars};
   try { localStorage.setItem('osb:' + PKEY, JSON.stringify(o)); } catch (e) {}
 }
 function load(){
@@ -400,6 +517,8 @@ function load(){
     if (Array.isArray(o.riff) && o.riff.length === state.len) state.riff = o.riff.map(n => n && typeof n.s === 'number' && typeof n.f === 'number' ? {s:n.s, f:n.f} : null);
     state.recipe = o.recipe && RECIPES[o.recipe] ? o.recipe : null;
     if (typeof o.showOrder === 'boolean') state.showOrder = o.showOrder;
+    if (TUNINGS[o.tuning]) tun.tuning = o.tuning;
+    if (o.tmode === 'guitar' || o.tmode === 'any') tun.mode = o.tmode;
     if (typeof o.countIn === 'boolean') state.countIn = o.countIn;
     return true;
   } catch (e) { return false; }
@@ -590,13 +709,16 @@ $('match').onclick = () => {
   $('key').value = state.key; $('bpm').value = state.bpm; $('bpmout').textContent = state.bpm; paintCapo();
   renderStrip(); if (state.recipe) loadRecipe(state.recipe); else { renderTab(); renderFretboard(); }
 };
-document.addEventListener('visibilitychange', () => { if (document.hidden) stopPlay(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden){ stopPlay(); tunerStop(); } });
 window.RiffLab = {
-  hide(){ if (state.playing) stopPlay(); },
+  hide(){ if (state.playing) stopPlay(); tunerStop(); },
   song(s, key, capo, pat){ setSongStyle(s ? pat : null); songInfo = s && typeof s.key === 'number' ? {short:s.short || s.title, key:(((typeof key === 'number' ? key : s.key) % 12) + 12) % 12, capo:Math.max(0, Math.min(7, capo | 0)), ts:(/^(\d+\/\d+)/.exec(s.time || '') || [])[1] in TS ? /^(\d+\/\d+)/.exec(s.time)[1] : '4/4', bpm:s.bpm || 90, minor:!!s.minor, sections:Array.isArray(s.sections) ? s.sections : []} : null; paintMatch(); }
 };
 
 const had = load();
+$('ttuning').value = tun.tuning; tunerStrings();
+$('tmode').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.dataset.m === tun.mode));
+showTuner(null, true);
 $('key').value = state.key; $('scale').value = state.scale; $('prog').value = state.prog; $('feel').value = state.feel;
 $('bpm').value = state.bpm; $('bpmout').textContent = state.bpm;
 $('views').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === state.view));
