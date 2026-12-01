@@ -1156,6 +1156,84 @@
 
 
 
+
+  /* ---------- what key is the record in: listen, collect which notes sound most, match a key ---------- */
+  var KS_MAJOR = [6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88], KS_MINOR = [6.33, 2.68, 3.52, 5.38, 2.60, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17];
+  var kd = { on: false, stream: null, src: null, iv: 0 };
+  function corr(x, y) {
+    var n = x.length, mx = 0, my = 0, i; for (i = 0; i < n; i++) { mx += x[i]; my += y[i]; } mx /= n; my /= n;
+    var sxy = 0, sxx = 0, syy = 0; for (i = 0; i < n; i++) { sxy += (x[i] - mx) * (y[i] - my); sxx += (x[i] - mx) * (x[i] - mx); syy += (y[i] - my) * (y[i] - my); }
+    return sxx && syy ? sxy / Math.sqrt(sxx * syy) : 0;
+  }
+  function kdKeys(chroma) {
+    var out = [], t, minor, prof, rot, i;
+    for (t = 0; t < 12; t++) for (minor = 0; minor < 2; minor++) {
+      prof = minor ? KS_MINOR : KS_MAJOR; rot = [];
+      for (i = 0; i < 12; i++) rot.push(prof[((i - t) % 12 + 12) % 12]);
+      out.push({ tonic: t, minor: !!minor, r: corr(chroma, rot) });
+    }
+    return out.sort(function (x, y) { return y.r - x.r; });
+  }
+  function kdBars(chroma, best) {
+    var mx = Math.max.apply(null, chroma) || 1, sc = best ? (best.minor ? [0, 2, 3, 5, 7, 8, 10] : [0, 2, 4, 5, 7, 9, 11]) : [], s = '<svg viewBox="0 0 240 70" role="img" aria-label="How much each note was heard">';
+    chroma.forEach(function (v, i) {
+      var h = Math.max(2, v / mx * 48), inKey = best && sc.indexOf((i - best.tonic + 12) % 12) > -1, cls = best && i === best.tonic ? 'tonic' : inKey ? 'in' : '';
+      s += '<rect class="' + cls + '" x="' + (i * 20 + 2) + '" y="' + (52 - h) + '" width="16" height="' + h + '" rx="3"/><text x="' + (i * 20 + 10) + '" y="64" text-anchor="middle">' + NAMES[i] + '</text>';
+    });
+    return s + '</svg>';
+  }
+  function kdEnd() {
+    clearInterval(kd.iv); try { if (kd.src) kd.src.disconnect(); } catch (e) {}
+    if (kd.stream) kd.stream.getTracks().forEach(function (t) { t.stop(); });
+    kd.on = false; kd.stream = null; kd.src = null; audioSession('playback'); $('kdGo').textContent = 'Listen for 15 seconds';
+  }
+  function kdApplyKey(det) {
+    var pc = song.minor ? (det.minor ? det.tonic : (det.tonic + 9) % 12) : (det.minor ? (det.tonic + 3) % 12 : det.tonic);
+    state.key = pc; store.set(sk('key'), pc); $('keySel').value = String(pc);
+    renderMap(); renderShapes(); tellRiffs(); if (view === 'lyrics') renderLyricsView();
+    toast('Chart set to ' + keyName(pc) + '.');
+  }
+  function kdShow(keys, chroma) {
+    var best = keys[0];
+    $('kdBars').innerHTML = kdBars(chroma, best);
+    $('kdRes').innerHTML = keys.slice(0, 3).map(function (k, i) {
+      var name = KEYLABEL[k.tonic] + (k.minor ? ' minor' : ' major'), pct = Math.max(0, Math.round(k.r * 100));
+      return '<div class="kd-res"><b>' + esc(name) + '</b><span>' + (i === 0 ? 'Best match, ' : '') + pct + '% match' + (i === 0 && (k.r - keys[1].r) < 0.04 ? '. Close to ' + esc(KEYLABEL[keys[1].tonic] + (keys[1].minor ? ' minor' : ' major')) + ', so check by ear.' : '') + '</span><button class="btn sm kduse" type="button" data-t="' + k.tonic + '" data-m="' + (k.minor ? 1 : 0) + '">Use this key</button></div>';
+    }).join('');
+  }
+  $('kdGo').addEventListener('click', function () {
+    if (kd.on) { kdEnd(); return; }
+    if (vf.cap || ck.on) return;
+    var C = getCtx();
+    if (!C || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { $('kdBox').hidden = false; $('kdRes').textContent = 'This browser cannot use the microphone.'; return; }
+    paStop(); stopM();
+    audioSession('play-and-record');
+    navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }).then(function (stream) {
+      var src = C.createMediaStreamSource(stream), an = C.createAnalyser(); an.fftSize = 16384; an.smoothingTimeConstant = 0; src.connect(an);
+      kd.on = true; kd.stream = stream; kd.src = src; $('kdGo').textContent = 'Stop'; $('kdBox').hidden = false; $('kdRes').innerHTML = '<p class="empty">Listening… keep the record playing.</p>';
+      var bins = new Float32Array(an.frequencyBinCount), hz = C.sampleRate / an.fftSize, k0 = Math.ceil(70 / hz), k1 = Math.floor(2000 / hz);
+      var sum = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], frames = 0, t0 = performance.now();
+      kd.iv = setInterval(function () {
+        an.getFloatFrequencyData(bins);
+        var ch = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], tot = 0, pk = -200, k;
+        for (k = k0; k <= k1; k++) {
+          if (bins[k] > pk) pk = bins[k];
+          var m = 69 + 12 * Math.log2(k * hz / 440), r = Math.round(m);
+          if (Math.abs(m - r) > 0.4) continue;
+          var mag = Math.pow(10, bins[k] / 20); ch[((r % 12) + 12) % 12] += mag; tot += mag;
+        }
+        if (pk > -85 && tot > 0) { for (k = 0; k < 12; k++) sum[k] += ch[k] / tot; frames++; }
+        var el = (performance.now() - t0) / 1000; $('kdFill').style.width = Math.min(100, el / 15 * 100) + '%';
+        if (frames > 8) kdShow(kdKeys(sum), sum);
+        if (el >= 15) {
+          kdEnd();
+          if (frames < 20) $('kdRes').innerHTML = '<p class="empty">I could barely hear anything. Turn the record up, hold the phone closer, and try again.</p>'; else kdShow(kdKeys(sum), sum);
+        }
+      }, 120);
+    }, function () { audioSession('playback'); $('kdBox').hidden = false; $('kdRes').textContent = 'The microphone is blocked. Allow microphone access for this app in your browser or system settings, then try again.'; });
+  });
+  $('kdRes').addEventListener('click', function (e) { var b = e.target.closest('.kduse'); if (b) kdApplyKey({ tonic: parseInt(b.getAttribute('data-t'), 10), minor: b.getAttribute('data-m') === '1' }); });
+
   /* ---------- find my key: fit the melody's range to your voice ---------- */
   var NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
   function midiName(m) { m = Math.round(m); return NAMES[((m % 12) + 12) % 12] + (Math.floor(m / 12) - 1); }
@@ -1828,7 +1906,7 @@
     SONGS.forEach(function (s) { if (s.id === id) found = s; });
     song = found || SONGS[0];
     if (!song) return;
-    stopM(); stopScroll(); paStop(); if (ck.on) ckEnd(); if (cd.on) cdEnd(false); $('ckPanel').hidden = true;
+    stopM(); stopScroll(); paStop(); if (ck.on) ckEnd(); if (cd.on) cdEnd(false); if (kd.on) kdEnd(); $('ckPanel').hidden = true;
     store.set('song', song.id);
     state.key = store.get(sk('key'), song.key);
     state.capo = store.get(sk('capo'), 0);
@@ -2017,7 +2095,7 @@
   $('appVersion').textContent = APP_VERSION;
 
   document.addEventListener('visibilitychange', function () {
-    if (document.hidden) { stopM(); stopScroll(); if (ck.on) ckEnd(); if (cd.on) cdEnd(false); if (vf.cap) vfEnd(false); if (recording) stopRec(); var bp = player(); if (bp && bt.kind === 'file') bp.pause(); }
+    if (document.hidden) { stopM(); stopScroll(); if (ck.on) ckEnd(); if (cd.on) cdEnd(false); if (kd.on) kdEnd(); if (vf.cap) vfEnd(false); if (recording) stopRec(); var bp = player(); if (bp && bt.kind === 'file') bp.pause(); }
     else if (stageOn || scrolling) wakeOn();
   });
 

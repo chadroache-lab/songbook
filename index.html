@@ -323,6 +323,18 @@ body.stage .lyr-mem{display:none!important}
 .cd-tap{width:100%;min-height:96px;font-size:1.6rem;margin-top:14px}
 .cd-res{margin:12px 0 0;font-weight:700;font-size:1.05rem;min-height:1.4em}
 
+
+/* what key is the record in */
+.kd-bars svg{display:block;width:100%;max-width:520px;height:auto}
+.kd-bars rect{fill:var(--line)}
+.kd-bars rect.in{fill:var(--amber)}
+.kd-bars rect.tonic{fill:var(--rain)}
+.kd-bars text{fill:var(--muted);font-size:9px;font-family:var(--mono)}
+.kd-res{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:6px 0;border-top:1px solid var(--line)}
+.kd-res:first-child{border-top:0}
+.kd-res b{font-family:var(--mono);font-size:1.1rem}
+.kd-res span{color:var(--muted);font-size:.9rem;flex:1 1 8em}
+
 /* find my key */
 .vfbox{padding:0}
 .vfbox summary{list-style:none;cursor:pointer;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 14px;padding:14px 16px;min-height:44px}
@@ -605,6 +617,14 @@ body.v-riffs .dock{display:none}
           <button class="btn sm" id="vfRef" type="button">Hear the key note</button>
         </div>
         <div id="vfResults"></div>
+        <h3>What key is the record in?</h3>
+        <p class="fine">Play the record near the phone, tap Listen, and keep it playing. It listens to the notes and says which key they belong to.</p>
+        <div class="row"><button class="btn" id="kdGo" type="button">Listen for 15 seconds</button></div>
+        <div id="kdBox" hidden>
+          <div class="vf-meter"><i id="kdFill"></i></div>
+          <div class="kd-bars" id="kdBars"></div>
+          <div id="kdRes"></div>
+        </div>
         <p class="fine">Only the shape of the melody matters, so any octave works when you enter or sing its lowest and highest notes. Singing it only works if you match the record's key by ear, so use the key note as your anchor.</p>
       </div>
     </details>
