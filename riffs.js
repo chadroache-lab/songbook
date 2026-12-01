@@ -284,7 +284,7 @@ function stepOffset(step){
 }
 const barDur = () => TS[state.ts].beats * 60 / state.bpm;
 function playStep(step, bar, t, barNo){
-  const sp = spb(), pat = STYLES[state.style].p[state.ts], dv = STYLES[state.style].dv, c = chordAt(bar);
+  const sp = spb(), stl = STYLES[state.style] || STYLES.rock, pat = stl.p[state.ts], dv = stl.dv, c = chordAt(bar);
   if (step >= sp) return;
   const e = state.ts === '6/8' ? 60 / state.bpm / 3 : 60 / state.bpm / 2;   // one 8th note
   const ch = pat.c[step], bs = pat.b[step], iv = QUAL[c.q].iv;
@@ -375,7 +375,7 @@ function load(){
     if (typeof o.bpm === 'number') state.bpm = Math.max(40, Math.min(160, o.bpm));
     if (o.view === 'chord' || o.view === 'scale') state.view = o.view;
     if (TS[o.ts]) state.ts = o.ts;
-    if (STYLES[o.style]) state.style = o.style;
+    if (STYLES[o.style] || o.style === 'song') state.style = o.style;
     state.bars = o.bars === 2 || o.len === 16 ? 2 : 1; recalcLen();
     if (['names','ivs','role','none'].includes(o.labels)) state.labels = o.labels;
     if (Array.isArray(o.riff) && o.riff.length === state.len) state.riff = o.riff.map(n => n && typeof n.s === 'number' && typeof n.f === 'number' ? {s:n.s, f:n.f} : null);
@@ -463,6 +463,42 @@ function setTs(ts){
 }
 $('ts').onchange = e => setTs(e.target.value);
 Object.entries(STYLES).forEach(([id, s]) => $('style').add(new Option(s.name, id)));
+$('style').add(new Option("This song's strum", 'song'));
+$('style').lastChild.disabled = true;
+
+/* the songbook's own strum pattern for the open song (eight cells: D down, U up, B bass note,
+   R/3/2/1 arpeggio, blank = no strings), turned into a backing style. 3/4 and 6/8 use the first six cells. */
+function cellsToStyle(cells){
+  const mk = n => {
+    const cc = Array.from({length:n}, (_, i) => cells[i] || '');
+    let c = '', b = '', bc = 0;
+    const hasBass = cc.some(x => x === 'B' || x === 'R');
+    cc.forEach((x, i) => {
+      let ch = '.', bs = '.';
+      if (x === 'D') ch = i === 0 ? 'D' : 'd';
+      else if (x === 'U') ch = 'u';
+      else if (x === 'B') bs = bc++ % 2 === 0 ? 'r' : 'f';
+      else if (x === 'R') bs = 'r';
+      else if (x && '321'.includes(x)) ch = {'3':'1', '2':'2', '1':'3'}[x];
+      c += ch; b += bs;
+    });
+    const k = Array(n).fill('.'), s = Array(n).fill('.'), bb = b.split('');
+    if (!hasBass){ bb[0] = 'r'; bb[n >> 1] = 'r'; }
+    k[0] = 'k'; k[n >> 1] = 'k';
+    if (n === 8){ s[2] = 'r'; s[6] = 'r'; } else s[3] = 'r';
+    return {c, b:bb.join(''), k:k.join(''), s:s.join(''), h:'.'.repeat(n)};
+  };
+  return {'4/4':mk(8), '3/4':mk(6), '6/8':mk(6)};
+}
+function setSongStyle(pat){
+  const opt = $('style').lastChild;
+  if (pat && Array.isArray(pat.cells) && pat.cells.length){
+    STYLES.song = {name:"This song's strum", dv:.7, p:cellsToStyle(pat.cells)};
+    opt.disabled = false; opt.textContent = "This song's strum: " + (pat.name || 'pattern');
+  } else {
+    delete STYLES.song; opt.disabled = true; opt.textContent = "This song's strum (open a song first)";
+  }
+}
 $('style').onchange = e => { state.style = e.target.value; save(); };
 
 /* build your own progression */
@@ -536,7 +572,7 @@ $('match').onclick = () => {
 document.addEventListener('visibilitychange', () => { if (document.hidden) stopPlay(); });
 window.RiffLab = {
   hide(){ if (state.playing) stopPlay(); },
-  song(s, key, capo){ songInfo = s && typeof s.key === 'number' ? {short:s.short || s.title, key:(((typeof key === 'number' ? key : s.key) % 12) + 12) % 12, capo:Math.max(0, Math.min(7, capo | 0)), ts:(/^(\d+\/\d+)/.exec(s.time || '') || [])[1] in TS ? /^(\d+\/\d+)/.exec(s.time)[1] : '4/4', bpm:s.bpm || 90, minor:!!s.minor, sections:Array.isArray(s.sections) ? s.sections : []} : null; paintMatch(); }
+  song(s, key, capo, pat){ setSongStyle(s ? pat : null); songInfo = s && typeof s.key === 'number' ? {short:s.short || s.title, key:(((typeof key === 'number' ? key : s.key) % 12) + 12) % 12, capo:Math.max(0, Math.min(7, capo | 0)), ts:(/^(\d+\/\d+)/.exec(s.time || '') || [])[1] in TS ? /^(\d+\/\d+)/.exec(s.time)[1] : '4/4', bpm:s.bpm || 90, minor:!!s.minor, sections:Array.isArray(s.sections) ? s.sections : []} : null; paintMatch(); }
 };
 
 const had = load();
