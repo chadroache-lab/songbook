@@ -466,6 +466,15 @@ body.v-riffs .dock{display:none}
 .rl-str.on small{color:inherit}
 @media (prefers-reduced-motion:reduce){.rl-needle{transition:none}}
 
+
+/* chord shapes up the neck */
+#rl-board .cs circle{fill:var(--rain);stroke:#fff;stroke-width:2.5}
+#rl-board .cs .r circle{fill:var(--amber)}
+#rl-board .cs text{fill:#fff;font-size:11.5px;font-weight:700;font-family:var(--body)}
+#rl-board .cs .r text{fill:var(--on-amber)}
+#rl-board .cs .mute{fill:var(--rl-string);font-size:18px;font-weight:700}
+.rl-shapeinfo{margin:10px 0 0;font-weight:600;min-height:1.4em}
+
 /* fretboard trainer and riff checker */
 .rl-trhead{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 18px;margin:16px 0 8px}
 .rl-trprompt{font-family:var(--display);font-weight:700;font-size:1.6rem;line-height:1.2}
@@ -913,9 +922,18 @@ body.v-riffs .dock{display:none}
           <button type="button" data-l="role" aria-pressed="false">Chord role</button>
           <button type="button" data-l="none" aria-pressed="false">None</button>
         </div>
+        <div class="rl-seg" id="rl-shapes" role="group" aria-label="Chord shape up the neck"><span class="rl-lbl">Chord shape</span>
+          <button type="button" data-f="" aria-pressed="true">Off</button>
+          <button type="button" data-f="E" aria-pressed="false">E form</button>
+          <button type="button" data-f="D" aria-pressed="false">D form</button>
+          <button type="button" data-f="C" aria-pressed="false">C form</button>
+          <button type="button" data-f="A" aria-pressed="false">A form</button>
+          <button type="button" data-f="G" aria-pressed="false">G form</button>
+        </div>
       </div>
       <p class="fine" id="rl-capoinfo" hidden style="margin:0 0 10px"></p>
       <div class="rl-board-wrap"><svg id="rl-board" viewBox="0 0 1000 248" role="img" aria-label="Guitar fretboard showing the selected scale"></svg></div>
+      <p class="rl-shapeinfo" id="rl-shapeinfo" aria-live="polite"></p>
       <div class="rl-legend">
         <span><i class="r"></i>Root note</span>
         <span><i></i>Scale note</span>
