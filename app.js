@@ -1,7 +1,7 @@
 /* Open Mic Songbook app. Everything the person adds (lyrics, ticks, settings, recordings) stays on this device. */
 (function () {
   'use strict';
-  var APP_VERSION = '1.5.0';
+  var APP_VERSION = '1.6.0';
 
   /* ---------- small helpers ---------- */
   function $(id) { return document.getElementById(id); }
@@ -739,7 +739,7 @@
     recChunks = [];
     setTakeStatus('Saving…');
     blob.arrayBuffer().then(function (buf) {
-      return putTake({ id: newId(), song: songId, data: buf, type: blob.type, kind: 'audio', size: buf.byteLength, duration: dur, note: $('takeNote').value.trim().slice(0, 200), createdAt: Date.now() });
+      return putTake({ id: newId(), song: songId, data: buf, type: blob.type, kind: 'audio', size: buf.byteLength, duration: dur, bpm: state.bpm, ts: song.time || '', note: $('takeNote').value.trim().slice(0, 200), createdAt: Date.now() });
     }).then(function () {
       askPersist(); $('takeNote').value = '';
       setTakeStatus('Take saved' + (songId !== song.id ? ' to the song you started on.' : '.'));
@@ -781,9 +781,10 @@
           '<div class="take-tools">' +
             '<input type="text" id="note-' + esc(t.id) + '" maxlength="200" aria-label="Note for take ' + (n - i) + '" value="' + esc(t.note || '') + '" placeholder="Add a note">' +
             '<select id="rate-' + esc(t.id) + '" data-act="rate" aria-label="Playback speed"><option value="0.75">0.75×</option><option value="0.9">0.9×</option><option value="1" selected>1×</option></select>' +
+            '<button class="btn sm" type="button" data-act="timing">Timing report</button>' +
             '<button class="btn sm" type="button" data-act="share">Share</button>' +
             '<button class="btn sm" type="button" data-act="del">Delete</button>' +
-          '</div></div>';
+          '</div><div class="take-timing" hidden></div></div>';
       }).join('');
       renderStorage();
     }).catch(function () {
@@ -1370,6 +1371,104 @@
   $('shapeGrid').addEventListener('click', function (e) { var b = e.target.closest('.ckbtn'); if (b) ckRun(b.getAttribute('data-n')); });
   $('ckClose').addEventListener('click', function () { ckEnd(); $('ckPanel').hidden = true; });
 
+
+  /* ---------- timing report: where a take rushes or drags ---------- */
+  function decodeAudio(buf) {
+    return new Promise(function (res, rej) {
+      var c = getCtx(); if (!c) { rej(new Error('no audio')); return; }
+      var p = c.decodeAudioData(buf, res, rej); if (p && p.then) p.then(res, rej);
+    });
+  }
+  function monoOf(ab) {
+    var n = ab.numberOfChannels, a0 = ab.getChannelData(0);
+    if (n < 2) return a0;
+    var a1 = ab.getChannelData(1), out = new Float32Array(a0.length);
+    for (var i = 0; i < out.length; i++) out[i] = (a0[i] + a1[i]) / 2;
+    return out;
+  }
+  function tmTempoChart(res) {
+    var W = 480, H = 130, mid = 58, k = 3.4, bars = res.bars, n = bars.length, bw = Math.min(26, (W - 20) / Math.max(1, n)), x0 = (W - bw * n) / 2;
+    var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Tempo of each bar compared with your average">';
+    s += '<rect class="tm-band" x="0" y="' + (mid - 3 * k) + '" width="' + W + '" height="' + (6 * k) + '"/><line class="tm-mid" x1="0" x2="' + W + '" y1="' + mid + '" y2="' + mid + '"/>';
+    bars.forEach(function (b, i) {
+      var x = x0 + i * bw;
+      if (b.pct !== null) {
+        var p = Math.max(-15, Math.min(15, b.pct)), cls = Math.abs(b.pct) <= 3 ? 'ok' : Math.abs(b.pct) <= 5 ? 'mid' : 'bad';
+        s += '<rect class="tm-bar ' + cls + '" x="' + (x + 2) + '" y="' + (p >= 0 ? mid - p * k : mid) + '" width="' + Math.max(2, bw - 4) + '" height="' + Math.max(1.5, Math.abs(p) * k) + '" rx="2"/>';
+      }
+      if (n <= 24 || i % 2 === 0) s += '<text x="' + (x + bw / 2) + '" y="' + (H - 6) + '" text-anchor="middle">' + b.n + '</text>';
+    });
+    s += '<text x="4" y="12" class="tm-ax">faster</text><text x="4" y="' + (mid + 58) + '" class="tm-ax">slower</text>';
+    return s + '</svg>';
+  }
+  function tmDevChart(res) {
+    var W = 480, H = 110, mid = 52, k = 0.8, t0 = res.t[0], dur = Math.max(1, res.duration);
+    var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="How early or late each strum was">';
+    s += '<rect class="tm-band" x="0" y="' + (mid - 20 * k) + '" width="' + W + '" height="' + (40 * k) + '"/><line class="tm-mid" x1="0" x2="' + W + '" y1="' + mid + '" y2="' + mid + '"/>';
+    res.dev.forEach(function (d, i) {
+      var p = Math.max(-60, Math.min(60, d)), cls = Math.abs(d) <= 20 ? 'ok' : Math.abs(d) <= 40 ? 'mid' : 'bad';
+      s += '<circle class="tm-dot ' + cls + '" cx="' + (6 + (res.t[i] - t0) / dur * (W - 12)) + '" cy="' + (mid - p * k) + '" r="2.6"/>';
+    });
+    s += '<text x="4" y="10" class="tm-ax">early</text><text x="4" y="' + (H - 4) + '" class="tm-ax">late</text>';
+    return s + '</svg>';
+  }
+  function tmSummary(res) {
+    var lines = [], v = res.vsTarget;
+    lines.push(Math.abs(v) < 2 ? 'You played at about ' + Math.round(res.avg) + ' BPM, right on the ' + res.bpm + ' BPM target.'
+      : 'You played at about ' + Math.round(res.avg) + ' BPM, ' + Math.abs(Math.round(v)) + '% ' + (v > 0 ? 'faster' : 'slower') + ' than the ' + res.bpm + ' BPM target.');
+    var s = res.sd, label = s <= 18 ? 'very tight' : s <= 30 ? 'steady' : s <= 45 ? 'a little loose' : 'wobbly';
+    lines.push('Your strums are ' + label + ': they land within about ' + Math.round(s) + ' ms of a steady beat.');
+    if (Math.abs(res.drift) >= 3) lines.push('You ' + (res.drift > 0 ? 'sped up' : 'slowed down') + ' by about ' + Math.abs(Math.round(res.drift)) + '% between the start and the end.');
+    else lines.push('Your tempo stayed even from start to finish.');
+    res.flagged.slice(0, 4).forEach(function (b) { lines.push('Bar ' + b.n + ' ran about ' + Math.abs(Math.round(b.pct)) + '% ' + (b.pct > 0 ? 'fast (rushing)' : 'slow (dragging)') + '.'); });
+    return lines;
+  }
+  function tmTip(res) {
+    if (res.flagged.length) return 'Work on the red bars: loop them with the speed ladder in the Play tab, starting slow.';
+    if (Math.abs(res.drift) >= 3) return 'Practise with the metronome at the target tempo and keep it steady to the last bar.';
+    if (res.sd > 30) return 'Slow it down a notch, count out loud, and aim for an even strum.';
+    return 'Nice and even. Try the next speed up, or play it against the backing track.';
+  }
+  function tmRender(panel, take, res, opts) {
+    var ts = opts.ts, controls = '<div class="tm-ctl"><label>Check against <input type="number" class="tm-bpm" min="40" max="220" value="' + opts.bpm + '"> BPM</label>' +
+      '<label>Time <select class="tm-ts"><option value="4/4"' + (ts === '4/4' ? ' selected' : '') + '>4/4</option><option value="3/4"' + (ts === '3/4' ? ' selected' : '') + '>3/4</option><option value="6/8"' + (ts === '6/8' ? ' selected' : '') + '>6/8</option></select></label>' +
+      '<button class="btn sm tm-redo" type="button">Re-check</button></div>';
+    if (res.error) { panel.innerHTML = '<p class="tm-msg err">' + esc(res.error) + '</p>' + controls; return; }
+    panel.innerHTML = '<h4>Timing report</h4>' +
+      '<div class="tm-sum">' + tmSummary(res).map(function (l) { return '<p>' + esc(l) + '</p>'; }).join('') + '<p class="tm-tip"><b>Next:</b> ' + esc(tmTip(res)) + '</p></div>' +
+      '<div class="tm-chart"><small>Tempo of each bar against your average (counted from your first strum)</small>' + tmTempoChart(res) + '</div>' +
+      '<div class="tm-chart"><small>Every strum, early or late (green is within 20 ms)</small>' + tmDevChart(res) + '</div>' + controls +
+      '<p class="fine">Based on ' + res.onsets + ' strums found in the recording. It works best on a clear, steady strum, recorded close to the microphone.</p>';
+  }
+  function runTimingOn(panel, take, samples, sr, opts) {
+    var res = window.OSBTiming.analyze(samples, sr, opts);
+    tmRender(panel, take, res, opts);
+  }
+  function toggleTiming(id, btn) {
+    var box = btn.closest('.take'), panel = box.querySelector('.take-timing');
+    if (!panel.hidden) { panel.hidden = true; btn.textContent = 'Timing report'; return; }
+    if (!window.OSBTiming) { setTakeStatus('The timing report is not available.', true); return; }
+    panel.hidden = false; btn.textContent = 'Hide report'; panel.innerHTML = '<p class="tm-msg">Listening to the take…</p>';
+    getTake(id).then(function (t) {
+      if (!t) throw new Error('missing');
+      return decodeAudio(t.data.slice(0)).then(function (ab) {
+        var m = /^(\d+\/\d+)/.exec(t.ts || song.time || ''), ts = m && /^(4\/4|3\/4|6\/8)$/.test(m[1]) ? m[1] : '4/4';
+        var opts = { bpm: Math.round(t.bpm || state.bpm), ts: ts };
+        panel._x = monoOf(ab); panel._sr = ab.sampleRate; panel._take = t;
+        runTimingOn(panel, t, panel._x, panel._sr, opts);
+      });
+    }).catch(function () {
+      panel.innerHTML = '<p class="tm-msg err">This recording could not be opened for analysis. Takes recorded in the app and .m4a, .mp3 or .wav files work best; some video files do not.</p>';
+    });
+  }
+  $('takeList').addEventListener('click', function (e) {
+    var b = e.target.closest('.tm-redo'); if (!b) return;
+    var panel = b.closest('.take-timing'); if (!panel._x) return;
+    var bpm = parseInt(panel.querySelector('.tm-bpm').value, 10), ts = panel.querySelector('.tm-ts').value;
+    if (!(bpm >= 40 && bpm <= 220)) { panel.querySelector('.tm-bpm').focus(); return; }
+    runTimingOn(panel, panel._take, panel._x, panel._sr, { bpm: bpm, ts: ts });
+  });
+
   /* ---------- play along: the whole song's chords, one per bar ---------- */
   var pa = { on: false, list: [], loop: false };
   function paBars() {
@@ -1602,6 +1701,7 @@
   $('takeList').addEventListener('click', function (e) {
     var b = e.target.closest('button[data-act]'); if (!b) return;
     var id = b.closest('.take').getAttribute('data-id');
+    if (b.getAttribute('data-act') === 'timing') { toggleTiming(id, b); return; }
     if (b.getAttribute('data-act') === 'share') { getTake(id).then(function (t) { if (t) shareTake(t, b); }); }
     if (b.getAttribute('data-act') === 'del') {
       if (!armed(b, 'Tap again to delete')) return;
