@@ -510,6 +510,7 @@ body.v-riffs .dock{display:none}
     <div class="panel">
       <div class="rl-controls">
         <div class="rl-field"><label for="rl-key">Key</label><select id="rl-key"></select></div>
+        <div class="rl-field"><label for="rl-capo">Capo</label><select id="rl-capo"></select></div>
         <div class="rl-field"><label for="rl-scale">Scale</label><select id="rl-scale"></select></div>
         <div class="rl-field"><label for="rl-prog">Chord progression</label><select id="rl-prog"></select></div>
         <div class="rl-field"><label for="rl-feel">Feel</label><select id="rl-feel"><option value="straight">Straight 8ths</option><option value="shuffle">Shuffle</option></select></div>
@@ -567,6 +568,7 @@ body.v-riffs .dock{display:none}
           <button type="button" data-l="none" aria-pressed="false">None</button>
         </div>
       </div>
+      <p class="fine" id="rl-capoinfo" hidden style="margin:0 0 10px"></p>
       <div class="rl-board-wrap"><svg id="rl-board" viewBox="0 0 1000 248" role="img" aria-label="Guitar fretboard showing the selected scale"></svg></div>
       <div class="rl-legend">
         <span><i class="r"></i>Root note</span>

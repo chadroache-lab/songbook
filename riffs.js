@@ -69,7 +69,7 @@ const NUMS = ['I','♭II','II','♭III','III','IV','♭V','V','♭VI','VI','♭V
 const ROLE = ['R','♭2','2','♭3','3','4','♭5','5','♭6','6','♭7','7'];
 
 const state = {
-  key:9, scale:'minpent', prog:'epic', feel:'straight', bpm:100, pos:0, labels:'names', vol:.7, view:'scale', len:8,
+  key:9, scale:'minpent', prog:'epic', feel:'straight', bpm:100, pos:0, labels:'names', vol:.7, view:'scale', len:8, capo:0,
   mix:{drums:true,bass:true,chords:true,riff:true},
   riff:Array(8).fill(null), cursor:0, sel:0, playing:false, step:-1, showOrder:true
 };
@@ -87,6 +87,7 @@ function chordAt(i){
   const num = numeral(c[0], c[1]);
   return {off:c[0], root, q:c[1], name:spell(root) + q.s, num, pcs:q.iv.map(i => (root + i) % 12)};
 }
+const fretLabel = f => f < state.capo ? '×' : f - state.capo;   // frets are stored from the nut; shown from the capo
 function inWindow(f, w){ return [-12,0,12].some(k => f >= w[0] + k && f <= w[1] + k); }
 function posWindows(){
   const iv = SCALES[state.scale].iv, rf = ((state.key - 4) % 12 + 12) % 12, out = [];
@@ -105,7 +106,9 @@ function renderFretboard(){
     h += `<line x1="${nutX + f * fw}" x2="${nutX + f * fw}" y1="${top - 16}" y2="${top + 5 * gap + 16}" stroke="var(--rl-fret)" stroke-width="2"/>`;
     h += `<text x="${X(f)}" y="${top + 5 * gap + 38}" text-anchor="middle" font-size="12" fill="var(--muted)">${f}</text>`;
   }
-  h += `<rect x="${nutX - 3}" y="${top - 16}" width="6" height="${5 * gap + 32}" fill="var(--rl-marker)"/>`;
+  h += state.capo
+    ? `<rect x="${nutX - 6}" y="${top - 20}" width="12" height="${5 * gap + 40}" rx="5" fill="var(--amber)"/>`
+    : `<rect x="${nutX - 3}" y="${top - 16}" width="6" height="${5 * gap + 32}" fill="var(--rl-marker)"/>`;
   [3,5,7,9,15].forEach(f => h += `<circle cx="${X(f)}" cy="${top + 2.5 * gap}" r="6" fill="var(--rl-marker)" opacity=".5"/>`);
   h += `<circle cx="${X(12)}" cy="${top + 1.5 * gap}" r="6" fill="var(--rl-marker)" opacity=".5"/><circle cx="${X(12)}" cy="${top + 3.5 * gap}" r="6" fill="var(--rl-marker)" opacity=".5"/>`;
   for (let s = 0; s < 6; s++){
@@ -116,15 +119,15 @@ function renderFretboard(){
   state.riff.forEach((n, i) => { if (n){ const k = n.s + ',' + n.f; if (!inRiff.has(k)) inRiff.set(k, []); inRiff.get(k).push(i + 1); } });
   let notes = '', badges = '';
   const allPcs = new Set(); prog().ch.forEach((_, i) => chordAt(i).pcs.forEach(p => allPcs.add(p)));
-  for (let s = 0; s < 6; s++) for (let f = 0; f <= 15; f++){
-    const pc = (OPEN[s] + f) % 12, d = ((pc - state.key) % 12 + 12) % 12, scaled = iv.includes(d), k = s + ',' + f;
+  for (let s = 0; s < 6; s++) for (let fr = 0; fr <= 15; fr++){
+    const f = fr + state.capo, pc = (OPEN[s] + f) % 12, d = ((pc - state.key) % 12 + 12) % 12, scaled = iv.includes(d), k = s + ',' + f;
     const extra = !scaled && !inRiff.has(k); if (extra && !allPcs.has(pc)) continue;
     const dim = win && !inWindow(f, win), cls = ['n']; if (d === 0) cls.push('root'); if (extra) cls.push('xtra'); else if (!scaled) cls.push('out'); if (dim) cls.push('dim');
     const lab = state.labels === 'names' ? spell(pc) : state.labels === 'ivs' ? IVN[d] : '';
-    notes += `<g class="${cls.join(' ')}" data-s="${s}" data-f="${f}" data-pc="${pc}"><circle class="ring" cx="${X(f)}" cy="${Y(s)}" r="15"/><circle class="d" cx="${X(f)}" cy="${Y(s)}" r="12.5"/><text x="${X(f)}" y="${Y(s)}" dy=".35em" text-anchor="middle">${lab}</text></g>`;
+    notes += `<g class="${cls.join(' ')}" data-s="${s}" data-f="${f}" data-pc="${pc}"><circle class="ring" cx="${X(fr)}" cy="${Y(s)}" r="15"/><circle class="d" cx="${X(fr)}" cy="${Y(s)}" r="12.5"/><text x="${X(fr)}" y="${Y(s)}" dy=".35em" text-anchor="middle">${lab}</text></g>`;
     if (inRiff.has(k) && state.showOrder){
       const t = inRiff.get(k).join('·'), w = 10 + 6 * t.length;
-      badges += `<g class="badge" pointer-events="none"><rect x="${X(f) + 12 - w / 2}" y="${Y(s) - 22}" width="${w}" height="15" rx="7.5"/><text x="${X(f) + 12}" y="${Y(s) - 14.5}" dy=".35em" text-anchor="middle">${t}</text></g>`;
+      badges += `<g class="badge" pointer-events="none"><rect x="${X(fr) + 12 - w / 2}" y="${Y(s) - 22}" width="${w}" height="15" rx="7.5"/><text x="${X(fr) + 12}" y="${Y(s) - 14.5}" dy=".35em" text-anchor="middle">${t}</text></g>`;
     }
   }
   $('board').classList.toggle('view-chord', state.view === 'chord');
@@ -170,7 +173,7 @@ function renderTab(){
     for (let s = 5; s >= 0; s--){
       h += `<span class="rl-sl">${STRN[s]}</span>`;
       for (let j = 0; j < 8; j++){ const i = blk * 8 + j, n = state.riff[i], here = n && n.s === s;
-        h += `<button type="button" class="rl-cell${here ? ' has' : ''}" data-step="${i}" aria-label="Step ${i + 1}, string ${STRN[s]}">${here ? n.f : '–'}</button>`; }
+        h += `<button type="button" class="rl-cell${here ? ' has' : ''}" data-step="${i}" aria-label="Step ${i + 1}, string ${STRN[s]}">${here ? fretLabel(n.f) : '–'}</button>`; }
     }
     out += `<div>${state.len > 8 ? `<div class="rl-bt">Riff bar ${blk + 1}</div>` : ''}<div class="rl-tab">${h}</div></div>`;
   }
@@ -179,13 +182,14 @@ function renderTab(){
 function setStep(i, note){ state.riff[i] = note; state.cursor = (i + 1) % state.len; renderTab(); renderFretboard(); }
 
 function loadRecipe(id){
-  const r = RECIPES[id], rs = r.rs, rf = ((state.key - OPEN[rs] % 12) % 12 + 12) % 12, base = OPEN[rs] + rf;
+  const r = RECIPES[id], rs = r.rs; let rf = ((state.key - OPEN[rs] % 12) % 12 + 12) % 12; if (rf < state.capo) rf += 12;
+  const base = OPEN[rs] + rf;
   const conv = n => {
     if (n === null) return null;
     const [semi, extra] = Array.isArray(n) ? n : [n, 0], pitch = base + semi;
     let s = Math.min(5, rs + extra), f = pitch - OPEN[s];
-    while (f > 14 && s < 5){ s++; f = pitch - OPEN[s]; }
-    while (f < 0 && s > 0){ s--; f = pitch - OPEN[s]; }
+    while (f > 14 + state.capo && s < 5){ s++; f = pitch - OPEN[s]; }
+    while (f < state.capo && s > 0){ s--; f = pitch - OPEN[s]; }
     return {s, f};
   };
   const a = r.notes.map(conv), b = (r.notes2 || r.notes).map(conv);
@@ -289,6 +293,7 @@ function audition(s, f){ ensureCtx(); pluck(ctx.currentTime + .01, OPEN[s] + f, 
 
 /* ---------- wiring ---------- */
 KEYS.forEach((k, i) => $('key').add(new Option(k[0], i)));
+for (let c = 0; c <= 7; c++) $('capo').add(new Option(c ? 'Capo on fret ' + c : 'No capo', c));
 Object.entries(SCALES).forEach(([id, s]) => $('scale').add(new Option(s.name, id)));
 GROUPS.forEach(g => {
   const og = document.createElement('optgroup'); og.label = g;
@@ -300,7 +305,7 @@ $('key').value = state.key; $('scale').value = state.scale; $('prog').value = st
 
 const PKEY = 'riff';
 function save(){
-  const o = {key:state.key, scale:state.scale, prog:state.prog, feel:state.feel, bpm:state.bpm, view:state.view, len:state.len, labels:state.labels, riff:state.riff, recipe:state.recipe || null, showOrder:state.showOrder, custom:PROGS.custom.ch};
+  const o = {key:state.key, scale:state.scale, prog:state.prog, feel:state.feel, bpm:state.bpm, view:state.view, len:state.len, labels:state.labels, riff:state.riff, recipe:state.recipe || null, showOrder:state.showOrder, custom:PROGS.custom.ch, capo:state.capo};
   try { localStorage.setItem('osb:' + PKEY, JSON.stringify(o)); } catch (e) {}
 }
 function load(){
@@ -309,6 +314,7 @@ function load(){
     if (typeof o.key === 'number' && o.key >= 0 && o.key < 12) state.key = o.key;
     if (SCALES[o.scale]) state.scale = o.scale;
     if (Array.isArray(o.custom) && o.custom.length && o.custom.length <= 16 && o.custom.every(c => Array.isArray(c) && Number.isInteger(c[0]) && c[0] >= 0 && c[0] < 12 && QUAL[c[1]])) PROGS.custom.ch = o.custom.map(c => [c[0], c[1]]);
+    if (Number.isInteger(o.capo) && o.capo >= 0 && o.capo <= 7) state.capo = o.capo;
     if (PROGS[o.prog]) state.prog = o.prog;
     if (o.feel === 'shuffle' || o.feel === 'straight') state.feel = o.feel;
     if (typeof o.bpm === 'number') state.bpm = Math.max(40, Math.min(160, o.bpm));
@@ -321,7 +327,17 @@ function load(){
     return true;
   } catch (e) { return false; }
 }
+function paintCapo(){
+  $('capo').value = state.capo;
+  const i = $('capoinfo'); i.hidden = !state.capo;
+  i.textContent = state.capo ? 'Capo on fret ' + state.capo + '. Fret numbers count from the capo, so a 5 here is the 5th fret above it. The sound stays in the key you picked.' : '';
+}
+function setCapo(c){
+  state.capo = c; paintCapo();
+  if (state.recipe) loadRecipe(state.recipe); else { renderTab(); renderFretboard(); }
+}
 function refreshAll(){ renderStrip(); renderBuilder(); renderPositions(); renderFretboard(); renderTab(); }
+$('capo').onchange = e => setCapo(+e.target.value);
 $('key').onchange = e => { state.key = +e.target.value; renderStrip(); renderFretboard(); if (state.recipe) loadRecipe(state.recipe); };
 $('scale').onchange = e => { state.scale = e.target.value; state.pos = 0; renderPositions(); renderFretboard(); };
 $('prog').onchange = e => {
@@ -419,7 +435,7 @@ function sectionChords(sec){
 let songInfo = null;
 function paintMatch(){
   const b = $('match'); if (!songInfo){ b.hidden = true; return; }
-  b.hidden = false; b.textContent = 'Match ' + songInfo.short + ': key of ' + KEYS[songInfo.key][0] + ', ' + songInfo.bpm + ' BPM';
+  b.hidden = false; b.textContent = 'Match ' + songInfo.short + ': key of ' + KEYS[songInfo.key][0] + (songInfo.capo ? ', capo ' + songInfo.capo : '') + ', ' + songInfo.bpm + ' BPM';
   const secs = songInfo.sections.map(sec => ({name:sec.name, ch:sectionChords(sec)})).filter(x => x.ch.length);
   songInfo.secChords = secs;
   $('fromsong').hidden = !secs.length;
@@ -430,21 +446,21 @@ $('sections').onchange = e => {
   if (!songInfo || e.target.value === '') return;
   const sec = songInfo.secChords[+e.target.value]; e.target.value = ''; if (!sec) return;
   PROGS.custom.ch = sec.ch.map(c => c.slice()); state.prog = 'custom'; $('prog').value = 'custom';
-  state.key = songInfo.key; state.bpm = Math.max(40, Math.min(160, songInfo.bpm)); state.feel = 'straight';
+  state.key = songInfo.key; state.capo = songInfo.capo; state.bpm = Math.max(40, Math.min(160, songInfo.bpm)); state.feel = 'straight';
   state.scale = (songInfo.minor || sec.ch[0][1][0] === 'm') ? 'minpent' : 'majpent'; state.sel = 0; state.pos = 0;
   $('key').value = state.key; $('scale').value = state.scale; $('feel').value = 'straight'; $('bpm').value = state.bpm; $('bpmout').textContent = state.bpm;
-  refreshAll(); if (state.recipe) loadRecipe(state.recipe);
+  paintCapo(); refreshAll(); if (state.recipe) loadRecipe(state.recipe);
 };
 $('match').onclick = () => {
   if (!songInfo) return;
-  state.key = songInfo.key; state.bpm = Math.max(40, Math.min(160, songInfo.bpm));
-  $('key').value = state.key; $('bpm').value = state.bpm; $('bpmout').textContent = state.bpm;
-  renderStrip(); renderFretboard(); if (state.recipe) loadRecipe(state.recipe);
+  state.key = songInfo.key; state.capo = songInfo.capo; state.bpm = Math.max(40, Math.min(160, songInfo.bpm));
+  $('key').value = state.key; $('bpm').value = state.bpm; $('bpmout').textContent = state.bpm; paintCapo();
+  renderStrip(); if (state.recipe) loadRecipe(state.recipe); else { renderTab(); renderFretboard(); }
 };
 document.addEventListener('visibilitychange', () => { if (document.hidden) stopPlay(); });
 window.RiffLab = {
   hide(){ if (state.playing) stopPlay(); },
-  song(s){ songInfo = s && typeof s.key === 'number' ? {short:s.short || s.title, key:((s.key % 12) + 12) % 12, bpm:s.bpm || 90, minor:!!s.minor, sections:Array.isArray(s.sections) ? s.sections : []} : null; paintMatch(); }
+  song(s, key, capo){ songInfo = s && typeof s.key === 'number' ? {short:s.short || s.title, key:(((typeof key === 'number' ? key : s.key) % 12) + 12) % 12, capo:Math.max(0, Math.min(7, capo | 0)), bpm:s.bpm || 90, minor:!!s.minor, sections:Array.isArray(s.sections) ? s.sections : []} : null; paintMatch(); }
 };
 
 const had = load();
@@ -454,6 +470,7 @@ $('views').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed'
 $('labels').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.dataset.l === state.labels));
 $('rlen').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', +x.dataset.n === state.len));
 $('recipe').value = state.recipe || '';
+paintCapo();
 $('showOrder').checked = state.showOrder;
 refreshAll();
 if (!had) { state.recipe = 'chug'; $('recipe').value = 'chug'; loadRecipe('chug'); }
