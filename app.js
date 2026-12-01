@@ -811,6 +811,7 @@
   };
   function player() { return bt.kind === 'file' && bt.audio && bt.audio.src ? fileP : (bt.kind === 'yt' && bt.ytReady ? ytP : null); }
   function btUnload() {
+    ladOff(false);
     clearInterval(bt.poll); bt.poll = 0;
     if (bt.audio) { try { bt.audio.pause(); bt.audio.removeAttribute('src'); bt.audio.load(); } catch (e) {} }
     if (bt.url) { try { URL.revokeObjectURL(bt.url); } catch (e) {} bt.url = null; }
@@ -830,7 +831,7 @@
   function btTick() {
     var p = player(); if (!p) return;
     var t = p.time(), d = p.dur();
-    if (bt.loop && bt.a != null && bt.b != null && bt.b > bt.a && t >= bt.b) { p.seek(bt.a); t = bt.a; }
+    if (bt.loop && bt.a != null && bt.b != null && bt.b > bt.a && t >= bt.b) { p.seek(bt.a); t = bt.a; ladWrap(p); }
     if (!btSeeking) $('btSeek').value = d ? Math.round(t / d * 1000) : 0;
     $('btTime').textContent = fmtDur(t) + ' / ' + fmtDur(d);
     $('btPlay').textContent = p.playing() ? 'Pause' : 'Play';
@@ -841,6 +842,57 @@
     $('btLoop').setAttribute('aria-pressed', bt.loop ? 'true' : 'false');
     $('btLoopInfo').textContent = (bt.a != null || bt.b != null) ? (bt.a != null ? fmtDur(bt.a) : '…') + ' to ' + (bt.b != null ? fmtDur(bt.b) : '…') : '';
   }
+
+  /* ---------- speed ladder: the looped section speeds up a little each time round ---------- */
+  var lad = { on: false, rate: 0.6, passes: 0, start: 0.6, step: 0.05, every: 2 };
+  function setRateUi(r) {
+    var sel = $('btRate'), v = String(r), has = false, i;
+    for (i = 0; i < sel.options.length; i++) if (sel.options[i].value === v) has = true;
+    if (!has) { var o = document.createElement('option'); o.value = v; o.textContent = Math.round(r * 100) + '%'; o.setAttribute('data-ladder', '1'); sel.appendChild(o); }
+    sel.value = v;
+  }
+  function ladInfo() {
+    var el = $('btLadInfo');
+    if (!lad.on) { el.textContent = 'Loop a hard part, then let the track speed up a little each time you get round it, until it reaches full speed. Needs an audio file and a loop.'; return; }
+    var pct = Math.round(lad.rate * 100);
+    el.textContent = lad.rate >= 1 ? 'Full speed. Keep looping, or turn the ladder off.' : 'Playing at ' + pct + '%. It goes up to ' + Math.round(Math.min(1, lad.rate + lad.step) * 100) + '% after ' + (lad.every - lad.passes) + (lad.every - lad.passes === 1 ? ' more loop.' : ' more loops.');
+  }
+  function ladOff(restore) {
+    if (!lad.on && !restore) return;
+    lad.on = false; $('btLadder').checked = false;
+    var sel = $('btRate'), i; for (i = sel.options.length - 1; i >= 0; i--) if (sel.options[i].getAttribute('data-ladder')) sel.remove(i);
+    var r = parseFloat(store.get(btKey('rate'), 1)) || 1; sel.value = String(r);
+    var p = player(); if (p && restore) p.rate(r);
+    ladInfo();
+  }
+  function ladWrap(p) {
+    if (!lad.on) return;
+    lad.passes++;
+    if (lad.passes >= lad.every) {
+      lad.passes = 0;
+      if (lad.rate < 1) { lad.rate = Math.min(1, Math.round((lad.rate + lad.step) * 100) / 100); p.rate(lad.rate); setRateUi(lad.rate); }
+    }
+    ladInfo();
+  }
+  function ladLoad() {
+    var s = store.get('ladder', {});
+    if (typeof s.start === 'number') lad.start = s.start; if (typeof s.step === 'number') lad.step = s.step; if (typeof s.every === 'number') lad.every = s.every;
+    $('btLadStart').value = String(lad.start); $('btLadStep').value = String(lad.step); $('btLadEvery').value = String(lad.every);
+  }
+  function ladSave() { store.set('ladder', { start: lad.start, step: lad.step, every: lad.every }); }
+  $('btLadder').addEventListener('change', function () {
+    var p = player();
+    if (!this.checked) { ladOff(true); return; }
+    if (!p || bt.kind !== 'file') { this.checked = false; setBtStatus('The speed ladder works with an audio file. YouTube only offers a few fixed speeds.', true); return; }
+    if (!(bt.loop && bt.a != null && bt.b != null)) { this.checked = false; setBtStatus('Set a loop start and end, and turn the loop on, before using the speed ladder.', true); return; }
+    setBtStatus(''); lad.on = true; lad.rate = lad.start; lad.passes = 0; p.rate(lad.rate); setRateUi(lad.rate);
+    if (p.time() < bt.a || p.time() > bt.b) p.seek(bt.a);
+    ladInfo();
+  });
+  [['btLadStart', 'start'], ['btLadStep', 'step'], ['btLadEvery', 'every']].forEach(function (x) {
+    $(x[0]).addEventListener('change', function () { lad[x[1]] = parseFloat(this.value); ladSave(); if (lad.on) { if (x[1] === 'start' && lad.rate < lad.start) { lad.rate = lad.start; var p = player(); if (p) p.rate(lad.rate); setRateUi(lad.rate); } ladInfo(); } });
+  });
+
   function btSaveLoop() { store.set(btKey('loop'), { a: bt.a, b: bt.b, on: bt.loop }); }
   function btLoad() {
     btUnload();
@@ -1322,7 +1374,7 @@
     p.playing() ? p.pause() : p.play(); setTimeout(btTick, 60);
   });
   $('btBack').addEventListener('click', function () { var p = player(); if (p) { p.seek(p.time() - 5); btTick(); } });
-  $('btRate').addEventListener('change', function () { var r = parseFloat(this.value); store.set(btKey('rate'), r); var p = player(); if (p) p.rate(r); });
+  $('btRate').addEventListener('change', function () { if (lad.on) { lad.on = false; $('btLadder').checked = false; ladInfo(); } var r = parseFloat(this.value); store.set(btKey('rate'), r); var p = player(); if (p) p.rate(r); });
   $('btSeek').addEventListener('input', function () { btSeeking = true; var p = player(); if (p && p.dur()) $('btTime').textContent = fmtDur(this.value / 1000 * p.dur()) + ' / ' + fmtDur(p.dur()); });
   $('btSeek').addEventListener('change', function () { var p = player(); if (p && p.dur()) p.seek(this.value / 1000 * p.dur()); btSeeking = false; btTick(); });
   $('btSetA').addEventListener('click', function () { var p = player(); if (!p) return; bt.a = Math.round(p.time() * 10) / 10; if (bt.b != null && bt.b <= bt.a) bt.b = null; btSaveLoop(); paintLoop(); });
@@ -1335,10 +1387,11 @@
   });
   $('btLoop').addEventListener('click', function () {
     if (!bt.loop && (bt.a == null || bt.b == null)) { setBtStatus('Set a loop start and end first: play to each spot and tap the button.'); return; }
-    bt.loop = !bt.loop; btSaveLoop(); paintLoop();
+    bt.loop = !bt.loop; btSaveLoop(); paintLoop(); if (!bt.loop) ladOff(true);
     if (bt.loop) { var p = player(); if (p && (p.time() < bt.a || p.time() > bt.b)) p.seek(bt.a); }
   });
   $('btWithRec').addEventListener('change', function () { store.set('btWithRec', this.checked); });
+  ladLoad();
   $('countIn').checked = store.get('countIn', true);
   $('countIn').addEventListener('change', function () { store.set('countIn', this.checked); });
   $('takeFile').addEventListener('change', function () { importTake(this.files && this.files[0]); this.value = ''; });

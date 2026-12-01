@@ -558,6 +558,16 @@ body.v-riffs .dock{display:none}
           <button class="btn sm" id="btLoop" type="button" aria-pressed="false">Loop off</button>
           <span class="ttime" id="btLoopInfo"></span>
         </div>
+        <div class="trow btladder">
+          <label class="chk" for="btLadder"><input type="checkbox" id="btLadder"> Speed ladder</label>
+          <label class="f" style="flex-direction:row;align-items:center;gap:6px" for="btLadStart">From
+            <select id="btLadStart"><option value="0.5">50%</option><option value="0.6" selected>60%</option><option value="0.7">70%</option><option value="0.8">80%</option></select></label>
+          <label class="f" style="flex-direction:row;align-items:center;gap:6px" for="btLadStep">Add
+            <select id="btLadStep"><option value="0.05" selected>5%</option><option value="0.1">10%</option></select></label>
+          <label class="f" style="flex-direction:row;align-items:center;gap:6px" for="btLadEvery">Every
+            <select id="btLadEvery"><option value="1">loop</option><option value="2" selected>2 loops</option><option value="3">3 loops</option><option value="4">4 loops</option></select></label>
+        </div>
+        <p class="fine btladinfo" id="btLadInfo">Loop a hard part, then let the track speed up a little each time you get round it, until it reaches full speed. Needs an audio file and a loop.</p>
         <label class="chk btrec" for="btWithRec"><input type="checkbox" id="btWithRec" checked> Start the backing track when I record</label>
       </div>
       <p class="status" id="btStatus" role="status"></p>
