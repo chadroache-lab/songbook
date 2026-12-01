@@ -247,6 +247,8 @@ body.v-riffs .dock{display:none}
 .rl-field label,.rl-lbl{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600}
 .rl-field select{width:100%;min-width:0}
 .rl-tempo{display:flex;align-items:center;gap:10px}
+.rl-tempo input[type=range]{flex:1 1 60px;min-width:60px;width:auto}
+.rl-tap{flex:none;min-width:3.6em;padding:4px 10px;min-height:38px}
 .rl-tempo output{font-family:var(--mono);font-weight:600;min-width:3.2ch;text-align:right}
 .rl-play{width:100%;white-space:nowrap}
 .rl-mix{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line);align-items:center}
@@ -578,7 +580,7 @@ body.v-riffs .dock{display:none}
         <div class="rl-field"><label for="rl-style">Backing style</label><select id="rl-style"></select></div>
         <div class="rl-field"><label for="rl-sound">Chord sound</label><select id="rl-sound"></select></div>
         <div class="rl-field"><span class="rl-lbl">Tempo (BPM)</span>
-          <div class="rl-tempo"><input type="range" id="rl-bpm" min="40" max="160" step="1" value="100" aria-label="Riff Lab tempo in beats per minute"><output id="rl-bpmout" for="rl-bpm">100</output></div>
+          <div class="rl-tempo"><input type="range" id="rl-bpm" min="40" max="160" step="1" value="100" aria-label="Riff Lab tempo in beats per minute"><output id="rl-bpmout" for="rl-bpm">100</output><button class="btn sm rl-tap" id="rl-tap" type="button" aria-label="Tap tempo">Tap</button></div>
         </div>
         <div class="rl-field"><button class="btn primary rl-play" id="rl-play" type="button"><span id="rl-playicon" aria-hidden="true">&#9654;</span><span id="rl-playtxt">Play backing track</span></button></div>
       </div>

@@ -585,6 +585,18 @@ $('prog').onchange = e => {
 };
 $('feel').onchange = e => { state.feel = e.target.value; save(); };
 $('bpm').oninput = e => { state.bpm = +e.target.value; $('bpmout').textContent = state.bpm; save(); };
+/* tap tempo: tap the beat (in 6/8, the two big beats of the bar); the average of the last taps sets the tempo */
+let taps = [], tapTimer = 0;
+$('tap').onclick = () => {
+  const now = performance.now();
+  if (taps.length && now - taps[taps.length - 1] > 2000) taps = [];
+  taps.push(now); if (taps.length > 6) taps.shift();
+  $('tap').textContent = taps.length > 1 ? 'Tap ' + taps.length : 'Tap';
+  clearTimeout(tapTimer); tapTimer = setTimeout(() => { taps = []; $('tap').textContent = 'Tap'; }, 2000);
+  if (taps.length < 2) return;
+  const bpm = Math.max(40, Math.min(160, Math.round(60000 / ((taps[taps.length - 1] - taps[0]) / (taps.length - 1)))));
+  state.bpm = bpm; $('bpm').value = bpm; $('bpmout').textContent = bpm; save();
+};
 $('vol').oninput = e => { state.vol = e.target.value / 100; if (master) master.gain.value = state.vol; };
 [['mDrums','drums'],['mBass','bass'],['mChords','chords'],['mRiff','riff']].forEach(([id, k]) => $(id).onchange = e => { state.mix[k] = e.target.checked; paintHit(); });
 $('play').onclick = () => state.playing ? stopPlay() : startPlay();
