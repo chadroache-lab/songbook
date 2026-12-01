@@ -221,13 +221,13 @@
     $('capoSel').value = String(state.capo);
   }
   function renderMap() {
-    var k = shapeKey();
+    var k = shapeKey(), gi = 0;
     $('songMap').innerHTML = (song.sections || []).map(function (s) {
       return '<div class="sect"><div><h3>' + esc(s.name) + '</h3>' + (s.note ? '<p class="note">' + esc(s.note) + '</p>' : '') + '</div><div class="lines">' +
         (s.lines || []).map(function (line) {
           return '<div class="line">' + line.map(function (deg) {
             var d = parseDeg(deg);
-            return '<div class="chip"><b>' + esc(chordFromDeg(deg, k)) + '</b><i>' + esc(d ? d.n : deg) + '</i></div>';
+            return '<div class="chip" data-b="' + (gi++) + '"><b>' + esc(chordFromDeg(deg, k)) + '</b><i>' + esc(d ? d.n : deg) + '</i></div>';
           }).join('') + '</div>';
         }).join('') + '</div></div>';
     }).join('');
@@ -528,6 +528,7 @@
   }
   function startM() {
     if (!getCtx()) { toast('This browser cannot play the metronome.'); return; }
+    paStop();
     if (!recording) audioSession('playback');
     playing = true; step = 0; queue = []; nextTime = ctx.currentTime + 0.06;
     timer = setInterval(sched, 25);
@@ -1022,12 +1023,68 @@
     }).catch(function () { st.classList.add('err'); st.textContent = 'That file is not a Songbook backup.'; });
   }
 
+
+  /* ---------- play along: the whole song's chords, one per bar ---------- */
+  var pa = { on: false, list: [], loop: false };
+  function paBars() {
+    var out = [], g = 0;
+    (song.sections || []).forEach(function (s, si) { (s.lines || []).forEach(function (l) { l.forEach(function (d) { out.push({ deg: d, si: si, g: g++ }); }); }); });
+    return out;
+  }
+  function paStop() { if (window.RiffLab && window.RiffLab.stopConduct) window.RiffLab.stopConduct(); }
+  function paPaint() {
+    $('paGo').textContent = pa.on ? 'Stop' : 'Play along';
+    $('paStage').hidden = !pa.on;
+    if (!pa.on) { var n = document.querySelector('#songMap .chip.now'); if (n) n.classList.remove('now'); }
+  }
+  function paRenderSelect() {
+    $('paFrom').innerHTML = (song.sections || []).map(function (s, i) { return '<option value="' + i + '">' + esc(s.name) + '</option>'; }).join('');
+    var ok = !!(window.RiffLab && window.RiffLab.conduct && (song.sections || []).length);
+    $('paGo').disabled = !ok;
+    $('paNote').textContent = ok ? '' : 'This song has no chord chart yet, so there is nothing to play along with.';
+    pa.on = false; paPaint();
+  }
+  function paShape(deg) {
+    var name = chordFromDeg(deg, shapeKey()), d = svgFor(name);
+    return { name: name, svg: d ? d.svg : '' };
+  }
+  function paShow(i) {
+    var cur = pa.list[i], nxt = pa.list[i + 1] || (pa.loop ? pa.list[0] : null), c = paShape(cur.deg);
+    $('paSec').textContent = (song.sections[cur.si] || {}).name || '';
+    $('paBar').textContent = 'Bar ' + (i + 1) + ' of ' + pa.list.length;
+    $('paFill').style.width = ((i + 1) / pa.list.length * 100) + '%';
+    $('paName').textContent = c.name; $('paSvg').innerHTML = c.svg;
+    var nx = nxt ? paShape(nxt.deg) : null;
+    $('paNextName').textContent = nx ? nx.name : 'End'; $('paNextSvg').innerHTML = nx ? nx.svg : '';
+    var prev = document.querySelector('#songMap .chip.now'); if (prev) prev.classList.remove('now');
+    var chip = document.querySelector('#songMap .chip[data-b="' + cur.g + '"]'); if (chip) chip.classList.add('now');
+  }
+  function paStart() {
+    stopM(); stopScroll();
+    var all = paBars(), si = parseInt($('paFrom').value, 10) || 0, loop = $('paLoop').checked;
+    var list = all.filter(function (b) { return loop ? b.si === si : b.si >= si; });
+    if (!list.length) return;
+    pa.list = list; pa.loop = loop;
+    var f = parseFloat($('paSpeed').value) || 1;
+    pa.on = true; paPaint();
+    $('paSec').textContent = ''; $('paBar').textContent = 'Count-in'; $('paName').textContent = '…'; $('paSvg').innerHTML = '';
+    var first = paShape(list[0].deg); $('paNextName').textContent = first.name; $('paNextSvg').innerHTML = first.svg; $('paFill').style.width = '0';
+    var started = window.RiffLab.conduct({
+      degs: list.map(function (b) { return b.deg; }), bpm: Math.round(song.bpm * f), time: song.time, key: state.key, loop: loop,
+      onCount: function (n, of) { $('paBar').textContent = 'Count-in ' + n + ' of ' + of; },
+      onBar: function (i) { paShow(i % list.length); },
+      onEnd: function () { pa.on = false; paPaint(); }
+    });
+    if (!started) { pa.on = false; paPaint(); }
+  }
+  $('paGo').addEventListener('click', function () { pa.on ? paStop() : paStart(); });
+
   /* ---------- views and song switching ---------- */
   var view = store.get('view', 'chart');
   function setView(v) {
     if (['chart', 'lyrics', 'takes', 'riffs', 'prep', 'more'].indexOf(v) < 0) v = 'chart';
     if (v !== 'lyrics') { stopScroll(); if (stageOn) setStage(false); }
-    if (v === 'riffs') stopM(); else if (window.RiffLab) window.RiffLab.hide();
+    if (v === 'riffs') { stopM(); if (window.RiffLab && window.RiffLab.show) window.RiffLab.show(); } else if (window.RiffLab) window.RiffLab.hide();
     document.body.classList.toggle('v-riffs', v === 'riffs');
     document.body.classList.toggle('v-lyrics', v === 'lyrics');
     view = v; store.set('view', v);
@@ -1046,12 +1103,12 @@
     SONGS.forEach(function (s) { if (s.id === id) found = s; });
     song = found || SONGS[0];
     if (!song) return;
-    stopM(); stopScroll();
+    stopM(); stopScroll(); paStop();
     store.set('song', song.id);
     state.key = store.get(sk('key'), song.key);
     state.capo = store.get(sk('capo'), 0);
     state.pat = store.get(sk('pat'), 0);
-    renderSongTabs(); renderHeader(); renderKeySelect(); renderMap(); renderShapes(); renderPattern(); renderPresets(); renderPrep();
+    renderSongTabs(); renderHeader(); renderKeySelect(); renderMap(); paRenderSelect(); renderShapes(); renderPattern(); renderPresets(); renderPrep();
     setBpm(store.get(sk('bpm'), song.bpm), false);
     tellRiffs();
     if (!$('lyrEdit').hidden) setEditing(false);

@@ -234,6 +234,23 @@ body.stage .sheet{border:0;background:transparent;padding-inline:0}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:40;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:.95rem;max-width:calc(100% - 32px);box-shadow:0 4px 18px rgba(0,0,0,.25)}
 .toast button{margin-left:10px;font:inherit;font-weight:700;background:none;border:0;color:var(--amber);cursor:pointer;padding:0}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+/* play along */
+.pa-stage{margin-top:16px}
+.pa-top{display:flex;justify-content:space-between;gap:10px;font-family:var(--mono);font-size:.85rem;color:var(--muted)}
+.pa-meter{height:8px;border-radius:4px;background:var(--bg);border:1px solid var(--line);overflow:hidden;margin:6px 0 14px}
+.pa-meter i{display:block;height:100%;width:0;background:var(--amber)}
+.pa-cols{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:14px;align-items:start}
+.pa-now,.pa-next{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--bg);text-align:center;min-width:0}
+.pa-now{border-color:var(--amber);box-shadow:inset 0 0 0 2px var(--amber)}
+.pa-name{font-family:var(--mono);font-weight:700;font-size:4rem;line-height:1.05}
+.pa-nname{font-family:var(--mono);font-weight:700;font-size:2rem;line-height:1.1}
+.pa-next small{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.pa-svg svg{display:block;margin:6px auto 0;width:92px;max-width:100%;height:auto;color:var(--ink)}
+.pa-next .pa-svg svg{width:62px}
+.chip.now{background:var(--amber);border-color:var(--amber);color:var(--on-amber)}
+.chip.now i{color:inherit}
+@media (max-width:520px){.pa-name{font-size:3rem}.pa-cols{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}}
+
 
 /* riff lab */
 body.v-riffs .dock{display:none}
@@ -420,6 +437,29 @@ body.v-riffs .dock{display:none}
     <p class="sub">The small number under each chord is its Nashville number, the same in every key.</p>
     <div class="panel" id="songMap"></div>
     <p class="fine" id="chartNote"></p>
+  </section>
+  <section class="block" id="paSection">
+    <h2>Play along</h2>
+    <p class="sub">Plays the song's chords, one per bar, at the song's tempo with a count-in and the strum you picked below. The big chord is the one to play, and the next one is ready underneath.</p>
+    <div class="panel">
+      <div class="row">
+        <label class="f" for="paFrom">Start from<select id="paFrom"></select></label>
+        <label class="f" for="paSpeed">Speed
+          <select id="paSpeed"><option value="0.7">70%</option><option value="0.85">85%</option><option value="1" selected>Song tempo</option></select>
+        </label>
+        <label class="chk" for="paLoop"><input type="checkbox" id="paLoop"> Loop just this section</label>
+        <button class="btn primary" id="paGo" type="button">Play along</button>
+      </div>
+      <div class="pa-stage" id="paStage" hidden>
+        <div class="pa-top"><span id="paSec"></span><span id="paBar"></span></div>
+        <div class="pa-meter"><i id="paFill"></i></div>
+        <div class="pa-cols">
+          <div class="pa-now"><div class="pa-name" id="paName">–</div><div class="pa-svg" id="paSvg"></div></div>
+          <div class="pa-next"><small>Next</small><div class="pa-nname" id="paNextName">–</div><div class="pa-svg" id="paNextSvg"></div></div>
+        </div>
+      </div>
+      <p class="fine" id="paNote"></p>
+    </div>
   </section>
   <section class="block">
     <h2>Strumming</h2>

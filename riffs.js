@@ -130,7 +130,8 @@ function numeral(off, q){
   return n + (q === '7' || q === 'm7' ? '7' : q === 'M7' ? 'maj7' : '');
 }
 const spell = pc => ((KEYS[state.key][2] ? NF : NS)[((pc % 12) + 12) % 12]);
-const prog = () => PROGS[state.prog];
+let cond = null;   // the songbook's play-along: a one-off progression that overrides the Riff Lab settings while it plays
+const prog = () => cond ? cond.prog : PROGS[state.prog];
 function chordAt(i){
   const list = prog().ch, c = list[((i % list.length) + list.length) % list.length];
   const root = (state.key + c[0]) % 12, q = QUAL[c[1]];
@@ -361,7 +362,7 @@ function playStep(step, bar, t, barNo){
   }
   const ri = state.bars > 1 ? (barNo % state.bars) * sp + step : step, n = state.riff[ri];
   if (state.mix.riff && n) pluck(t, OPEN[n.s] + n.f, e, .3, 3200);
-  queue.push({t, bar, step: ri});
+  queue.push({t, bar, step: ri, s0: step});
 }
 function schedule(){
   while (nextT < ctx.currentTime + .12){
@@ -386,7 +387,8 @@ function tick(){
   let last = null;
   while (queue.length && queue[0].t <= ctx.currentTime){
     const q = queue.shift();
-    if (q.count) $('playtxt').textContent = 'Count-in ' + q.count; else last = q;
+    if (q.count){ $('playtxt').textContent = 'Count-in ' + q.count; if (cond && cond.onCount) cond.onCount(q.count, q.of); }
+    else { last = q; if (cond && q.s0 === 0) cond.onBar(q.bar); }
   }
   if (last){
     if ($('playtxt').textContent !== 'Stop') $('playtxt').textContent = 'Stop';
@@ -401,22 +403,23 @@ function startPlay(){
   tunerStop();
   ensureCtx(); queue.length = 0; stepI = 0; barI = state.loop ? state.loopBar % prog().ch.length : 0; barN = 0; barStart = ctx.currentTime + .12;
   state.playing = true; state.step = -1;
-  if ((state.countIn && !state.loop) || chk){   // one bar of clicks: every beat in 4/4 and 3/4, all six 8ths in 6/8
+  if ((state.countIn && !state.loop) || chk || cond){   // one bar of clicks: every beat in 4/4 and 3/4, all six 8ths in 6/8
     const pulse = 60 / state.bpm, six = state.ts === '6/8', n = six ? 6 : TS[state.ts].beats;
     for (let i = 0; i < n; i++){
       const t = barStart + (six ? i * pulse / 3 : i * pulse);
       if (chk) noiseHit(t, 3500, .04, (six ? i % 3 === 0 : i === 0) ? .5 : .3); else clickAt(t, six ? i % 3 === 0 : i === 0);
-      queue.push({t, count:i + 1});
+      queue.push({t, count:i + 1, of:n});
     }
     barStart += barDur();
   }
   nextT = barStart;
   timer = setInterval(schedule, 25); schedule(); raf = requestAnimationFrame(tick);
-  $('playtxt').textContent = (state.countIn && !state.loop) || chk ? 'Count-in 1' : 'Stop'; $('playicon').innerHTML = '&#9632;';
+  $('playtxt').textContent = (state.countIn && !state.loop) || chk || cond ? 'Count-in 1' : 'Stop'; $('playicon').innerHTML = '&#9632;';
 }
 const paintPlayLabel = () => { if (!state.playing) $('playtxt').textContent = state.loop ? 'Play loop' : 'Play backing track'; };
 function stopPlay(){
   if (chk) endCheck(false);
+  if (cond) endConduct(false);
   if (run) run = null;
   state.playing = false; clearInterval(timer); cancelAnimationFrame(raf); queue.length = 0; state.step = -1;
   paintPlayLabel(); $('playicon').innerHTML = '&#9654;'; paintHit();
@@ -554,6 +557,30 @@ $('tstart').onclick = () => tun.on ? tunerStop() : tunerStart();
 $('tstrings').onclick = e => { const b = e.target.closest('.rl-str'); if (b) refTone(+b.dataset.m); };
 $('tuner').addEventListener('toggle', () => { if (!$('tuner').open) tunerStop(); });
 
+/* ---------- play-along (used by the Chart tab) ---------- */
+/* Plays a list of chords, one per bar, at a set tempo and time signature with the song's own strum pattern,
+   then puts every Riff Lab setting back. o: {degs:['I','IV',...], bpm, time:'6/8', key, loop, onBar(i), onCount(n), onEnd(finished)} */
+function conduct(o){
+  const ch = (o.degs || []).map(degToChord).filter(Boolean); if (!ch.length) return false;
+  if (state.playing) stopPlay(); tunerStop(); trnStop();
+  const m = /^(\d+\/\d+)/.exec(o.time || ''), ts = m && TS[m[1]] ? m[1] : '4/4';
+  cond = {prog:{ch}, onBar:o.onBar || (() => {}), onCount:o.onCount, onEnd:o.onEnd || (() => {}),
+    snap:{ts:state.ts, bpm:state.bpm, style:state.style, key:state.key, loop:state.loop, riff:state.mix.riff, sel:state.sel, riffArr:state.riff, bars:state.bars, len:state.len}};
+  state.ts = ts; state.bpm = Math.max(40, Math.min(200, o.bpm | 0 || 90)); if (STYLES.song) state.style = 'song';
+  if (typeof o.key === 'number') state.key = ((o.key % 12) + 12) % 12;
+  state.loop = false; state.mix.riff = false; state.bars = 1; recalcLen();
+  run = o.loop ? null : {limit:ch.length, done:() => endConduct(true)};
+  startPlay(); return true;
+}
+function endConduct(finished){
+  const c = cond; if (!c) return;
+  cond = null; run = null;
+  const s = c.snap; state.ts = s.ts; state.bpm = s.bpm; state.style = s.style; state.key = s.key; state.loop = s.loop; state.mix.riff = s.riff; state.sel = s.sel;
+  state.riff = s.riffArr; state.bars = s.bars; state.len = s.len;
+  if (state.playing) stopPlay();
+  paintCapo(); paintChord(); c.onEnd(!!finished);
+}
+
 /* ---------- fretboard trainer ---------- */
 const STRNAME = ['low E', 'A', 'D', 'G', 'B', 'high e'];
 const trn = {on:false, mode:'find', ans:'mic', strs:'all', maxF:12, cur:null, t0:0, wrong:false, locked:false, armed:false, armAt:0, quiet:0, hold:{pc:-1, c:0},
@@ -683,7 +710,7 @@ function checkStep(step, bar, t, barNo){
   if (beat) noiseHit(t, 3500, .04, step === 0 ? .5 : .3);
   const n = state.riff[ri];
   if (n) chk.exp.push({t, ri, e, pc:(OPEN[n.s] + n.f) % 12, done:false});
-  queue.push({t, bar, step:ri});
+  queue.push({t, bar, step:ri, s0: step});
 }
 function chkPaint(ri, cls){
   const c = $('tab').querySelector(`.rl-cell[data-step="${ri}"]`); if (!c) return;
@@ -937,6 +964,7 @@ function parseDeg(s){
   else q = /^(7|9|11|13)/.test(suf) ? '7' : 'M';
   return [off, q];
 }
+const degToChord = d => parseDeg(d);
 function sectionChords(sec){
   const out = [];
   (sec.lines || []).forEach(line => line.forEach(d => {
@@ -976,6 +1004,7 @@ $('match').onclick = () => {
 };
 document.addEventListener('visibilitychange', () => { if (document.hidden){ stopPlay(); tunerStop(); trnStop(); } });
 window.RiffLab = {
+  conduct, stopConduct(){ if (cond) stopPlay(); }, show(){ if (cond) stopPlay(); },
   hide(){ if (state.playing) stopPlay(); tunerStop(); trnStop(); },
   song(s, key, capo, pat){ setSongStyle(s ? pat : null); songInfo = s && typeof s.key === 'number' ? {short:s.short || s.title, key:(((typeof key === 'number' ? key : s.key) % 12) + 12) % 12, capo:Math.max(0, Math.min(7, capo | 0)), ts:(/^(\d+\/\d+)/.exec(s.time || '') || [])[1] in TS ? /^(\d+\/\d+)/.exec(s.time)[1] : '4/4', bpm:s.bpm || 90, minor:!!s.minor, sections:Array.isArray(s.sections) ? s.sections : []} : null; paintMatch(); }
 };
