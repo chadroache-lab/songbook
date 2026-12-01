@@ -1,7 +1,7 @@
 /* Open Mic Songbook app. Everything the person adds (lyrics, ticks, settings, recordings) stays on this device. */
 (function () {
   'use strict';
-  var APP_VERSION = '1.2.4';
+  var APP_VERSION = '1.2.5';
 
   /* ---------- small helpers ---------- */
   function $(id) { return document.getElementById(id); }
@@ -1052,7 +1052,7 @@
     state.pat = store.get(sk('pat'), 0);
     renderSongTabs(); renderHeader(); renderKeySelect(); renderMap(); renderShapes(); renderPattern(); renderPresets(); renderPrep();
     setBpm(store.get(sk('bpm'), song.bpm), false);
-    if (window.RiffLab) window.RiffLab.song(song);
+    if (window.RiffLab) window.RiffLab.song(song, state.key, state.capo);
     if (!$('lyrEdit').hidden) setEditing(false);
     if (view === 'lyrics') renderLyricsView();
     if (bt.song && bt.song !== song.id && !recording) { btUnload(); bt.song = null; }
@@ -1069,8 +1069,8 @@
   document.querySelector('.views').addEventListener('click', function (e) {
     var b = e.target.closest('.vtab'); if (b) setView(b.getAttribute('data-view'));
   });
-  $('keySel').addEventListener('change', function () { state.key = parseInt(this.value, 10); store.set(sk('key'), state.key); renderMap(); renderShapes(); });
-  $('capoSel').addEventListener('change', function () { state.capo = parseInt(this.value, 10); store.set(sk('capo'), state.capo); renderMap(); renderShapes(); });
+  $('keySel').addEventListener('change', function () { state.key = parseInt(this.value, 10); store.set(sk('key'), state.key); renderMap(); renderShapes(); if (window.RiffLab) window.RiffLab.song(song, state.key, state.capo); });
+  $('capoSel').addEventListener('change', function () { state.capo = parseInt(this.value, 10); store.set(sk('capo'), state.capo); renderMap(); renderShapes(); if (window.RiffLab) window.RiffLab.song(song, state.key, state.capo); });
   $('patTabs').addEventListener('click', function (e) {
     var b = e.target.closest('.tab'); if (!b) return;
     state.pat = parseInt(b.getAttribute('data-i'), 10); store.set(sk('pat'), state.pat); renderPattern();
