@@ -110,7 +110,7 @@ const ROLE = ['R','♭2','2','♭3','3','4','♭5','5','♭6','6','♭7','7'];
 const state = {
   key:9, scale:'minpent', prog:'epic', feel:'straight', bpm:100, pos:0, labels:'names', vol:.7, view:'scale', len:8, bars:1, ts:'4/4', style:'rock', capo:0,
   mix:{drums:true,bass:true,chords:true,riff:true},
-  riff:Array(8).fill(null), cursor:0, sel:0, playing:false, step:-1, showOrder:true, countIn:true, sound:'guitar', loop:false, loopDrums:false, loopBar:0
+  riff:Array(8).fill(null), cursor:0, sel:0, playing:false, step:-1, showOrder:true, shape:'', countIn:true, sound:'guitar', loop:false, loopDrums:false, loopBar:0
 };
 
 const TUNINGS = {
@@ -184,19 +184,54 @@ function renderFretboard(){
     }
   }
   $('board').classList.toggle('view-chord', state.view === 'chord');
-  $('board').innerHTML = h + notes + badges;
+  $('board').innerHTML = h + notes + badges + '<g id="rl-cs"></g>';
   noteEls.clear();
   $('board').querySelectorAll('.n').forEach(g => noteEls.set(g.dataset.s + ',' + g.dataset.f, g));
   paintChord(); paintHit(); save();
 }
 function paintChord(){
   const c = chordAt(state.sel), set = new Set(c.pcs);
+  paintShape();
   noteEls.forEach(g => g.classList.toggle('chord', set.has(+g.dataset.pc)));
   $('chordinfo').innerHTML = `<b>${c.name}</b> &nbsp;chord notes: ${c.pcs.map(spell).join('  ')}. End your phrases on these.`;
   $('strip').querySelectorAll('.rl-bar').forEach((b, i) => b.classList.toggle('on', i === state.sel));
   $('strip').querySelectorAll('.rl-bar').forEach((b, i) => b.classList.toggle('loop', state.loop && i === state.loopBar));
   if (state.labels === 'role') noteEls.forEach(g => { g.querySelector('text').textContent = ROLE[((+g.dataset.pc - c.root) % 12 + 12) % 12]; });
 }
+
+/* ---------- chord shapes up the neck: the five moveable forms of the current chord ---------- */
+/* each form: [string the root sits on, frets above that root fret for the six strings, null = muted] */
+const FORMS = {
+  M:{E:[0,[0,2,2,1,0,0]], A:[1,[null,0,2,2,2,0]], D:[2,[null,null,0,2,3,2]], C:[1,[null,0,-1,-3,-2,-3]], G:[0,[0,-1,-3,-3,-3,0]]},
+  m:{E:[0,[0,2,2,0,0,0]], A:[1,[null,0,2,2,1,0]], D:[2,[null,null,0,2,3,1]]},
+  '7':{E:[0,[0,2,0,1,0,0]], A:[1,[null,0,2,0,2,0]], D:[2,[null,null,0,2,1,2]], C:[1,[null,0,-1,0,-2,-3]], G:[0,[0,-1,-3,-3,-3,-2]]},
+  m7:{E:[0,[0,2,0,0,0,0]], A:[1,[null,0,2,0,1,0]], D:[2,[null,null,0,2,1,1]]},
+  M7:{E:[0,[0,2,1,1,0,0]], A:[1,[null,0,2,1,2,0]], D:[2,[null,null,0,2,2,2]], C:[1,[null,0,-1,-3,-3,-3]], G:[0,[0,-1,-3,-3,-3,-1]]}
+};
+function paintShape(){
+  const g = document.getElementById('rl-cs'), info = $('shapeinfo'); if (!g) return;
+  const clear = msg => { g.innerHTML = ''; info.textContent = msg || ''; };
+  if (!state.shape) return clear();
+  const c = chordAt(state.sel), t = (FORMS[c.q] || {})[state.shape];
+  if (!t) return clear(c.name + ' has no ' + state.shape + ' form here. ' + (c.q === 'm' || c.q === 'm7' ? 'Minor chords use the E, D and A forms.' : 'Try another form.'));
+  const rs = t[0], offs = t[1], fr0 = offs.filter(o => o !== null);
+  let f = ((c.root - OPEN[rs] % 12) % 12 + 12) % 12;
+  while (f + Math.min(...fr0) < state.capo) f += 12;
+  if (f + Math.max(...fr0) > 15 + state.capo) return clear('The ' + state.shape + ' form of ' + c.name + ' runs off the end of the board.');
+  const nutX = 70, fw = (984 - 70) / 15, top = 30, gap = 34;
+  const X = n => n === 0 ? nutX - 26 : nutX + (n - .5) * fw, Y = s => top + (5 - s) * gap;
+  let out = '', rel = [];
+  offs.forEach((o, s) => {
+    if (o === null){ out += `<text class="mute" x="${X(0)}" y="${Y(s)}" dy=".35em" text-anchor="middle">×</text>`; rel.push('x'); return; }
+    const fret = f + o, n = fret - state.capo, pc = (OPEN[s] + fret) % 12, role = ROLE[((pc - c.root) % 12 + 12) % 12];
+    out += `<g class="${role === 'R' ? 'r' : ''}"><circle cx="${X(n)}" cy="${Y(s)}" r="14"/><text x="${X(n)}" y="${Y(s)}" dy=".35em" text-anchor="middle">${role}</text></g>`;
+    rel.push(n);
+  });
+  g.innerHTML = `<g class="cs" pointer-events="none">${out}</g>`;
+  const nums = rel.filter(x => x !== 'x'), where = nums.indexOf(0) >= 0 ? ', open position' : ', starting at fret ' + Math.min(...nums);
+  info.textContent = c.name + ', ' + state.shape + ' form' + where + '. Frets from the low string: ' + rel.join(' ') + '.';
+}
+
 let hitEl = null;
 function paintHit(){
   if (hitEl) hitEl.classList.remove('hit'); hitEl = null;
@@ -533,7 +568,7 @@ async function tunerStart(){
   tun.hist = []; tun.silent = 99; tun.cents = 0;
   const ok = await micAdd(tunerSub);
   if (!ok){ tmsg(MIC_BLOCKED, true); return; }
-  tun.on = true; tmsg('Pluck one open string…'); paintTuner();
+  tun.on = true; tmsg('Pluck one open string…'); paintTuner(); if (window.OSBLog) window.OSBLog.act('tuner');
 }
 function tunerStop(){
   if (!tun.on) return;
@@ -641,7 +676,7 @@ function trnAnswer(pc, pos){
     trn.marks = [];
     for (let f = 0; f <= trn.maxF; f++) if ((OPEN[c.s] + f) % 12 === c.pc) trn.marks.push({s:c.s, f, cls:'ok', label:NS[c.pc]});
     trnMsg((trn.wrong ? 'Got it. ' : 'Correct. ') + NS[c.pc] + ' on the ' + STRNAME[c.s] + ' string, fret ' + c.f + ' (' + sec.toFixed(1) + ' s)', 'good');
-    trnStats(); trnBoard(); save();
+    trnStats(); trnBoard(); save(); if (window.OSBLog) window.OSBLog.act('trainer');
     trn.timer = setTimeout(trnNext, 1100);
   } else {
     if (!trn.wrong){ trn.wrong = true; trn.streak = 0; trnStats(); }
@@ -751,6 +786,7 @@ function endCheck(finished){
   $('chkgo').textContent = 'Check my playing';
   if (finished){
     if (state.playing) stopPlay();
+    if (window.OSBLog) window.OSBLog.act('checker');
     const pct = c.total ? Math.round(100 * c.res.ok / c.total) : 0;
     $('chkmsg').textContent = c.res.ok + ' of ' + c.total + ' notes on target (' + pct + '%). ' + c.res.late + ' early or late, ' + c.res.miss + ' missed. Green = right note on time, amber = right note off the beat, red = missed or wrong.';
   } else $('chkmsg').textContent = 'Stopped.';
@@ -773,7 +809,7 @@ $('key').value = state.key; $('scale').value = state.scale; $('prog').value = st
 
 const PKEY = 'riff';
 function save(){
-  const o = {key:state.key, scale:state.scale, prog:state.prog, feel:state.feel, bpm:state.bpm, view:state.view, labels:state.labels, riff:state.riff, recipe:state.recipe || null, showOrder:state.showOrder, custom:PROGS.custom.ch, capo:state.capo, tuning:tun.tuning, tmode:tun.mode, trn:{mode:trn.mode, ans:trn.ans, strs:trn.strs, maxF:trn.maxF, best:trn.best}, sound:state.sound, countIn:state.countIn, ts:state.ts, style:state.style, bars:state.bars};
+  const o = {key:state.key, scale:state.scale, prog:state.prog, feel:state.feel, bpm:state.bpm, view:state.view, labels:state.labels, riff:state.riff, recipe:state.recipe || null, showOrder:state.showOrder, custom:PROGS.custom.ch, capo:state.capo, tuning:tun.tuning, tmode:tun.mode, shape:state.shape, trn:{mode:trn.mode, ans:trn.ans, strs:trn.strs, maxF:trn.maxF, best:trn.best}, sound:state.sound, countIn:state.countIn, ts:state.ts, style:state.style, bars:state.bars};
   try { localStorage.setItem('osb:' + PKEY, JSON.stringify(o)); } catch (e) {}
 }
 function load(){
@@ -792,6 +828,7 @@ function load(){
     if (SOUNDS[o.sound]) state.sound = o.sound;
     state.bars = o.bars === 2 || o.len === 16 ? 2 : 1; recalcLen();
     if (['names','ivs','role','none'].includes(o.labels)) state.labels = o.labels;
+    if (['', 'E', 'D', 'C', 'A', 'G'].includes(o.shape)) state.shape = o.shape;
     if (Array.isArray(o.riff) && o.riff.length === state.len) state.riff = o.riff.map(n => n && typeof n.s === 'number' && typeof n.f === 'number' ? {s:n.s, f:n.f} : null);
     state.recipe = o.recipe && RECIPES[o.recipe] ? o.recipe : null;
     if (typeof o.showOrder === 'boolean') state.showOrder = o.showOrder;
@@ -857,6 +894,10 @@ function setLabels(l){
   state.labels = l;
   $('labels').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.dataset.l === l)); renderFretboard();
 }
+$('shapes').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return; state.shape = b.dataset.f;
+  $('shapes').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); paintShape(); save();
+};
 $('labels').onclick = e => { const b = e.target.closest('button'); if (b) setLabels(b.dataset.l); };
 $('views').onclick = e => {
   const b = e.target.closest('button'); if (!b) return; state.view = b.dataset.v;
@@ -1034,6 +1075,7 @@ $('labels').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed
 $('rlen').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', +x.dataset.n === state.bars));
 $('style').value = state.style; $('sound').value = state.sound; paintTs();
 $('recipe').value = state.recipe || '';
+$('shapes').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.dataset.f === state.shape));
 paintCapo();
 $('showOrder').checked = state.showOrder; $('countIn').checked = state.countIn;
 refreshAll();

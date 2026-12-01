@@ -1,7 +1,7 @@
 /* Open Mic Songbook app. Everything the person adds (lyrics, ticks, settings, recordings) stays on this device. */
 (function () {
   'use strict';
-  var APP_VERSION = '1.6.1';
+  var APP_VERSION = '1.7.0';
 
   /* ---------- small helpers ---------- */
   function $(id) { return document.getElementById(id); }
@@ -251,6 +251,7 @@
       var d = svgFor(n);
       return '<figure class="shape"><figcaption>' + esc(n) + '</figcaption>' + (d ? d.svg + (d.barre ? '<p>Barre chord</p>' : '') + '<button class="btn sm ckbtn" type="button" data-n="' + esc(n) + '" aria-label="Check my ' + esc(n) + ' chord with the microphone">Check</button>' : '<p>No diagram stored. Look this one up on a chord site.</p>') + '</figure>';
     }).join('');
+    cdRender();
     $('shapesSub').textContent = 'The ' + names.length + ' chords in this song for your key and capo. Open circle means ring the string, x means skip it. Tap Check under a chord and strum it to see which notes are ringing.';
   }
   function renderPattern() {
@@ -417,7 +418,7 @@
       return '<div class="ln' + (hasChordLines ? ' lyr' : '') + '">' + esc(l) + '</div>';
     }).join('');
     host.innerHTML = '<div class="sheet" id="sheet">' + html + '</div>';
-    applyFont(); applyMemorize();
+    applyFont(); applyMemorize(); updateFollow();
   }
   var lyrSize = store.get('lyrSize', 19);
   function applyFont() { var s = $('sheet'); if (s) s.style.setProperty('--lyr-size', lyrSize + 'px'); }
@@ -428,6 +429,34 @@
     else renderLyricsView();
   }
 
+
+
+  /* ---------- follow the line: the line you are reading stays bright while the rest dims ---------- */
+  var follow = store.get('follow', false), followRaf = 0;
+  function updateFollow() {
+    followRaf = 0;
+    var sheet = $('sheet'); if (!sheet) return;
+    sheet.classList.toggle('follow', !!follow);
+    var old = sheet.querySelectorAll('.ln.focus'); Array.prototype.forEach.call(old, function (l) { l.classList.remove('focus'); });
+    if (!follow || view !== 'lyrics') return;
+    var y = window.innerHeight * 0.38, lines = sheet.querySelectorAll('.ln'), pick = null, i;
+    for (i = 0; i < lines.length; i++) {
+      if (!lines[i].textContent.replace(/ /g, '').trim() || lines[i].classList.contains('head')) continue;
+      pick = lines[i]; if (lines[i].getBoundingClientRect().bottom >= y) break;
+    }
+    if (!pick) return;
+    var prev = pick.previousElementSibling, next = pick.nextElementSibling;
+    pick.classList.add('focus');
+    if (pick.classList.contains('cline') && next && next.classList.contains('lyr')) next.classList.add('focus');
+    else if (pick.classList.contains('lyr') && prev && prev.classList.contains('cline')) prev.classList.add('focus');
+  }
+  function scheduleFollow() { if (!followRaf) followRaf = requestAnimationFrame(updateFollow); }
+  window.addEventListener('scroll', scheduleFollow, { passive: true });
+  window.addEventListener('resize', scheduleFollow);
+  $('followBtn').setAttribute('aria-pressed', String(!!follow));
+  $('followBtn').addEventListener('click', function () {
+    follow = !follow; store.set('follow', follow); this.setAttribute('aria-pressed', String(follow)); updateFollow();
+  });
 
   /* ---------- memorize: hide some of the words, tap a line to peek ---------- */
   var mem = { level: store.get('memLevel', 0), hint: store.get('memHint', true), seed: 1 };
@@ -741,7 +770,7 @@
     blob.arrayBuffer().then(function (buf) {
       return putTake({ id: newId(), song: songId, data: buf, type: blob.type, kind: 'audio', size: buf.byteLength, duration: dur, bpm: state.bpm, ts: song.time || '', note: $('takeNote').value.trim().slice(0, 200), createdAt: Date.now() });
     }).then(function () {
-      askPersist(); $('takeNote').value = '';
+      askPersist(); $('takeNote').value = ''; if (window.OSBLog) window.OSBLog.act('take');
       setTakeStatus('Take saved' + (songId !== song.id ? ' to the song you started on.' : '.'));
       renderTakes();
     }).catch(function () { setTakeStatus('That take could not be saved. The phone may be out of storage.', true); });
@@ -1046,6 +1075,7 @@
       tuning: str(s.tuning, 40) || 'Standard', alt: str(s.alt, 80), sections: sections,
       chartNote: str(s.chartNote, 800), patNote: str(s.patNote, 400), lyricsUrl: safeUrl(s.lyricsUrl), lyricsHelp: str(s.lyricsHelp, 400)
     };
+    if (s.minor === true) out.minor = true;
     var lk = parseInt(s.lyricsKey, 10);
     if (lk >= 0 && lk <= 11) out.lyricsKey = lk;
     if (Array.isArray(s.patterns)) out.patterns = s.patterns.slice(0, 4).filter(function (p) {
@@ -1125,6 +1155,84 @@
 
 
 
+
+
+  /* ---------- what key is the record in: listen, collect which notes sound most, match a key ---------- */
+  var KS_MAJOR = [6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88], KS_MINOR = [6.33, 2.68, 3.52, 5.38, 2.60, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17];
+  var kd = { on: false, stream: null, src: null, iv: 0 };
+  function corr(x, y) {
+    var n = x.length, mx = 0, my = 0, i; for (i = 0; i < n; i++) { mx += x[i]; my += y[i]; } mx /= n; my /= n;
+    var sxy = 0, sxx = 0, syy = 0; for (i = 0; i < n; i++) { sxy += (x[i] - mx) * (y[i] - my); sxx += (x[i] - mx) * (x[i] - mx); syy += (y[i] - my) * (y[i] - my); }
+    return sxx && syy ? sxy / Math.sqrt(sxx * syy) : 0;
+  }
+  function kdKeys(chroma) {
+    var out = [], t, minor, prof, rot, i;
+    for (t = 0; t < 12; t++) for (minor = 0; minor < 2; minor++) {
+      prof = minor ? KS_MINOR : KS_MAJOR; rot = [];
+      for (i = 0; i < 12; i++) rot.push(prof[((i - t) % 12 + 12) % 12]);
+      out.push({ tonic: t, minor: !!minor, r: corr(chroma, rot) });
+    }
+    return out.sort(function (x, y) { return y.r - x.r; });
+  }
+  function kdBars(chroma, best) {
+    var mx = Math.max.apply(null, chroma) || 1, sc = best ? (best.minor ? [0, 2, 3, 5, 7, 8, 10] : [0, 2, 4, 5, 7, 9, 11]) : [], s = '<svg viewBox="0 0 240 70" role="img" aria-label="How much each note was heard">';
+    chroma.forEach(function (v, i) {
+      var h = Math.max(2, v / mx * 48), inKey = best && sc.indexOf((i - best.tonic + 12) % 12) > -1, cls = best && i === best.tonic ? 'tonic' : inKey ? 'in' : '';
+      s += '<rect class="' + cls + '" x="' + (i * 20 + 2) + '" y="' + (52 - h) + '" width="16" height="' + h + '" rx="3"/><text x="' + (i * 20 + 10) + '" y="64" text-anchor="middle">' + NAMES[i] + '</text>';
+    });
+    return s + '</svg>';
+  }
+  function kdEnd() {
+    clearInterval(kd.iv); try { if (kd.src) kd.src.disconnect(); } catch (e) {}
+    if (kd.stream) kd.stream.getTracks().forEach(function (t) { t.stop(); });
+    kd.on = false; kd.stream = null; kd.src = null; audioSession('playback'); $('kdGo').textContent = 'Listen for 15 seconds';
+  }
+  function kdApplyKey(det) {
+    var pc = song.minor ? (det.minor ? det.tonic : (det.tonic + 9) % 12) : (det.minor ? (det.tonic + 3) % 12 : det.tonic);
+    state.key = pc; store.set(sk('key'), pc); $('keySel').value = String(pc);
+    renderMap(); renderShapes(); tellRiffs(); if (view === 'lyrics') renderLyricsView();
+    toast('Chart set to ' + keyName(pc) + '.');
+  }
+  function kdShow(keys, chroma) {
+    var best = keys[0];
+    $('kdBars').innerHTML = kdBars(chroma, best);
+    $('kdRes').innerHTML = keys.slice(0, 3).map(function (k, i) {
+      var name = KEYLABEL[k.tonic] + (k.minor ? ' minor' : ' major'), pct = Math.max(0, Math.round(k.r * 100));
+      return '<div class="kd-res"><b>' + esc(name) + '</b><span>' + (i === 0 ? 'Best match, ' : '') + pct + '% match' + (i === 0 && (k.r - keys[1].r) < 0.04 ? '. Close to ' + esc(KEYLABEL[keys[1].tonic] + (keys[1].minor ? ' minor' : ' major')) + ', so check by ear.' : '') + '</span><button class="btn sm kduse" type="button" data-t="' + k.tonic + '" data-m="' + (k.minor ? 1 : 0) + '">Use this key</button></div>';
+    }).join('');
+  }
+  $('kdGo').addEventListener('click', function () {
+    if (kd.on) { kdEnd(); return; }
+    if (vf.cap || ck.on) return;
+    var C = getCtx();
+    if (!C || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { $('kdBox').hidden = false; $('kdRes').textContent = 'This browser cannot use the microphone.'; return; }
+    paStop(); stopM();
+    audioSession('play-and-record');
+    navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }).then(function (stream) {
+      var src = C.createMediaStreamSource(stream), an = C.createAnalyser(); an.fftSize = 16384; an.smoothingTimeConstant = 0; src.connect(an);
+      kd.on = true; kd.stream = stream; kd.src = src; $('kdGo').textContent = 'Stop'; $('kdBox').hidden = false; $('kdRes').innerHTML = '<p class="empty">Listening… keep the record playing.</p>';
+      var bins = new Float32Array(an.frequencyBinCount), hz = C.sampleRate / an.fftSize, k0 = Math.ceil(70 / hz), k1 = Math.floor(2000 / hz);
+      var sum = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], frames = 0, t0 = performance.now();
+      kd.iv = setInterval(function () {
+        an.getFloatFrequencyData(bins);
+        var ch = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], tot = 0, pk = -200, k;
+        for (k = k0; k <= k1; k++) {
+          if (bins[k] > pk) pk = bins[k];
+          var m = 69 + 12 * Math.log2(k * hz / 440), r = Math.round(m);
+          if (Math.abs(m - r) > 0.4) continue;
+          var mag = Math.pow(10, bins[k] / 20); ch[((r % 12) + 12) % 12] += mag; tot += mag;
+        }
+        if (pk > -85 && tot > 0) { for (k = 0; k < 12; k++) sum[k] += ch[k] / tot; frames++; }
+        var el = (performance.now() - t0) / 1000; $('kdFill').style.width = Math.min(100, el / 15 * 100) + '%';
+        if (frames > 8) kdShow(kdKeys(sum), sum);
+        if (el >= 15) {
+          kdEnd();
+          if (frames < 20) $('kdRes').innerHTML = '<p class="empty">I could barely hear anything. Turn the record up, hold the phone closer, and try again.</p>'; else kdShow(kdKeys(sum), sum);
+        }
+      }, 120);
+    }, function () { audioSession('playback'); $('kdBox').hidden = false; $('kdRes').textContent = 'The microphone is blocked. Allow microphone access for this app in your browser or system settings, then try again.'; });
+  });
+  $('kdRes').addEventListener('click', function (e) { var b = e.target.closest('.kduse'); if (b) kdApplyKey({ tonic: parseInt(b.getAttribute('data-t'), 10), minor: b.getAttribute('data-m') === '1' }); });
 
   /* ---------- find my key: fit the melody's range to your voice ---------- */
   var NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
@@ -1335,6 +1443,7 @@
       msg = parts.join(' ');
     }
     ckShow(name, exp, { res: res, extra: extra }, msg, cls);
+    if (window.OSBLog) window.OSBLog.act('chord');
   }
   function ckRun(name) {
     if (ck.on) return;
@@ -1469,6 +1578,76 @@
     runTimingOn(panel, panel._take, panel._x, panel._sr, { bpm: bpm, ts: ts });
   });
 
+
+  /* ---------- chord change drill: how many clean changes between two chords ---------- */
+  var cd = { on: false, t0: 0, dur: 60, n: 0, showB: false, a: '', b: '', timer: 0 };
+  function cdPairKey(a, b, dur) { return 'cd:' + [a, b].sort().join('-') + ':' + dur; }
+  function cdTopPairs() {
+    var k = shapeKey(), prev = null, cnt = {};
+    (song.sections || []).forEach(function (s) { (s.lines || []).forEach(function (l) { l.forEach(function (d) {
+      var n = chordFromDeg(d, k);
+      if (prev && prev !== n) { var key = [prev, n].sort().join('|'); cnt[key] = (cnt[key] || 0) + 1; }
+      prev = n;
+    }); }); });
+    return Object.keys(cnt).sort(function (x, y) { return cnt[y] - cnt[x]; }).slice(0, 4).map(function (x) { var p = x.split('|'); return { a: p[0], b: p[1], n: cnt[x] }; });
+  }
+  function cdRender() {
+    if (cd.on) return;
+    var names = uniqueChords(), opts = names.map(function (n) { return '<option value="' + esc(n) + '">' + esc(n) + '</option>'; }).join('');
+    var a = $('cdA').value, b = $('cdB').value, pairs = cdTopPairs();
+    $('cdA').innerHTML = opts; $('cdB').innerHTML = opts;
+    if (names.indexOf(a) < 0 || names.indexOf(b) < 0 || a === b) { a = pairs.length ? pairs[0].a : names[0]; b = pairs.length ? pairs[0].b : names[Math.min(1, names.length - 1)]; }
+    $('cdA').value = a; $('cdB').value = b;
+    $('cdPairs').innerHTML = pairs.map(function (p) { return '<button type="button" data-a="' + esc(p.a) + '" data-b="' + esc(p.b) + '">' + esc(p.a) + ' ↔ ' + esc(p.b) + '<small>' + p.n + '× in the song</small></button>'; }).join('');
+    $('cdGo').disabled = names.length < 2;
+    cdBest();
+  }
+  function cdBest() {
+    var a = $('cdA').value, b = $('cdB').value, dur = parseInt($('cdTime').value, 10), r = store.get(cdPairKey(a, b, dur), null);
+    $('cdBest').textContent = r ? 'Your best for ' + a + ' and ' + b + ' in ' + dur + ' seconds: ' + r.best + ' changes. Last time: ' + r.last + '.' : 'No score yet for ' + a + ' and ' + b + '. Start the drill to set one.';
+  }
+  function cdShow() {
+    var cur = cd.showB ? cd.b : cd.a, nxt = cd.showB ? cd.a : cd.b, c = svgFor(cur), n = svgFor(nxt);
+    $('cdName').textContent = cur; $('cdSvg').innerHTML = c ? c.svg : '';
+    $('cdNext').textContent = nxt; $('cdNextSvg').innerHTML = n ? n.svg : '';
+    $('cdCount').textContent = cd.n + ' change' + (cd.n === 1 ? '' : 's');
+  }
+  function cdEnd(finished) {
+    clearInterval(cd.timer); cd.on = false; $('cdStage').hidden = true; $('cdGo').textContent = 'Start drill'; $('cdA').disabled = $('cdB').disabled = $('cdTime').disabled = false;
+    if (finished) {
+      var key = cdPairKey(cd.a, cd.b, cd.dur), r = store.get(key, null), best = r ? Math.max(r.best, cd.n) : cd.n;
+      store.set(key, { best: best, last: cd.n });
+      $('cdRes').textContent = cd.n + ' changes in ' + cd.dur + ' seconds' + (!r || cd.n > r.best ? (r ? '. A new best!' : '. That is your first score.') : '. Your best is ' + r.best + '.');
+      if (window.OSBLog) window.OSBLog.act('changes', cd.n);
+    } else $('cdRes').textContent = '';
+    cdBest();
+  }
+  function cdTap() {
+    if (!cd.on || cd.t0 === 0) return;
+    cd.n++; cd.showB = !cd.showB; cdShow();
+  }
+  function cdStart() {
+    if (cd.on) { cdEnd(false); return; }
+    var a = $('cdA').value, b = $('cdB').value;
+    if (!a || !b || a === b) { $('cdRes').textContent = 'Pick two different chords.'; return; }
+    paStop(); stopM(); if (ck.on) ckEnd();
+    cd.on = true; cd.a = a; cd.b = b; cd.dur = parseInt($('cdTime').value, 10); cd.n = 0; cd.showB = false; cd.t0 = 0;
+    $('cdStage').hidden = false; $('cdGo').textContent = 'Stop'; $('cdRes').textContent = ''; $('cdA').disabled = $('cdB').disabled = $('cdTime').disabled = true;
+    cdShow(); $('cdCount').textContent = ''; $('cdClock').textContent = 'Get ready: 3'; $('cdFill').style.width = '0';
+    var tick = 0;
+    cd.timer = setInterval(function () {
+      if (cd.t0 === 0) { tick++; var left0 = 3 - Math.floor(tick / 10); if (left0 > 0) { $('cdClock').textContent = 'Get ready: ' + left0; return; } cd.t0 = Date.now(); }
+      var left = cd.dur - (Date.now() - cd.t0) / 1000;
+      if (left <= 0) { cdEnd(true); return; }
+      $('cdClock').textContent = Math.ceil(left) + ' s left'; $('cdFill').style.width = (100 - left / cd.dur * 100) + '%';
+    }, 100);
+  }
+  $('cdGo').addEventListener('click', cdStart);
+  $('cdTap').addEventListener('click', cdTap);
+  $('cdA').addEventListener('change', cdBest); $('cdB').addEventListener('change', cdBest); $('cdTime').addEventListener('change', cdBest);
+  $('cdPairs').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b || cd.on) return; $('cdA').value = b.getAttribute('data-a'); $('cdB').value = b.getAttribute('data-b'); cdBest(); });
+  document.addEventListener('keydown', function (e) { if (cd.on && (e.key === ' ' || e.key === 'Enter') && !/^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(e.target.tagName)) { e.preventDefault(); cdTap(); } });
+
   /* ---------- play along: the whole song's chords, one per bar ---------- */
   var pa = { on: false, list: [], loop: false };
   function paBars() {
@@ -1518,11 +1697,189 @@
       degs: list.map(function (b) { return b.deg; }), bpm: Math.round(song.bpm * f), time: song.time, key: state.key, loop: loop,
       onCount: function (n, of) { $('paBar').textContent = 'Count-in ' + n + ' of ' + of; },
       onBar: function (i) { paShow(i % list.length); },
-      onEnd: function () { pa.on = false; paPaint(); }
+      onEnd: function (finished) { pa.on = false; paPaint(); if (finished && window.OSBLog) window.OSBLog.act('along'); }
     });
     if (!started) { pa.on = false; paPaint(); }
   }
   $('paGo').addEventListener('click', function () { pa.on ? paStop() : paStart(); });
+
+
+
+  /* ---------- add a song from a pasted chart: find the chords, guess the key, write them as numbers ---------- */
+  var DEG_NAMES = ['I', 'bII', 'II', 'bIII', 'III', 'IV', 'bV', 'V', 'bVI', 'VI', 'bVII', 'VII'];
+  var MAJOR_SCALE = { 0: 'M', 2: 'm', 4: 'm', 5: 'M', 7: 'M', 9: 'm', 11: 'dim' }, MINOR_SCALE = { 0: 'm', 2: 'dim', 3: 'M', 5: 'm', 7: 'm', 8: 'M', 10: 'M' };
+  var pcParsed = null;
+  function chordTriad(q) { return /^(dim|°)/.test(q) ? 'dim' : /^(min|m(?!aj))/.test(q) ? 'm' : 'M'; }
+  function chartParse(text) {
+    var sections = [], cur = null, all = [];
+    function line(chs) {
+      if (!chs.length) return;
+      if (!cur) { cur = { name: 'Song', lines: [] }; sections.push(cur); }
+      cur.lines.push(chs); chs.forEach(function (c) { all.push(c); });
+    }
+    text.replace(/\r\n?/g, '\n').split('\n').forEach(function (l) {
+      if (!l.trim()) return;
+      if (HEAD_RE.test(l)) { cur = { name: l.trim().replace(/^[\(\[]|[\):\]]+$/g, '').slice(0, 60) || 'Section', lines: [] }; sections.push(cur); return; }
+      var chs = [], m;
+      if (/\[[^\]]+\]/.test(l)) { var re = /\[([^\]]+)\]/g; while ((m = re.exec(l))) { var c = parseChord(m[1].trim()); if (c) chs.push(c); } line(chs); }
+      else if (isChordLine(l)) { l.trim().split(/\s+/).forEach(function (t) { var c = parseChord(t); if (c) chs.push(c); }); line(chs); }
+    });
+    return { sections: sections.filter(function (s) { return s.lines.length; }), chords: all };
+  }
+  function chartKeys(chords) {
+    var out = [], t, minor;
+    for (t = 0; t < 12; t++) for (minor = 0; minor < 2; minor++) {
+      var scale = minor ? MINOR_SCALE : MAJOR_SCALE, score = 0;
+      chords.forEach(function (c, i) {
+        var off = (c.pc - t + 12) % 12, want = scale[off], tri = chordTriad(c.q);
+        if (want === tri) score += 1; else if (want !== undefined) score += 0.25;
+        else if (minor && off === 7 && tri === 'M') score += 0.8;
+        if (off === 0 && tri === (minor ? 'm' : 'M')) score += 0.15;
+      });
+      if (chords.length) {
+        var f = chords[0], l = chords[chords.length - 1];
+        if ((f.pc - t + 12) % 12 === 0 && chordTriad(f.q) === (minor ? 'm' : 'M')) score += 2;
+        if ((l.pc - t + 12) % 12 === 0 && chordTriad(l.q) === (minor ? 'm' : 'M')) score += 2;
+      }
+      out.push({ tonic: t, minor: !!minor, score: score - (minor ? 0.01 : 0) });
+    }
+    return out.sort(function (x, y) { return y.score - x.score; });
+  }
+  function degreeFor(c, tonic) {
+    var name = DEG_NAMES[(c.pc - tonic + 12) % 12], q = c.q || '', tri = chordTriad(q), deg;
+    if (tri === 'dim') deg = name.toLowerCase() + 'dim';
+    else if (tri === 'm') deg = name.toLowerCase() + q.replace(/^(min|m(?!aj))/, '');
+    else deg = name + q;
+    return parseDeg(deg) ? deg : null;
+  }
+  function chartSong(parsed, tonic, minor, meta) {
+    var sections = parsed.sections.slice(0, 40).map(function (s) {
+      return { name: s.name, note: '', lines: s.lines.slice(0, 40).map(function (l) { return l.slice(0, 16).map(function (c) { return degreeFor(c, tonic); }).filter(Boolean); }).filter(function (l) { return l.length; }) };
+    }).filter(function (s) { return s.lines.length; });
+    var slug = (meta.title || 'song').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 24) || 'song';
+    return { id: 'u-' + slug + '-' + Date.now().toString(36).slice(-5), short: meta.title.slice(0, 40), title: meta.title, artist: meta.artist, year: '', writers: '', key: tonic, bpm: meta.bpm, time: meta.time, tuning: 'Standard',
+      sections: sections, chartNote: 'Built from a chart you pasted. The key is a best guess from the chords, so check it against the record.', minor: minor, lyricsKey: tonic };
+  }
+  function pcStatus(msg, err) { var el = $('pcStatus'); el.textContent = msg || ''; el.classList.toggle('err', !!err); }
+  function pcRenderSummary() {
+    var sel = $('pcKey').value.split(':'), tonic = parseInt(sel[0], 10), minor = sel[1] === '1';
+    var meta = { title: $('pcTitle').value.trim() || 'Untitled', artist: '', bpm: 90, time: '4/4' }, song = chartSong(pcParsed, tonic, minor, meta);
+    $('pcSummary').innerHTML = song.sections.map(function (s) {
+      return '<div class="sect"><div><h3>' + esc(s.name) + '</h3><p class="note">' + s.lines.length + ' line' + (s.lines.length === 1 ? '' : 's') + '</p></div><div class="lines">' + s.lines.slice(0, 2).map(function (l) {
+        return '<div class="line">' + l.map(function (d) { var p = parseDeg(d); return '<div class="chip"><b>' + esc(chordFromDeg(d, tonic)) + '</b><i>' + esc(p ? p.n : d) + '</i></div>'; }).join('') + '</div>';
+      }).join('') + '</div></div>';
+    }).join('');
+  }
+  $('pcBuild').addEventListener('click', function () {
+    var text = $('pcText').value;
+    if (!text.trim()) { pcStatus('Paste a chart first.', true); return; }
+    pcParsed = chartParse(text);
+    if (!pcParsed.chords.length) { $('pcPreview').hidden = true; pcStatus('I could not find any chords. Put them on their own line above the words, or in [brackets].', true); return; }
+    var keys = chartKeys(pcParsed.chords).slice(0, 6);
+    $('pcKey').innerHTML = keys.map(function (k) { return '<option value="' + k.tonic + ':' + (k.minor ? 1 : 0) + '">' + KEYLABEL[k.tonic] + (k.minor ? ' minor' : ' major') + '</option>'; }).join('');
+    $('pcPreview').hidden = false; pcStatus('Found ' + pcParsed.chords.length + ' chords in ' + pcParsed.sections.length + ' section' + (pcParsed.sections.length === 1 ? '' : 's') + '. Check the key, then add it.');
+    pcRenderSummary();
+  });
+  $('pcKey').addEventListener('change', pcRenderSummary);
+  $('pcAdd').addEventListener('click', function () {
+    if (!pcParsed) return;
+    var title = $('pcTitle').value.trim();
+    if (!title) { pcStatus('Give the song a title first.', true); $('pcTitle').focus(); return; }
+    var bpm = parseInt($('pcBpm').value, 10); if (!(bpm >= 30 && bpm <= 260)) { pcStatus('The tempo must be between 30 and 260.', true); return; }
+    var sel = $('pcKey').value.split(':'), tonic = parseInt(sel[0], 10), minor = sel[1] === '1';
+    var s = chartSong(pcParsed, tonic, minor, { title: title.slice(0, 120), artist: $('pcArtist').value.trim().slice(0, 120), bpm: bpm, time: $('pcTime').value });
+    try { s = cleanSong(s); } catch (e) { pcStatus(e.message || 'That chart could not be turned into a song.', true); return; }
+    var imp = imported().filter(function (x) { return x.id !== s.id; }); imp.push(s); store.set('imported', imp);
+    store.set(s.id + ':lyrics', $('pcText').value); store.set(s.id + ':lyrKey', tonic);
+    SONGS = allSongs();
+    $('pcText').value = ''; $('pcTitle').value = ''; $('pcArtist').value = ''; $('pcPreview').hidden = true; pcParsed = null;
+    pcStatus('"' + s.title + '" added to your set list.'); renderAdmin(); setSong(s.id);
+  });
+
+  /* ---------- practice log: streak, minutes, today's plan, 10-week calendar ---------- */
+  var plT = { on: false, t0: 0, iv: 0 };
+  function dayKey(d) { d = d || new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function logAll() { var l = store.get('log', {}); return l && typeof l === 'object' ? l : {}; }
+  function logDay(l, k) { var d = l[k] || {}; d.min = d.min || 0; d.a = d.a || {}; d.p = d.p || {}; return d; }
+  function dayActive(d) { return !!d && ((d.min || 0) > 0 || Object.keys(d.a || {}).some(function (x) { return d.a[x] > 0; })); }
+  function logStreak() {
+    var l = logAll(), n = 0, d = new Date();
+    if (!dayActive(l[dayKey(d)])) d.setDate(d.getDate() - 1);
+    while (dayActive(l[dayKey(d)]) && n < 3650) { n++; d.setDate(d.getDate() - 1); }
+    return n;
+  }
+  window.OSBLog = {
+    act: function (kind, n) {
+      var l = logAll(), k = dayKey(), d = logDay(l, k);
+      d.a[kind] = (d.a[kind] || 0) + (n || 1); l[k] = d; store.set('log', l);
+      if (view === 'prep') renderLog();
+    }
+  };
+  var PLAN_DEFS = {
+    tune:    { label: 'Tune up', min: 1, act: 'tuner', need: 1, text: 'Open the tuner on the Riffs tab and tune each string.' },
+    changes: { label: 'Chord change drill', min: 3, act: 'changes', need: 1, text: 'Drill the changes from this song on the Chart tab and beat your best.' },
+    fret:    { label: 'Fretboard drill', min: 2, act: 'trainer', need: 8, text: 'Answer eight notes in the fretboard trainer on the Riffs tab.' },
+    along:   { label: 'Play along with the song', min: 3, act: 'along', need: 1, text: 'Play the whole chart with the play-along on the Chart tab.' },
+    take:    { label: 'Record a take', min: 2, act: 'take', need: 1, text: 'Record yourself on the Play tab, then listen back or check the timing.' },
+    chord:   { label: 'Check a chord', min: 1, act: 'chord', need: 1, text: 'Strum a chord and use the Check button under its diagram on the Chart tab.' }
+  };
+  function planToday() {
+    /* two fixed items plus the two the log says you have left alone the longest */
+    var l = logAll(), kinds = ['tune', 'fret', 'take', 'chord'], since = {}, i, d, k;
+    kinds.forEach(function (x) { since[x] = 99; });
+    for (i = 0; i < 14; i++) {
+      d = new Date(); d.setDate(d.getDate() - i); k = l[dayKey(d)];
+      if (k && k.a) kinds.forEach(function (x) { if (k.a[PLAN_DEFS[x].act] > 0 && since[x] === 99) since[x] = i; });
+    }
+    kinds.sort(function (x, y) { return since[y] - since[x]; });
+    var pick = kinds.slice(0, 2), order = ['tune', 'fret', 'changes', 'along', 'take', 'chord'];
+    pick.push('changes', 'along');
+    return order.filter(function (x) { return pick.indexOf(x) > -1; });
+  }
+  function renderLog() {
+    var l = logAll(), today = dayKey(), td = logDay(l, today), i, n = logStreak();
+    $('plStreak').textContent = n; $('plStreakLbl').textContent = n === 1 ? 'day streak' : 'day streak';
+    var weekMin = 0, weekDays = 0, acts = {}, d;
+    for (i = 0; i < 7; i++) { d = new Date(); d.setDate(d.getDate() - i); var k = l[dayKey(d)]; if (k) { weekMin += k.min || 0; if (dayActive(k)) weekDays++; Object.keys(k.a || {}).forEach(function (x) { acts[x] = (acts[x] || 0) + k.a[x]; }); } }
+    $('plToday').textContent = td.min; $('plWeek').textContent = weekMin;
+    var ids = planToday(), total = 0;
+    $('plPlan').innerHTML = ids.map(function (id) {
+      var p = PLAN_DEFS[id], done = (td.a[p.act] || 0) >= p.need || !!td.p[id]; total += p.min;
+      return '<div class="pl-item' + (done ? ' done' : '') + '"><label for="pl-' + id + '"><input type="checkbox" id="pl-' + id + '" data-id="' + id + '"' + (done ? ' checked' : '') + '><div><b>' + esc(p.label) + '</b><span>' + p.min + ' min. ' + esc(p.text) + '</span></div></label><button class="btn sm" type="button" data-go="' + id + '">Go</button></div>';
+    }).join('');
+    $('plTotal').textContent = '(about ' + total + ' minutes)';
+    /* ten weeks, Sunday at the top of each column, today outlined */
+    var start = new Date(); start.setDate(start.getDate() - 63 - start.getDay());
+    var svg = '<svg viewBox="0 0 270 190" role="img" aria-label="Days you practised in the last ten weeks">';
+    for (var w = 0; w < 10; w++) for (var r = 0; r < 7; r++) {
+      var cd = new Date(start); cd.setDate(start.getDate() + w * 7 + r);
+      var key = dayKey(cd), e = l[key], future = cd > new Date() && key !== today, lvl = 0, tip = cd.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+      if (dayActive(e)) { var score = (e.min || 0) + Object.keys(e.a || {}).reduce(function (s, x) { return s + e.a[x]; }, 0) / 4; lvl = score >= 25 ? 3 : score >= 10 ? 2 : 1; tip += ': ' + (e.min || 0) + ' min' + Object.keys(e.a || {}).map(function (x) { return ', ' + e.a[x] + ' ' + x; }).join(''); }
+      svg += '<rect class="' + (lvl ? 'l' + lvl : '') + (key === today ? ' today' : '') + (future ? ' future' : '') + '" x="' + (w * 27) + '" y="' + (r * 27) + '" width="23" height="23" rx="5"><title>' + esc(tip) + '</title></rect>';
+    }
+    $('plHeat').innerHTML = svg + '</svg>';
+    var names = { changes: ['chord change', 'chord changes'], trainer: ['fretboard answer', 'fretboard answers'], take: ['take', 'takes'], along: ['play-along', 'play-alongs'], checker: ['riff check', 'riff checks'], chord: ['chord check', 'chord checks'], tuner: ['tune-up', 'tune-ups'] }, parts = Object.keys(acts).filter(function (x) { return names[x]; }).map(function (x) { return acts[x] + ' ' + names[x][acts[x] === 1 ? 0 : 1]; });
+    $('plSummary').textContent = 'This week: ' + weekDays + ' day' + (weekDays === 1 ? '' : 's') + ' practised' + (parts.length ? ', ' + parts.join(', ') : '') + '. Tick a plan item yourself if you did it away from the app.';
+  }
+  function plClock() { var s = Math.floor((Date.now() - plT.t0) / 1000); $('plClock').textContent = Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
+  $('plTimer').addEventListener('click', function () {
+    if (!plT.on) { plT.on = true; plT.t0 = Date.now(); plClock(); plT.iv = setInterval(plClock, 500); this.textContent = 'Stop and save'; return; }
+    clearInterval(plT.iv); plT.on = false; this.textContent = 'Start timer';
+    var secs = (Date.now() - plT.t0) / 1000, mins = Math.round(secs / 60) || (secs >= 30 ? 1 : 0);
+    $('plClock').textContent = mins ? 'Saved ' + mins + ' min' : '0:00';
+    if (mins) { var l = logAll(), k = dayKey(), d = logDay(l, k); d.min += mins; l[k] = d; store.set('log', l); }
+    renderLog();
+  });
+  $('plPlan').addEventListener('change', function (e) {
+    var c = e.target.closest('input[data-id]'); if (!c) return;
+    var l = logAll(), k = dayKey(), d = logDay(l, k); d.p[c.getAttribute('data-id')] = c.checked; l[k] = d; store.set('log', l); renderLog();
+  });
+  $('plPlan').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-go]'); if (!b) return;
+    var id = b.getAttribute('data-go'), t = { tune: ['riffs', 'rl-tuner'], fret: ['riffs', 'rl-trainer'], changes: ['chart', 'cdSection'], along: ['chart', 'paSection'], take: ['takes', 'recBtn'], chord: ['chart', 'shapeGrid'] }[id];
+    setView(t[0]);
+    setTimeout(function () { var el = $(t[1]); if (el) { if (el.tagName === 'DETAILS') el.open = true; el.scrollIntoView({ block: 'start' }); window.scrollBy(0, -70); } }, 80);
+  });
 
   /* ---------- views and song switching ---------- */
   var view = store.get('view', 'chart');
@@ -1542,13 +1899,14 @@
     if (v === 'takes') renderTakes();
     if ((v === 'lyrics' || v === 'takes') && bt.song !== song.id) btLoad();
     if (v === 'more') { renderAdmin(); renderStorage(); }
+    if (v === 'prep') renderLog();
   }
   function setSong(id) {
     var found = null;
     SONGS.forEach(function (s) { if (s.id === id) found = s; });
     song = found || SONGS[0];
     if (!song) return;
-    stopM(); stopScroll(); paStop(); if (ck.on) ckEnd(); $('ckPanel').hidden = true;
+    stopM(); stopScroll(); paStop(); if (ck.on) ckEnd(); if (cd.on) cdEnd(false); if (kd.on) kdEnd(); $('ckPanel').hidden = true;
     store.set('song', song.id);
     state.key = store.get(sk('key'), song.key);
     state.capo = store.get(sk('capo'), 0);
@@ -1737,7 +2095,7 @@
   $('appVersion').textContent = APP_VERSION;
 
   document.addEventListener('visibilitychange', function () {
-    if (document.hidden) { stopM(); stopScroll(); if (ck.on) ckEnd(); if (vf.cap) vfEnd(false); if (recording) stopRec(); var bp = player(); if (bp && bt.kind === 'file') bp.pause(); }
+    if (document.hidden) { stopM(); stopScroll(); if (ck.on) ckEnd(); if (cd.on) cdEnd(false); if (kd.on) kdEnd(); if (vf.cap) vfEnd(false); if (recording) stopRec(); var bp = player(); if (bp && bt.kind === 'file') bp.pause(); }
     else if (stageOn || scrolling) wakeOn();
   });
 
