@@ -249,9 +249,9 @@
     var names = uniqueChords();
     $('shapeGrid').innerHTML = names.map(function (n) {
       var d = svgFor(n);
-      return '<figure class="shape"><figcaption>' + esc(n) + '</figcaption>' + (d ? d.svg + (d.barre ? '<p>Barre chord</p>' : '') : '<p>No diagram stored. Look this one up on a chord site.</p>') + '</figure>';
+      return '<figure class="shape"><figcaption>' + esc(n) + '</figcaption>' + (d ? d.svg + (d.barre ? '<p>Barre chord</p>' : '') + '<button class="btn sm ckbtn" type="button" data-n="' + esc(n) + '" aria-label="Check my ' + esc(n) + ' chord with the microphone">Check</button>' : '<p>No diagram stored. Look this one up on a chord site.</p>') + '</figure>';
     }).join('');
-    $('shapesSub').textContent = 'The ' + names.length + ' chords in this song for your key and capo. Open circle means ring the string, x means skip it.';
+    $('shapesSub').textContent = 'The ' + names.length + ' chords in this song for your key and capo. Open circle means ring the string, x means skip it. Tap Check under a chord and strum it to see which notes are ringing.';
   }
   function renderPattern() {
     var P = pats();
@@ -1024,6 +1024,96 @@
   }
 
 
+
+  /* ---------- chord checker: listens to one strum and says which notes are ringing ---------- */
+  var OPENM = [40, 45, 50, 55, 59, 64], STRNAME = ['low E', 'A', 'D', 'G', 'B', 'high e'];
+  var ck = { on: false, stream: null, iv: 0, src: null };
+  function ckExpected(name) {
+    var s = shapeFor(name); if (!s) return null;
+    var out = [];
+    s.f.forEach(function (fret, i) { if (fret >= 0) out.push({ i: i, midi: OPENM[i] + fret + state.capo }); });
+    return out;
+  }
+  function ckEnd() {
+    clearInterval(ck.iv);
+    try { if (ck.src) ck.src.disconnect(); } catch (e) {}
+    if (ck.stream) ck.stream.getTracks().forEach(function (t) { t.stop(); });
+    ck.on = false; ck.stream = null; ck.src = null; audioSession('playback');
+  }
+  function ckShow(name, exp, result, msg, cls) {
+    $('ckPanel').hidden = false;
+    $('ckTitle').textContent = 'Checking ' + name + (state.capo ? ' (capo on fret ' + state.capo + ')' : '');
+    var m = $('ckMsg'); m.textContent = msg; m.className = 'ck-msg' + (cls ? ' ' + cls : '');
+    var flat = FLATKEYS.indexOf(state.key) > -1, seen = {}, html = '';
+    exp.forEach(function (e) {
+      var pc = ((e.midi % 12) + 12) % 12;
+      if (!seen[pc]) seen[pc] = { pc: pc, strings: [] };
+      seen[pc].strings.push(STRNAME[e.i]);
+    });
+    Object.keys(seen).forEach(function (k) {
+      var n = seen[k], r = null;
+      if (result) result.res.forEach(function (x) { if (x.pc === n.pc) r = x; });
+      var pct = r ? Math.min(100, Math.round(r.v * 100)) : 0;
+      html += '<div class="ck-n' + (r ? (r.ok ? ' ok' : ' bad') : '') + '"><b>' + esc(spell(n.pc, flat)) + '</b><span class="ck-bar"><i style="width:' + pct + '%"></i></span><em>' + esc(n.strings.join(', ')) + '</em></div>';
+    });
+    if (result && result.extra.length) html += '<div class="ck-n bad"><b>' + esc(result.extra.map(function (p) { return spell(p, flat); }).join(' ')) + '</b><span class="ck-bar"><i style="width:100%"></i></span><em>not in this chord</em></div>';
+    $('ckNotes').innerHTML = html;
+  }
+  function ckJudge(name, exp, chroma, peak) {
+    if (!chroma || peak < -75) { ckShow(name, exp, null, 'I did not hear a strum. Strum the chord once with all the strings ringing, close to the phone, and try again.', 'bad'); return; }
+    var mx = Math.max.apply(null, chroma), rel = chroma.map(function (v) { return v / mx; }), want = {};
+    exp.forEach(function (e) { want[((e.midi % 12) + 12) % 12] = 1; });
+    var res = Object.keys(want).map(function (pc) { return { pc: +pc, v: rel[pc], ok: rel[pc] >= 0.18 }; });
+    var extra = []; for (var p = 0; p < 12; p++) if (!want[p] && rel[p] >= 0.5) extra.push(p);
+    var flat = FLATKEYS.indexOf(state.key) > -1, missing = res.filter(function (x) { return !x.ok; });
+    var msg, cls = 'bad';
+    if (!missing.length && !extra.length) { msg = 'Clean. All ' + res.length + ' notes of the chord are ringing.'; cls = 'good'; }
+    else {
+      var parts = [];
+      missing.forEach(function (x) {
+        var strs = exp.filter(function (e) { return ((e.midi % 12) + 12) % 12 === x.pc; }).map(function (e) { return STRNAME[e.i]; });
+        parts.push('Missing ' + spell(x.pc, flat) + ': check the ' + strs.join(' and ') + ' string' + (strs.length > 1 ? 's' : '') + ' for a muted or buzzing note.');
+      });
+      if (extra.length) parts.push('Extra ' + extra.map(function (p) { return spell(p, flat); }).join(' and ') + ': a string that should be muted may be ringing, or a finger is on the wrong fret.');
+      msg = parts.join(' ');
+    }
+    ckShow(name, exp, { res: res, extra: extra }, msg, cls);
+  }
+  function ckRun(name) {
+    if (ck.on) return;
+    var exp = ckExpected(name); if (!exp) return;
+    var C = getCtx();
+    if (!C || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { ckShow(name, exp, null, 'This browser cannot use the microphone.', 'bad'); return; }
+    paStop(); stopM();
+    ck.on = true; ckShow(name, exp, null, 'Allow the microphone if asked, then strum the chord once and let it ring.');
+    audioSession('play-and-record');
+    navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }).then(function (stream) {
+      ck.stream = stream;
+      var src = C.createMediaStreamSource(stream), an = C.createAnalyser(); ck.src = src;
+      an.fftSize = 16384; an.smoothingTimeConstant = 0; src.connect(an);
+      var bins = new Float32Array(an.frequencyBinCount), hz = C.sampleRate / an.fftSize, k0 = Math.ceil(75 / hz), k1 = Math.floor(650 / hz);
+      var best = null, bestE = 0, peak = -200, t0 = performance.now();
+      ckShow(name, exp, null, 'Listening… strum the chord now.');
+      ck.iv = setInterval(function () {
+        an.getFloatFrequencyData(bins);
+        var chroma = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], tot = 0, pk = -200;
+        for (var k = k0; k <= k1; k++) {
+          if (bins[k] > pk) pk = bins[k];
+          var m = 69 + 12 * Math.log2(k * hz / 440), r = Math.round(m);
+          if (Math.abs(m - r) > 0.4) continue;
+          var mag = Math.pow(10, bins[k] / 20); chroma[((r % 12) + 12) % 12] += mag; tot += mag;
+        }
+        if (tot > bestE) { bestE = tot; best = chroma; peak = pk; }
+        if (performance.now() - t0 > 3200) { ckEnd(); ckJudge(name, exp, best, peak); }
+      }, 100);
+    }, function () {
+      ck.on = false; audioSession('playback');
+      ckShow(name, exp, null, 'The microphone is blocked. Allow microphone access for this app in your browser or system settings, then try again.', 'bad');
+    });
+  }
+  $('shapeGrid').addEventListener('click', function (e) { var b = e.target.closest('.ckbtn'); if (b) ckRun(b.getAttribute('data-n')); });
+  $('ckClose').addEventListener('click', function () { ckEnd(); $('ckPanel').hidden = true; });
+
   /* ---------- play along: the whole song's chords, one per bar ---------- */
   var pa = { on: false, list: [], loop: false };
   function paBars() {
@@ -1103,7 +1193,7 @@
     SONGS.forEach(function (s) { if (s.id === id) found = s; });
     song = found || SONGS[0];
     if (!song) return;
-    stopM(); stopScroll(); paStop();
+    stopM(); stopScroll(); paStop(); if (ck.on) ckEnd(); $('ckPanel').hidden = true;
     store.set('song', song.id);
     state.key = store.get(sk('key'), song.key);
     state.capo = store.get(sk('capo'), 0);
@@ -1290,7 +1380,7 @@
   $('appVersion').textContent = APP_VERSION;
 
   document.addEventListener('visibilitychange', function () {
-    if (document.hidden) { stopM(); stopScroll(); if (recording) stopRec(); var bp = player(); if (bp && bt.kind === 'file') bp.pause(); }
+    if (document.hidden) { stopM(); stopScroll(); if (ck.on) ckEnd(); if (recording) stopRec(); var bp = player(); if (bp && bt.kind === 'file') bp.pause(); }
     else if (stageOn || scrolling) wakeOn();
   });
 

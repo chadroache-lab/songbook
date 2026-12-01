@@ -234,6 +234,23 @@ body.stage .sheet{border:0;background:transparent;padding-inline:0}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:40;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:.95rem;max-width:calc(100% - 32px);box-shadow:0 4px 18px rgba(0,0,0,.25)}
 .toast button{margin-left:10px;font:inherit;font-weight:700;background:none;border:0;color:var(--amber);cursor:pointer;padding:0}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* chord checker */
+.shape .ckbtn{margin-top:6px;min-height:34px;padding:4px 10px;font-size:.85rem}
+.ck-panel{margin-top:12px}
+.ck-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px}
+.ck-head b{font-family:var(--display);font-size:1.2rem}
+.ck-msg{margin:0 0 10px;font-weight:600}
+.ck-msg.good{color:#1f9d55}
+.ck-msg.bad{color:var(--amber-ink)}
+.ck-n{display:grid;grid-template-columns:3.2em minmax(0,1fr) minmax(0,1.3fr);gap:10px;align-items:center;padding:4px 0}
+.ck-n b{font-family:var(--mono);font-size:1.15rem}
+.ck-n em{font-style:normal;font-size:.85rem;color:var(--muted)}
+.ck-bar{height:12px;border-radius:6px;background:var(--bg);border:1px solid var(--line);overflow:hidden}
+.ck-bar i{display:block;height:100%;background:var(--muted)}
+.ck-n.ok .ck-bar i{background:#1f9d55}
+.ck-n.bad .ck-bar i{background:var(--rec)}
+
 /* play along */
 .pa-stage{margin-top:16px}
 .pa-top{display:flex;justify-content:space-between;gap:10px;font-family:var(--mono);font-size:.85rem;color:var(--muted)}
@@ -473,6 +490,12 @@ body.v-riffs .dock{display:none}
     <h2>Chord shapes</h2>
     <p class="sub" id="shapesSub"></p>
     <div class="shapes" id="shapeGrid"></div>
+    <div class="panel ck-panel" id="ckPanel" hidden>
+      <div class="ck-head"><b id="ckTitle"></b><button class="btn sm" id="ckClose" type="button">Close</button></div>
+      <p class="ck-msg" id="ckMsg" role="status" aria-live="polite"></p>
+      <div class="ck-notes" id="ckNotes"></div>
+      <p class="fine">The checker hears which notes are ringing, not which string they came from, so it points to the strings that should make each missing note. It works best with a quiet room and the phone close to the guitar.</p>
+    </div>
   </section>
   <section class="block">
     <h2>Metronome</h2>
