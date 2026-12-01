@@ -93,6 +93,7 @@ window.SONGBOOK_SONGS = [
     id: 'black', short: 'Black', title: 'Black', artist: 'Pearl Jam', year: 1991,
     writers: 'Stone Gossard (music) & Eddie Vedder (lyrics)',
     key: 4, bpm: 78, time: '4/4', tuning: 'Standard', lyricsKey: 4,
+    vocalRange: ['B2', 'D5'], vocalRangeNote: 'The Singing Carrots site lists B2 to D5 for this song, and another site estimates F2 to G#4, so treat it as rough. Adjust it if it is off.',
     patterns: [
       { name: 'Black (easy)', cells: ['D', '', 'D', '', 'D', 'U', 'D', ''],
         how: 'Down on 1, down on 2, down-up on 3, down on 4. From Lauren Bateman\'s lesson. Keep it light in the verses and add strums in the chorus. For a more authentic chorus, change to the next chord on the last upstrum, slightly ahead of the beat.',
@@ -203,6 +204,7 @@ window.SONGBOOK_SONGS = [
     id: 'hotel-california', short: 'Hotel California', title: 'Hotel California', artist: 'Eagles', year: 1977,
     writers: 'Don Felder, Don Henley & Glenn Frey',
     key: 11, minor: true, bpm: 74, time: '4/4', tuning: 'Standard', alt: 'Capo 7, Em shapes (or capo 2, Am shapes)', lyricsKey: 9,
+    vocalRange: ['E3', 'B4'], vocalRangeNote: 'Sources differ by a semitone or two (E3 to A4 on one site, F#3 to B4 on two others), so this uses the widest, E3 to B4. Adjust it if it is off.',
     sections: [
       { name: 'Intro', note: 'The famous eight-chord cycle, played twice. Each chord gets one bar. On the record this is the roughly one-minute guitar intro.', lines: [['i', 'V7', 'bVII', 'IV'], ['bVI', 'bIII', 'iv', 'V7'], ['i', 'V7', 'bVII', 'IV'], ['bVI', 'bIII', 'iv', 'V7']] },
       { name: 'Verse', note: 'The same eight-chord cycle runs under every verse, usually twice per verse. Keep it steady and let the vocal sit on top.', lines: [['i', 'V7', 'bVII', 'IV'], ['bVI', 'bIII', 'iv', 'V7'], ['i', 'V7', 'bVII', 'IV'], ['bVI', 'bIII', 'iv', 'V7']] },
