@@ -110,7 +110,7 @@ const ROLE = ['R','♭2','2','♭3','3','4','♭5','5','♭6','6','♭7','7'];
 const state = {
   key:9, scale:'minpent', prog:'epic', feel:'straight', bpm:100, pos:0, labels:'names', vol:.7, view:'scale', len:8, bars:1, ts:'4/4', style:'rock', capo:0,
   mix:{drums:true,bass:true,chords:true,riff:true},
-  riff:Array(8).fill(null), cursor:0, sel:0, playing:false, step:-1, showOrder:true, countIn:true
+  riff:Array(8).fill(null), cursor:0, sel:0, playing:false, step:-1, showOrder:true, countIn:true, loop:false, loopDrums:false, loopBar:0
 };
 
 const TUNINGS = {
@@ -192,6 +192,7 @@ function paintChord(){
   noteEls.forEach(g => g.classList.toggle('chord', set.has(+g.dataset.pc)));
   $('chordinfo').innerHTML = `<b>${c.name}</b> &nbsp;chord notes: ${c.pcs.map(spell).join('  ')}. End your phrases on these.`;
   $('strip').querySelectorAll('.rl-bar').forEach((b, i) => b.classList.toggle('on', i === state.sel));
+  $('strip').querySelectorAll('.rl-bar').forEach((b, i) => b.classList.toggle('loop', state.loop && i === state.loopBar));
   if (state.labels === 'role') noteEls.forEach(g => { g.querySelector('text').textContent = ROLE[((+g.dataset.pc - c.root) % 12 + 12) % 12]; });
 }
 let hitEl = null;
@@ -211,6 +212,7 @@ function renderStrip(){
   const n = prog().ch.length;
   $('strip').innerHTML = Array.from({length:n}, (_, i) => { const c = chordAt(i); return `<button type="button" class="rl-bar" data-i="${i}" aria-label="Bar ${i + 1}: ${c.name}"><span class="rl-num">${c.num}</span><span class="rl-nm">${c.name}</span></button>`; }).join('');
   if (state.sel >= n) state.sel = 0;
+  if (state.loopBar >= n) state.loopBar = 0;
 }
 function renderPositions(){
   const n = SCALES[state.scale].iv.length;
@@ -313,7 +315,7 @@ function playStep(step, bar, t, barNo){
     const r = 36 + ((c.root - 36) % 12 + 12) % 12;
     bassNote(t, bs === 'f' ? r + 7 : bs === 'o' ? r + 12 : r, e * 1.8);
   }
-  if (state.mix.drums){
+  if (state.mix.drums && (!state.loop || state.loopDrums)){
     if (pat.k[step] === 'k') kick(t, dv);
     if (pat.s[step] === 's') noiseHit(t, 1200, .16, .5 * dv);
     else if (pat.s[step] === 'r') noiseHit(t, 2600, .07, .22 * dv);
@@ -328,7 +330,7 @@ function schedule(){
   while (nextT < ctx.currentTime + .12){
     playStep(stepI, barI, nextT, barN);
     stepI++;
-    if (stepI >= spb()){ stepI = 0; barN++; barI = (barI + 1) % prog().ch.length; barStart += barDur(); }
+    if (stepI >= spb()){ stepI = 0; barN++; barI = state.loop ? state.loopBar % prog().ch.length : (barI + 1) % prog().ch.length; barStart += barDur(); }
     nextT = barStart + stepOffset(stepI);
   }
 }
@@ -356,9 +358,9 @@ function tick(){
 }
 function startPlay(){
   tunerStop();
-  ensureCtx(); queue.length = 0; stepI = 0; barI = 0; barN = 0; barStart = ctx.currentTime + .12;
+  ensureCtx(); queue.length = 0; stepI = 0; barI = state.loop ? state.loopBar % prog().ch.length : 0; barN = 0; barStart = ctx.currentTime + .12;
   state.playing = true; state.step = -1;
-  if (state.countIn){   // one bar of clicks: every beat in 4/4 and 3/4, all six 8ths in 6/8
+  if (state.countIn && !state.loop){   // one bar of clicks: every beat in 4/4 and 3/4, all six 8ths in 6/8
     const pulse = 60 / state.bpm, six = state.ts === '6/8', n = six ? 6 : TS[state.ts].beats;
     for (let i = 0; i < n; i++){
       const t = barStart + (six ? i * pulse / 3 : i * pulse);
@@ -368,11 +370,12 @@ function startPlay(){
   }
   nextT = barStart;
   timer = setInterval(schedule, 25); schedule(); raf = requestAnimationFrame(tick);
-  $('playtxt').textContent = state.countIn ? 'Count-in 1' : 'Stop'; $('playicon').innerHTML = '&#9632;';
+  $('playtxt').textContent = state.countIn && !state.loop ? 'Count-in 1' : 'Stop'; $('playicon').innerHTML = '&#9632;';
 }
+const paintPlayLabel = () => { if (!state.playing) $('playtxt').textContent = state.loop ? 'Play loop' : 'Play backing track'; };
 function stopPlay(){
   state.playing = false; clearInterval(timer); cancelAnimationFrame(raf); queue.length = 0; state.step = -1;
-  $('playtxt').textContent = 'Play backing track'; $('playicon').innerHTML = '&#9654;'; paintHit();
+  paintPlayLabel(); $('playicon').innerHTML = '&#9654;'; paintHit();
 }
 function audition(s, f){ ensureCtx(); pluck(ctx.currentTime + .01, OPEN[s] + f, .6, .32, 3200); }
 
@@ -549,7 +552,12 @@ $('bpm').oninput = e => { state.bpm = +e.target.value; $('bpmout').textContent =
 $('vol').oninput = e => { state.vol = e.target.value / 100; if (master) master.gain.value = state.vol; };
 [['mDrums','drums'],['mBass','bass'],['mChords','chords'],['mRiff','riff']].forEach(([id, k]) => $(id).onchange = e => { state.mix[k] = e.target.checked; paintHit(); });
 $('play').onclick = () => state.playing ? stopPlay() : startPlay();
-$('strip').onclick = e => { const b = e.target.closest('.rl-bar'); if (!b) return; state.sel = +b.dataset.i; paintChord(); };
+$('strip').onclick = e => { const b = e.target.closest('.rl-bar'); if (!b) return; state.sel = +b.dataset.i; if (state.loop) state.loopBar = state.sel; paintChord(); };
+$('loop').onchange = e => {
+  state.loop = e.target.checked; state.loopBar = state.sel;
+  $('loopDrums').disabled = !state.loop; paintPlayLabel(); paintChord();
+};
+$('loopDrums').onchange = e => { state.loopDrums = e.target.checked; };
 $('positions').onclick = e => { const b = e.target.closest('button'); if (!b) return; state.pos = +b.dataset.p; renderPositions(); renderFretboard(); };
 function setLabels(l){
   state.labels = l;
@@ -715,6 +723,7 @@ window.RiffLab = {
   song(s, key, capo, pat){ setSongStyle(s ? pat : null); songInfo = s && typeof s.key === 'number' ? {short:s.short || s.title, key:(((typeof key === 'number' ? key : s.key) % 12) + 12) % 12, capo:Math.max(0, Math.min(7, capo | 0)), ts:(/^(\d+\/\d+)/.exec(s.time || '') || [])[1] in TS ? /^(\d+\/\d+)/.exec(s.time)[1] : '4/4', bpm:s.bpm || 90, minor:!!s.minor, sections:Array.isArray(s.sections) ? s.sections : []} : null; paintMatch(); }
 };
 
+$('loopDrums').disabled = true;
 const had = load();
 $('ttuning').value = tun.tuning; tunerStrings();
 $('tmode').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.dataset.m === tun.mode));
