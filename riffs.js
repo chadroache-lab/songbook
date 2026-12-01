@@ -12,32 +12,44 @@ const IVN = ['1','♭2','2','♭3','3','4','♭5','5','♭6','6','♭7','7'];
 const SCALES = {
   minpent:{name:'Minor pentatonic', iv:[0,3,5,7,10]},
   majpent:{name:'Major pentatonic', iv:[0,2,4,7,9]},
-  blues:{name:'Minor blues', iv:[0,3,5,6,7,10]},
+  blues:{g:'Blues', name:'Minor blues', iv:[0,3,5,6,7,10]},
   minor:{name:'Natural minor', iv:[0,2,3,5,7,8,10]},
   major:{name:'Major', iv:[0,2,4,5,7,9,11]},
-  dorian:{name:'Dorian', iv:[0,2,3,5,7,9,10]},
-  mixo:{name:'Mixolydian', iv:[0,2,4,5,7,9,10]}
+  dorian:{g:'Jazz and grooves', name:'Dorian', iv:[0,2,3,5,7,9,10]},
+  mixo:{g:'Major', name:'Mixolydian', iv:[0,2,4,5,7,9,10]}
 };
-const QUAL = {M:{s:'',iv:[0,4,7]}, m:{s:'m',iv:[0,3,7]}, '7':{s:'7',iv:[0,4,7,10]}, m7:{s:'m7',iv:[0,3,7,10]}};
+const QUAL = {M:{s:'',iv:[0,4,7]}, m:{s:'m',iv:[0,3,7]}, '7':{s:'7',iv:[0,4,7,10]}, m7:{s:'m7',iv:[0,3,7,10]}, M7:{s:'maj7',iv:[0,4,7,11]}};
 const PROGS = {
-  epic:{name:'Minor rock: i  ♭VI  ♭III  ♭VII', scale:'minpent', feel:'straight', bpm:100, ch:[[0,'m'],[8,'M'],[3,'M'],[10,'M']]},
-  andal:{name:'Andalusian: i  ♭VII  ♭VI  V', scale:'minpent', feel:'straight', bpm:96, ch:[[0,'m'],[10,'M'],[8,'M'],[7,'M']]},
-  heavy:{name:'Heavy: i  i  ♭VI  ♭VII', scale:'minpent', feel:'straight', bpm:110, ch:[[0,'m'],[0,'m'],[8,'M'],[10,'M']]},
-  mblues:{name:'Minor blues, 12 bars', scale:'blues', feel:'shuffle', bpm:84, ch:[[0,'m7'],[0,'m7'],[0,'m7'],[0,'m7'],[5,'m7'],[5,'m7'],[0,'m7'],[0,'m7'],[8,'7'],[7,'7'],[0,'m7'],[7,'7']]},
+  epic:{g:'Minor', name:'i  ♭VI  ♭III  ♭VII (minor rock)', scale:'minpent', feel:'straight', bpm:100, ch:[[0,'m'],[8,'M'],[3,'M'],[10,'M']]},
+  andal:{g:'Minor', name:'i  ♭VII  ♭VI  V (Andalusian)', scale:'minpent', feel:'straight', bpm:96, ch:[[0,'m'],[10,'M'],[8,'M'],[7,'M']]},
+  heavy:{g:'Minor', name:'i  i  ♭VI  ♭VII (heavy)', scale:'minpent', feel:'straight', bpm:110, ch:[[0,'m'],[0,'m'],[8,'M'],[10,'M']]},
+  mblues:{g:'Blues', name:'Minor blues, 12 bars', scale:'blues', feel:'shuffle', bpm:84, ch:[[0,'m7'],[0,'m7'],[0,'m7'],[0,'m7'],[5,'m7'],[5,'m7'],[0,'m7'],[0,'m7'],[8,'7'],[7,'7'],[0,'m7'],[7,'7']]},
   blues:{name:'Blues, 12 bars: I7 IV7 V7', scale:'blues', feel:'shuffle', bpm:92, ch:[[0,'7'],[0,'7'],[0,'7'],[0,'7'],[5,'7'],[5,'7'],[0,'7'],[0,'7'],[7,'7'],[5,'7'],[0,'7'],[7,'7']]},
-  pop:{name:'Pop: I  V  vi  IV', scale:'majpent', feel:'straight', bpm:104, ch:[[0,'M'],[7,'M'],[9,'m'],[5,'M']]},
-  rock:{name:'Classic rock: I  IV  V  IV', scale:'majpent', feel:'straight', bpm:112, ch:[[0,'M'],[5,'M'],[7,'M'],[5,'M']]},
-  fifties:{name:'Fifties: I  vi  IV  V', scale:'majpent', feel:'straight', bpm:90, ch:[[0,'M'],[9,'m'],[5,'M'],[7,'M']]},
-  dorian:{name:'Dorian groove: i7  IV7', scale:'dorian', feel:'straight', bpm:98, ch:[[0,'m7'],[5,'7']]},
-  canon:{name:'Canon: I  V  vi  iii  IV  I  IV  V', scale:'majpent', feel:'straight', bpm:80, ch:[[0,'M'],[7,'M'],[9,'m'],[4,'m'],[5,'M'],[0,'M'],[5,'M'],[7,'M']]},
-  epic2:{name:'Anthem: i  ♭III  ♭VII  iv', scale:'minpent', feel:'straight', bpm:100, ch:[[0,'m'],[3,'M'],[10,'M'],[5,'m']]},
-  mixo:{name:'Mixolydian rock: I  ♭VII  IV  I', scale:'mixo', feel:'straight', bpm:108, ch:[[0,'M'],[10,'M'],[5,'M'],[0,'M']]},
-  funk:{name:'Funk vamp: i7  i7  IV7  i7', scale:'dorian', feel:'straight', bpm:100, ch:[[0,'m7'],[0,'m7'],[5,'7'],[0,'m7']]},
-  quick:{name:'Quick-change blues, 12 bars', scale:'blues', feel:'shuffle', bpm:100, ch:[[0,'7'],[5,'7'],[0,'7'],[0,'7'],[5,'7'],[5,'7'],[0,'7'],[0,'7'],[7,'7'],[5,'7'],[0,'7'],[7,'7']]},
-  eight:{name:'8-bar blues: I7 V7 IV7 IV7 I7 V7 I7 V7', scale:'blues', feel:'shuffle', bpm:88, ch:[[0,'7'],[7,'7'],[5,'7'],[5,'7'],[0,'7'],[7,'7'],[0,'7'],[7,'7']]},
-  ballad:{name:'Ballad: i  ♭VI  iv  V', scale:'minor', feel:'straight', bpm:74, ch:[[0,'m'],[8,'M'],[5,'m'],[7,'M']]},
-  sadpop:{name:'Sad pop: vi  IV  I  V', scale:'majpent', feel:'straight', bpm:98, ch:[[9,'m'],[5,'M'],[0,'M'],[7,'M']]}
+  pop:{g:'Major', name:'I  V  vi  IV (pop)', scale:'majpent', feel:'straight', bpm:104, ch:[[0,'M'],[7,'M'],[9,'m'],[5,'M']]},
+  rock:{g:'Major', name:'I  IV  V  IV (classic rock)', scale:'majpent', feel:'straight', bpm:112, ch:[[0,'M'],[5,'M'],[7,'M'],[5,'M']]},
+  fifties:{g:'Major', name:'I  vi  IV  V (fifties)', scale:'majpent', feel:'straight', bpm:90, ch:[[0,'M'],[9,'m'],[5,'M'],[7,'M']]},
+  dorian:{name:'i7  IV7 (dorian groove)', scale:'dorian', feel:'straight', bpm:98, ch:[[0,'m7'],[5,'7']]},
+  canon:{g:'Major', name:'I  V  vi  iii  IV  I  IV  V (canon)', scale:'majpent', feel:'straight', bpm:80, ch:[[0,'M'],[7,'M'],[9,'m'],[4,'m'],[5,'M'],[0,'M'],[5,'M'],[7,'M']]},
+  epic2:{g:'Minor', name:'i  ♭III  ♭VII  iv (anthem)', scale:'minpent', feel:'straight', bpm:100, ch:[[0,'m'],[3,'M'],[10,'M'],[5,'m']]},
+  mixo:{name:'I  ♭VII  IV  I (mixolydian rock)', scale:'mixo', feel:'straight', bpm:108, ch:[[0,'M'],[10,'M'],[5,'M'],[0,'M']]},
+  funk:{g:'Jazz and grooves', name:'i7  i7  IV7  i7 (funk vamp)', scale:'dorian', feel:'straight', bpm:100, ch:[[0,'m7'],[0,'m7'],[5,'7'],[0,'m7']]},
+  quick:{g:'Blues', name:'Quick-change blues, 12 bars', scale:'blues', feel:'shuffle', bpm:100, ch:[[0,'7'],[5,'7'],[0,'7'],[0,'7'],[5,'7'],[5,'7'],[0,'7'],[0,'7'],[7,'7'],[5,'7'],[0,'7'],[7,'7']]},
+  eight:{g:'Blues', name:'8-bar blues: I7 V7 IV7 IV7 I7 V7 I7 V7', scale:'blues', feel:'shuffle', bpm:88, ch:[[0,'7'],[7,'7'],[5,'7'],[5,'7'],[0,'7'],[7,'7'],[0,'7'],[7,'7']]},
+  ballad:{g:'Minor', name:'i  ♭VI  iv  V (ballad)', scale:'minor', feel:'straight', bpm:74, ch:[[0,'m'],[8,'M'],[5,'m'],[7,'M']]},
+  sadpop:{g:'Major', name:'vi  IV  I  V (sad pop)', scale:'majpent', feel:'straight', bpm:98, ch:[[9,'m'],[5,'M'],[0,'M'],[7,'M']]},
+  one45:{g:'Major', name:'I  IV  V', scale:'majpent', feel:'straight', bpm:100, ch:[[0,'M'],[5,'M'],[7,'M']]},
+  one455:{g:'Major', name:'I  IV  V  V', scale:'majpent', feel:'straight', bpm:100, ch:[[0,'M'],[5,'M'],[7,'M'],[7,'M']]},
+  one116:{g:'Major', name:'I  I  IV  VI (major VI)', scale:'majpent', feel:'straight', bpm:100, ch:[[0,'M'],[0,'M'],[5,'M'],[9,'M']]},
+  four5four:{g:'Major', name:'IV  V  iv', scale:'majpent', feel:'straight', bpm:92, ch:[[5,'M'],[7,'M'],[5,'m']]},
+  five:{g:'Major', name:'I  III  IV  V  vi', scale:'majpent', feel:'straight', bpm:100, ch:[[0,'M'],[4,'M'],[5,'M'],[7,'M'],[9,'m']]},
+  ii5:{g:'Jazz and grooves', name:'ii  V  I', scale:'major', feel:'straight', bpm:96, ch:[[2,'m'],[7,'M'],[0,'M']]},
+  ii5j:{g:'Jazz and grooves', name:'ii7  V7  Imaj7 (jazz voicings)', scale:'major', feel:'straight', bpm:100, ch:[[2,'m7'],[7,'7'],[0,'M7']]},
+  custom:{g:'Yours', name:'Build your own…', scale:'majpent', feel:'straight', bpm:100, ch:[[0,'M'],[5,'M'],[7,'M'],[0,'M']]}
 };
+const GROUPS = ['Major', 'Minor', 'Blues', 'Jazz and grooves', 'Yours'];
+const CHORDS = [[0,'M'],[2,'m'],[4,'m'],[5,'M'],[7,'M'],[9,'m'],[11,'m'],[0,'7'],[2,'7'],[4,'7'],[5,'7'],[7,'7'],[9,'7'],
+  [0,'m'],[0,'m7'],[2,'m7'],[4,'m7'],[5,'m'],[5,'m7'],[7,'m'],[9,'m7'],[0,'M7'],[5,'M7'],
+  [1,'M'],[3,'M'],[8,'M'],[10,'M'],[2,'M'],[4,'M'],[9,'M']];
 // Recipes: rs = string the root sits on, notes = semitones above that root (null = rest, [semitones, extra strings up] to force a shape)
 const RECIPES = {
   chug:{name:'Rock chug', rs:0, notes:[0,0,3,0,0,5,3,0], notes2:[0,0,3,0,0,5,6,5]},
@@ -63,12 +75,16 @@ const state = {
 };
 
 /* ---------- helpers ---------- */
+function numeral(off, q){
+  let n = NUMS[off]; if (q === 'm' || q === 'm7') n = n.toLowerCase();
+  return n + (q === '7' || q === 'm7' ? '7' : q === 'M7' ? 'maj7' : '');
+}
 const spell = pc => ((KEYS[state.key][2] ? NF : NS)[((pc % 12) + 12) % 12]);
 const prog = () => PROGS[state.prog];
 function chordAt(i){
   const list = prog().ch, c = list[((i % list.length) + list.length) % list.length];
   const root = (state.key + c[0]) % 12, q = QUAL[c[1]];
-  let num = NUMS[c[0]]; if (c[1] === 'm' || c[1] === 'm7') num = num.toLowerCase(); if (c[1] === '7' || c[1] === 'm7') num += '7';
+  const num = numeral(c[0], c[1]);
   return {off:c[0], root, q:c[1], name:spell(root) + q.s, num, pcs:q.iv.map(i => (root + i) % 12)};
 }
 function inWindow(f, w){ return [-12,0,12].some(k => f >= w[0] + k && f <= w[1] + k); }
@@ -178,7 +194,7 @@ function loadRecipe(id){
 }
 
 /* ---------- audio ---------- */
-let ctx, master, noise, timer, raf, nextT, barStart, stepI, barI; const queue = [];
+let ctx, master, noise, timer, raf, nextT, barStart, stepI, barI, barN; const queue = [];
 const hz = m => 440 * Math.pow(2, (m - 69) / 12);
 function ensureCtx(){
   if (!ctx){
@@ -220,7 +236,7 @@ function stepOffset(step){
   const beat = 60 / state.bpm;
   return (step >> 1) * beat + ((step & 1) ? beat * (state.feel === 'shuffle' ? 2 / 3 : .5) : 0);
 }
-function playStep(step, bar, t){
+function playStep(step, bar, t, barNo){
   const beat = 60 / state.bpm, c = chordAt(bar);
   if (state.mix.chords && (step === 0 || step === 4)){
     const base = 52 + ((c.root - 52) % 12 + 12) % 12;
@@ -235,15 +251,15 @@ function playStep(step, bar, t){
     if (step === 2 || step === 6){ noiseHit(t, 1200, .16, .5); }
     noiseHit(t, 7000, .04, step % 2 ? .1 : .18);
   }
-  const ri = state.len === 16 ? (bar % 2) * 8 + step : step, n = state.riff[ri];
+  const ri = state.len === 16 ? (barNo % 2) * 8 + step : step, n = state.riff[ri];
   if (state.mix.riff && n) pluck(t, OPEN[n.s] + n.f, beat * .5, .3, 3200);
   queue.push({t, bar, step: ri});
 }
 function schedule(){
   while (nextT < ctx.currentTime + .12){
-    playStep(stepI, barI, nextT);
+    playStep(stepI, barI, nextT, barN);
     stepI++;
-    if (stepI >= 8){ stepI = 0; barI = (barI + 1) % prog().ch.length; barStart += 4 * 60 / state.bpm; }
+    if (stepI >= 8){ stepI = 0; barN++; barI = (barI + 1) % prog().ch.length; barStart += 4 * 60 / state.bpm; }
     nextT = barStart + stepOffset(stepI);
   }
 }
@@ -260,7 +276,7 @@ function tick(){
   raf = requestAnimationFrame(tick);
 }
 function startPlay(){
-  ensureCtx(); queue.length = 0; stepI = 0; barI = 0; barStart = ctx.currentTime + .12; nextT = barStart;
+  ensureCtx(); queue.length = 0; stepI = 0; barI = 0; barN = 0; barStart = ctx.currentTime + .12; nextT = barStart;
   state.playing = true; state.step = -1;
   timer = setInterval(schedule, 25); schedule(); raf = requestAnimationFrame(tick);
   $('playtxt').textContent = 'Stop'; $('playicon').innerHTML = '&#9632;';
@@ -274,13 +290,17 @@ function audition(s, f){ ensureCtx(); pluck(ctx.currentTime + .01, OPEN[s] + f, 
 /* ---------- wiring ---------- */
 KEYS.forEach((k, i) => $('key').add(new Option(k[0], i)));
 Object.entries(SCALES).forEach(([id, s]) => $('scale').add(new Option(s.name, id)));
-Object.entries(PROGS).forEach(([id, p]) => $('prog').add(new Option(p.name, id)));
+GROUPS.forEach(g => {
+  const og = document.createElement('optgroup'); og.label = g;
+  Object.entries(PROGS).forEach(([id, p]) => { if (p.g === g) og.appendChild(new Option(p.name, id)); });
+  $('prog').appendChild(og);
+});
 Object.entries(RECIPES).forEach(([id, r], i) => { if (!i) $('recipe').add(new Option('Load a riff recipe…', '')); $('recipe').add(new Option(r.name, id)); });
 $('key').value = state.key; $('scale').value = state.scale; $('prog').value = state.prog;
 
 const PKEY = 'riff';
 function save(){
-  const o = {key:state.key, scale:state.scale, prog:state.prog, feel:state.feel, bpm:state.bpm, view:state.view, len:state.len, labels:state.labels, riff:state.riff, recipe:state.recipe || null, showOrder:state.showOrder};
+  const o = {key:state.key, scale:state.scale, prog:state.prog, feel:state.feel, bpm:state.bpm, view:state.view, len:state.len, labels:state.labels, riff:state.riff, recipe:state.recipe || null, showOrder:state.showOrder, custom:PROGS.custom.ch};
   try { localStorage.setItem('osb:' + PKEY, JSON.stringify(o)); } catch (e) {}
 }
 function load(){
@@ -288,9 +308,10 @@ function load(){
     const o = JSON.parse(localStorage.getItem('osb:' + PKEY) || 'null'); if (!o) return false;
     if (typeof o.key === 'number' && o.key >= 0 && o.key < 12) state.key = o.key;
     if (SCALES[o.scale]) state.scale = o.scale;
+    if (Array.isArray(o.custom) && o.custom.length && o.custom.length <= 16 && o.custom.every(c => Array.isArray(c) && Number.isInteger(c[0]) && c[0] >= 0 && c[0] < 12 && QUAL[c[1]])) PROGS.custom.ch = o.custom.map(c => [c[0], c[1]]);
     if (PROGS[o.prog]) state.prog = o.prog;
     if (o.feel === 'shuffle' || o.feel === 'straight') state.feel = o.feel;
-    if (typeof o.bpm === 'number') state.bpm = Math.max(60, Math.min(160, o.bpm));
+    if (typeof o.bpm === 'number') state.bpm = Math.max(40, Math.min(160, o.bpm));
     if (o.view === 'chord' || o.view === 'scale') state.view = o.view;
     if (o.len === 8 || o.len === 16) state.len = o.len;
     if (['names','ivs','role','none'].includes(o.labels)) state.labels = o.labels;
@@ -300,13 +321,15 @@ function load(){
     return true;
   } catch (e) { return false; }
 }
-function refreshAll(){ renderStrip(); renderPositions(); renderFretboard(); renderTab(); }
+function refreshAll(){ renderStrip(); renderBuilder(); renderPositions(); renderFretboard(); renderTab(); }
 $('key').onchange = e => { state.key = +e.target.value; renderStrip(); renderFretboard(); if (state.recipe) loadRecipe(state.recipe); };
 $('scale').onchange = e => { state.scale = e.target.value; state.pos = 0; renderPositions(); renderFretboard(); };
 $('prog').onchange = e => {
-  state.prog = e.target.value; const p = prog();
-  state.scale = p.scale; state.feel = p.feel; state.bpm = p.bpm; state.sel = 0; state.pos = 0;
-  $('scale').value = p.scale; $('feel').value = p.feel; $('bpm').value = p.bpm; $('bpmout').textContent = p.bpm;
+  state.prog = e.target.value; const p = prog(); state.sel = 0; state.pos = 0;
+  if (state.prog !== 'custom'){
+    state.scale = p.scale; state.feel = p.feel; state.bpm = p.bpm;
+    $('scale').value = p.scale; $('feel').value = p.feel; $('bpm').value = p.bpm; $('bpmout').textContent = p.bpm;
+  }
   refreshAll();
 };
 $('feel').onchange = e => { state.feel = e.target.value; save(); };
@@ -352,22 +375,76 @@ $('rlen').onclick = e => {
   if (state.recipe) loadRecipe(state.recipe); else { renderTab(); renderFretboard(); }
 };
 
+/* build your own progression */
+function chordOpts(c){
+  const has = CHORDS.some(x => x[0] === c[0] && x[1] === c[1]), list = has ? CHORDS : [[c[0], c[1]]].concat(CHORDS);
+  return list.map(x => `<option value="${x[0]}|${x[1]}"${x[0] === c[0] && x[1] === c[1] ? ' selected' : ''}>${numeral(x[0], x[1])}</option>`).join('');
+}
+function renderBuilder(){
+  const on = state.prog === 'custom'; $('builder').hidden = !on; if (!on) return;
+  const ch = PROGS.custom.ch;
+  $('bsel').innerHTML = ch.map((c, i) => `<label class="rl-bsl"><span>Bar ${i + 1}</span><select data-i="${i}" aria-label="Chord for bar ${i + 1}">${chordOpts(c)}</select></label>`).join('');
+  $('addBar').disabled = ch.length >= 16; $('delBar').disabled = ch.length <= 1;
+}
+function customChanged(){ if (state.sel >= PROGS.custom.ch.length) state.sel = 0; renderStrip(); renderBuilder(); renderFretboard(); }
+$('bsel').onchange = e => {
+  const s = e.target.closest('select'); if (!s) return; const p = s.value.split('|');
+  PROGS.custom.ch[+s.dataset.i] = [+p[0], p[1]]; customChanged();
+};
+$('addBar').onclick = () => { const ch = PROGS.custom.ch; if (ch.length < 16) ch.push(ch.length ? ch[ch.length - 1].slice() : [0, 'M']); customChanged(); };
+$('delBar').onclick = () => { const ch = PROGS.custom.ch; if (ch.length > 1) ch.pop(); customChanged(); };
+
+/* chart degrees from the songbook (I, ii, bVII, V7, IVsus2, im7 ...) to [semitones, quality] */
+function parseDeg(s){
+  const m = /^([b#]?)(VII|VI|V|IV|III|II|I|vii|vi|v|iv|iii|ii|i)(.*)$/.exec(String(s)); if (!m) return null;
+  const base = {I:0, II:2, III:4, IV:5, V:7, VI:9, VII:11}[m[2].toUpperCase()], suf = m[3] || '', minor = m[2] !== m[2].toUpperCase();
+  const off = (base + (m[1] === 'b' ? -1 : m[1] === '#' ? 1 : 0) + 12) % 12;
+  let q;
+  if (/dim/.test(suf)) q = 'm';
+  else if (/^maj7/.test(suf)) q = 'M7';
+  else if (minor || (/^m/.test(suf) && !/^maj/.test(suf))) q = /7/.test(suf) ? 'm7' : 'm';
+  else q = /^(7|9|11|13)/.test(suf) ? '7' : 'M';
+  return [off, q];
+}
+function sectionChords(sec){
+  const out = [];
+  (sec.lines || []).forEach(line => line.forEach(d => {
+    const c = parseDeg(d); if (!c) return; const last = out[out.length - 1];
+    if (!last || last[0] !== c[0] || last[1] !== c[1]) out.push(c);
+  }));
+  return out.slice(0, 16);
+}
+
 /* song hookup: the songbook tells us which song is open */
 let songInfo = null;
 function paintMatch(){
   const b = $('match'); if (!songInfo){ b.hidden = true; return; }
   b.hidden = false; b.textContent = 'Match ' + songInfo.short + ': key of ' + KEYS[songInfo.key][0] + ', ' + songInfo.bpm + ' BPM';
+  const secs = songInfo.sections.map(sec => ({name:sec.name, ch:sectionChords(sec)})).filter(x => x.ch.length);
+  songInfo.secChords = secs;
+  $('fromsong').hidden = !secs.length;
+  $('songname').textContent = songInfo.short;
+  $('sections').innerHTML = '<option value="">Choose a section…</option>' + secs.map((x, i) => `<option value="${i}">${x.name}: ${x.ch.map(c => numeral(c[0], c[1])).join('  ')}</option>`).join('');
 }
+$('sections').onchange = e => {
+  if (!songInfo || e.target.value === '') return;
+  const sec = songInfo.secChords[+e.target.value]; e.target.value = ''; if (!sec) return;
+  PROGS.custom.ch = sec.ch.map(c => c.slice()); state.prog = 'custom'; $('prog').value = 'custom';
+  state.key = songInfo.key; state.bpm = Math.max(40, Math.min(160, songInfo.bpm)); state.feel = 'straight';
+  state.scale = (songInfo.minor || sec.ch[0][1][0] === 'm') ? 'minpent' : 'majpent'; state.sel = 0; state.pos = 0;
+  $('key').value = state.key; $('scale').value = state.scale; $('feel').value = 'straight'; $('bpm').value = state.bpm; $('bpmout').textContent = state.bpm;
+  refreshAll(); if (state.recipe) loadRecipe(state.recipe);
+};
 $('match').onclick = () => {
   if (!songInfo) return;
-  state.key = songInfo.key; state.bpm = Math.max(60, Math.min(160, songInfo.bpm));
+  state.key = songInfo.key; state.bpm = Math.max(40, Math.min(160, songInfo.bpm));
   $('key').value = state.key; $('bpm').value = state.bpm; $('bpmout').textContent = state.bpm;
   renderStrip(); renderFretboard(); if (state.recipe) loadRecipe(state.recipe);
 };
 document.addEventListener('visibilitychange', () => { if (document.hidden) stopPlay(); });
 window.RiffLab = {
   hide(){ if (state.playing) stopPlay(); },
-  song(s){ songInfo = s && typeof s.key === 'number' ? {short:s.short || s.title, key:((s.key % 12) + 12) % 12, bpm:s.bpm || 90} : null; paintMatch(); }
+  song(s){ songInfo = s && typeof s.key === 'number' ? {short:s.short || s.title, key:((s.key % 12) + 12) % 12, bpm:s.bpm || 90, minor:!!s.minor, sections:Array.isArray(s.sections) ? s.sections : []} : null; paintMatch(); }
 };
 
 const had = load();
