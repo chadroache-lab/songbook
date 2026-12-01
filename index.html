@@ -236,6 +236,15 @@ body.stage .sheet{border:0;background:transparent;padding-inline:0}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 
 
+
+/* follow the line */
+.sheet .ln{transition:opacity .15s}
+.sheet.follow .ln{opacity:.32}
+.sheet.follow .ln.focus{opacity:1;box-shadow:-5px 0 0 var(--amber)}
+.sheet.follow .ln.head{opacity:.55}
+#followBtn[aria-pressed="true"]{background:var(--amber);color:var(--on-amber);border-color:var(--amber)}
+@media (prefers-reduced-motion:reduce){.sheet .ln{transition:none}}
+
 /* memorize */
 .lyr-mem{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0 0 12px}
 .lyr-mem .lbl{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600}
@@ -717,6 +726,7 @@ body.v-riffs .dock{display:none}
       <button class="btn sm" id="fontPlus" type="button" aria-label="Larger text">A+</button></span>
       <span class="grow"></span>
       <label class="chk" for="scrollWithTrack" style="min-height:0"><input type="checkbox" id="scrollWithTrack" checked> Start track too</label>
+      <button class="btn sm" id="followBtn" type="button" aria-pressed="false">Follow line</button>
       <button class="btn sm" id="stageBtn" type="button">Stage view</button>
       <button class="btn sm" id="editBtn" type="button">Edit</button>
     </div>

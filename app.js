@@ -418,7 +418,7 @@
       return '<div class="ln' + (hasChordLines ? ' lyr' : '') + '">' + esc(l) + '</div>';
     }).join('');
     host.innerHTML = '<div class="sheet" id="sheet">' + html + '</div>';
-    applyFont(); applyMemorize();
+    applyFont(); applyMemorize(); updateFollow();
   }
   var lyrSize = store.get('lyrSize', 19);
   function applyFont() { var s = $('sheet'); if (s) s.style.setProperty('--lyr-size', lyrSize + 'px'); }
@@ -429,6 +429,34 @@
     else renderLyricsView();
   }
 
+
+
+  /* ---------- follow the line: the line you are reading stays bright while the rest dims ---------- */
+  var follow = store.get('follow', false), followRaf = 0;
+  function updateFollow() {
+    followRaf = 0;
+    var sheet = $('sheet'); if (!sheet) return;
+    sheet.classList.toggle('follow', !!follow);
+    var old = sheet.querySelectorAll('.ln.focus'); Array.prototype.forEach.call(old, function (l) { l.classList.remove('focus'); });
+    if (!follow || view !== 'lyrics') return;
+    var y = window.innerHeight * 0.38, lines = sheet.querySelectorAll('.ln'), pick = null, i;
+    for (i = 0; i < lines.length; i++) {
+      if (!lines[i].textContent.replace(/ /g, '').trim() || lines[i].classList.contains('head')) continue;
+      pick = lines[i]; if (lines[i].getBoundingClientRect().bottom >= y) break;
+    }
+    if (!pick) return;
+    var prev = pick.previousElementSibling, next = pick.nextElementSibling;
+    pick.classList.add('focus');
+    if (pick.classList.contains('cline') && next && next.classList.contains('lyr')) next.classList.add('focus');
+    else if (pick.classList.contains('lyr') && prev && prev.classList.contains('cline')) prev.classList.add('focus');
+  }
+  function scheduleFollow() { if (!followRaf) followRaf = requestAnimationFrame(updateFollow); }
+  window.addEventListener('scroll', scheduleFollow, { passive: true });
+  window.addEventListener('resize', scheduleFollow);
+  $('followBtn').setAttribute('aria-pressed', String(!!follow));
+  $('followBtn').addEventListener('click', function () {
+    follow = !follow; store.set('follow', follow); this.setAttribute('aria-pressed', String(follow)); updateFollow();
+  });
 
   /* ---------- memorize: hide some of the words, tap a line to peek ---------- */
   var mem = { level: store.get('memLevel', 0), hint: store.get('memHint', true), seed: 1 };
