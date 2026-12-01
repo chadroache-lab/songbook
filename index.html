@@ -247,6 +247,27 @@ body.stage .sheet{border:0;background:transparent;padding-inline:0}
 body.stage .lyr-mem{display:none!important}
 
 
+
+/* timing report */
+.take-timing{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}
+.take-timing h4{font-family:var(--display);font-size:1.1rem;margin:0 0 6px}
+.tm-sum p{margin:0 0 4px}
+.tm-tip{margin-top:6px!important}
+.tm-msg{margin:0}
+.tm-msg.err{color:var(--amber-ink)}
+.tm-chart{margin-top:12px}
+.tm-chart small{display:block;color:var(--muted);font-size:.8rem;margin-bottom:2px}
+.tm-chart svg{display:block;width:100%;height:auto;max-width:560px}
+.tm-chart text{fill:var(--muted);font-size:9px;font-family:var(--mono)}
+.tm-band{fill:var(--line);opacity:.5}
+.tm-mid{stroke:var(--muted);stroke-width:1;opacity:.6}
+.tm-bar.ok,.tm-dot.ok{fill:#1f9d55}
+.tm-bar.mid,.tm-dot.mid{fill:var(--amber)}
+.tm-bar.bad,.tm-dot.bad{fill:var(--rec)}
+.tm-ctl{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-top:12px}
+.tm-ctl label{display:flex;align-items:center;gap:6px;font-size:.9rem;color:var(--muted)}
+.tm-ctl input{width:5em;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+
 /* find my key */
 .vfbox{padding:0}
 .vfbox summary{list-style:none;cursor:pointer;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 14px;padding:14px 16px;min-height:44px}
@@ -954,6 +975,7 @@ body.v-riffs .dock{display:none}
 
 <script src="songs.js"></script>
 <script src="riffs.js"></script>
+<script src="timing.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
