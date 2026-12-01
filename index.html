@@ -268,6 +268,15 @@ body.stage .lyr-mem{display:none!important}
 .tm-ctl label{display:flex;align-items:center;gap:6px;font-size:.9rem;color:var(--muted)}
 .tm-ctl input{width:5em;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 8px}
 
+
+/* chord change drill */
+.cd-pairs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.cd-pairs button{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:6px 14px;font:inherit;font-family:var(--mono);font-weight:600;cursor:pointer;min-height:40px}
+.cd-pairs button small{font-family:var(--body);font-weight:400;color:var(--muted);margin-left:6px}
+.cd-stage{margin-top:16px}
+.cd-tap{width:100%;min-height:96px;font-size:1.6rem;margin-top:14px}
+.cd-res{margin:12px 0 0;font-weight:700;font-size:1.05rem;min-height:1.4em}
+
 /* find my key */
 .vfbox{padding:0}
 .vfbox summary{list-style:none;cursor:pointer;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 14px;padding:14px 16px;min-height:44px}
@@ -593,6 +602,31 @@ body.v-riffs .dock{display:none}
       <p class="fine">The checker hears which notes are ringing, not which string they came from, so it points to the strings that should make each missing note. It works best with a quiet room and the phone close to the guitar.</p>
     </div>
   </section>
+  <section class="block" id="cdSection">
+    <h2>Chord change drill</h2>
+    <p class="sub">Switch between two chords as many times as you can. Tap the big button each time you land a clean change, and try to beat your best.</p>
+    <div class="panel">
+      <div class="cd-pairs" id="cdPairs" aria-label="Chord changes in this song"></div>
+      <div class="row">
+        <label class="f" for="cdA">From<select id="cdA"></select></label>
+        <label class="f" for="cdB">To<select id="cdB"></select></label>
+        <label class="f" for="cdTime">Time<select id="cdTime"><option value="30">30 seconds</option><option value="60" selected>60 seconds</option></select></label>
+        <button class="btn primary" id="cdGo" type="button">Start drill</button>
+      </div>
+      <div class="cd-stage" id="cdStage" hidden>
+        <div class="pa-top"><span id="cdClock"></span><span id="cdCount"></span></div>
+        <div class="pa-meter"><i id="cdFill"></i></div>
+        <div class="pa-cols">
+          <div class="pa-now"><div class="pa-name" id="cdName">–</div><div class="pa-svg" id="cdSvg"></div></div>
+          <div class="pa-next"><small>Then</small><div class="pa-nname" id="cdNext">–</div><div class="pa-svg" id="cdNextSvg"></div></div>
+        </div>
+        <button class="btn primary cd-tap" id="cdTap" type="button">Changed</button>
+      </div>
+      <p class="cd-res" id="cdRes" role="status" aria-live="polite"></p>
+      <p class="fine" id="cdBest"></p>
+    </div>
+  </section>
+
   <section class="block">
     <h2>Metronome</h2>
     <p class="sub" id="metroSub"></p>

@@ -251,6 +251,7 @@
       var d = svgFor(n);
       return '<figure class="shape"><figcaption>' + esc(n) + '</figcaption>' + (d ? d.svg + (d.barre ? '<p>Barre chord</p>' : '') + '<button class="btn sm ckbtn" type="button" data-n="' + esc(n) + '" aria-label="Check my ' + esc(n) + ' chord with the microphone">Check</button>' : '<p>No diagram stored. Look this one up on a chord site.</p>') + '</figure>';
     }).join('');
+    cdRender();
     $('shapesSub').textContent = 'The ' + names.length + ' chords in this song for your key and capo. Open circle means ring the string, x means skip it. Tap Check under a chord and strum it to see which notes are ringing.';
   }
   function renderPattern() {
@@ -1469,6 +1470,76 @@
     runTimingOn(panel, panel._take, panel._x, panel._sr, { bpm: bpm, ts: ts });
   });
 
+
+  /* ---------- chord change drill: how many clean changes between two chords ---------- */
+  var cd = { on: false, t0: 0, dur: 60, n: 0, showB: false, a: '', b: '', timer: 0 };
+  function cdPairKey(a, b, dur) { return 'cd:' + [a, b].sort().join('-') + ':' + dur; }
+  function cdTopPairs() {
+    var k = shapeKey(), prev = null, cnt = {};
+    (song.sections || []).forEach(function (s) { (s.lines || []).forEach(function (l) { l.forEach(function (d) {
+      var n = chordFromDeg(d, k);
+      if (prev && prev !== n) { var key = [prev, n].sort().join('|'); cnt[key] = (cnt[key] || 0) + 1; }
+      prev = n;
+    }); }); });
+    return Object.keys(cnt).sort(function (x, y) { return cnt[y] - cnt[x]; }).slice(0, 4).map(function (x) { var p = x.split('|'); return { a: p[0], b: p[1], n: cnt[x] }; });
+  }
+  function cdRender() {
+    if (cd.on) return;
+    var names = uniqueChords(), opts = names.map(function (n) { return '<option value="' + esc(n) + '">' + esc(n) + '</option>'; }).join('');
+    var a = $('cdA').value, b = $('cdB').value, pairs = cdTopPairs();
+    $('cdA').innerHTML = opts; $('cdB').innerHTML = opts;
+    if (names.indexOf(a) < 0 || names.indexOf(b) < 0 || a === b) { a = pairs.length ? pairs[0].a : names[0]; b = pairs.length ? pairs[0].b : names[Math.min(1, names.length - 1)]; }
+    $('cdA').value = a; $('cdB').value = b;
+    $('cdPairs').innerHTML = pairs.map(function (p) { return '<button type="button" data-a="' + esc(p.a) + '" data-b="' + esc(p.b) + '">' + esc(p.a) + ' ↔ ' + esc(p.b) + '<small>' + p.n + '× in the song</small></button>'; }).join('');
+    $('cdGo').disabled = names.length < 2;
+    cdBest();
+  }
+  function cdBest() {
+    var a = $('cdA').value, b = $('cdB').value, dur = parseInt($('cdTime').value, 10), r = store.get(cdPairKey(a, b, dur), null);
+    $('cdBest').textContent = r ? 'Your best for ' + a + ' and ' + b + ' in ' + dur + ' seconds: ' + r.best + ' changes. Last time: ' + r.last + '.' : 'No score yet for ' + a + ' and ' + b + '. Start the drill to set one.';
+  }
+  function cdShow() {
+    var cur = cd.showB ? cd.b : cd.a, nxt = cd.showB ? cd.a : cd.b, c = svgFor(cur), n = svgFor(nxt);
+    $('cdName').textContent = cur; $('cdSvg').innerHTML = c ? c.svg : '';
+    $('cdNext').textContent = nxt; $('cdNextSvg').innerHTML = n ? n.svg : '';
+    $('cdCount').textContent = cd.n + ' change' + (cd.n === 1 ? '' : 's');
+  }
+  function cdEnd(finished) {
+    clearInterval(cd.timer); cd.on = false; $('cdStage').hidden = true; $('cdGo').textContent = 'Start drill'; $('cdA').disabled = $('cdB').disabled = $('cdTime').disabled = false;
+    if (finished) {
+      var key = cdPairKey(cd.a, cd.b, cd.dur), r = store.get(key, null), best = r ? Math.max(r.best, cd.n) : cd.n;
+      store.set(key, { best: best, last: cd.n });
+      $('cdRes').textContent = cd.n + ' changes in ' + cd.dur + ' seconds' + (!r || cd.n > r.best ? (r ? '. A new best!' : '. That is your first score.') : '. Your best is ' + r.best + '.');
+      if (window.OSBLog) window.OSBLog.act('changes', cd.n);
+    } else $('cdRes').textContent = '';
+    cdBest();
+  }
+  function cdTap() {
+    if (!cd.on || cd.t0 === 0) return;
+    cd.n++; cd.showB = !cd.showB; cdShow();
+  }
+  function cdStart() {
+    if (cd.on) { cdEnd(false); return; }
+    var a = $('cdA').value, b = $('cdB').value;
+    if (!a || !b || a === b) { $('cdRes').textContent = 'Pick two different chords.'; return; }
+    paStop(); stopM(); if (ck.on) ckEnd();
+    cd.on = true; cd.a = a; cd.b = b; cd.dur = parseInt($('cdTime').value, 10); cd.n = 0; cd.showB = false; cd.t0 = 0;
+    $('cdStage').hidden = false; $('cdGo').textContent = 'Stop'; $('cdRes').textContent = ''; $('cdA').disabled = $('cdB').disabled = $('cdTime').disabled = true;
+    cdShow(); $('cdCount').textContent = ''; $('cdClock').textContent = 'Get ready: 3'; $('cdFill').style.width = '0';
+    var tick = 0;
+    cd.timer = setInterval(function () {
+      if (cd.t0 === 0) { tick++; var left0 = 3 - Math.floor(tick / 10); if (left0 > 0) { $('cdClock').textContent = 'Get ready: ' + left0; return; } cd.t0 = Date.now(); }
+      var left = cd.dur - (Date.now() - cd.t0) / 1000;
+      if (left <= 0) { cdEnd(true); return; }
+      $('cdClock').textContent = Math.ceil(left) + ' s left'; $('cdFill').style.width = (100 - left / cd.dur * 100) + '%';
+    }, 100);
+  }
+  $('cdGo').addEventListener('click', cdStart);
+  $('cdTap').addEventListener('click', cdTap);
+  $('cdA').addEventListener('change', cdBest); $('cdB').addEventListener('change', cdBest); $('cdTime').addEventListener('change', cdBest);
+  $('cdPairs').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b || cd.on) return; $('cdA').value = b.getAttribute('data-a'); $('cdB').value = b.getAttribute('data-b'); cdBest(); });
+  document.addEventListener('keydown', function (e) { if (cd.on && (e.key === ' ' || e.key === 'Enter') && !/^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(e.target.tagName)) { e.preventDefault(); cdTap(); } });
+
   /* ---------- play along: the whole song's chords, one per bar ---------- */
   var pa = { on: false, list: [], loop: false };
   function paBars() {
@@ -1548,7 +1619,7 @@
     SONGS.forEach(function (s) { if (s.id === id) found = s; });
     song = found || SONGS[0];
     if (!song) return;
-    stopM(); stopScroll(); paStop(); if (ck.on) ckEnd(); $('ckPanel').hidden = true;
+    stopM(); stopScroll(); paStop(); if (ck.on) ckEnd(); if (cd.on) cdEnd(false); $('ckPanel').hidden = true;
     store.set('song', song.id);
     state.key = store.get(sk('key'), song.key);
     state.capo = store.get(sk('capo'), 0);
@@ -1737,7 +1808,7 @@
   $('appVersion').textContent = APP_VERSION;
 
   document.addEventListener('visibilitychange', function () {
-    if (document.hidden) { stopM(); stopScroll(); if (ck.on) ckEnd(); if (vf.cap) vfEnd(false); if (recording) stopRec(); var bp = player(); if (bp && bt.kind === 'file') bp.pause(); }
+    if (document.hidden) { stopM(); stopScroll(); if (ck.on) ckEnd(); if (cd.on) cdEnd(false); if (vf.cap) vfEnd(false); if (recording) stopRec(); var bp = player(); if (bp && bt.kind === 'file') bp.pause(); }
     else if (stageOn || scrolling) wakeOn();
   });
 
