@@ -106,8 +106,20 @@ a{color:var(--keys);font-weight:600}
 .pw.root,.pb.root{fill:var(--hl);stroke:var(--hl)}
 .pt{font:500 13px var(--mono);text-anchor:middle;fill:var(--fg)}
 .pt.p{fill:#14202b}
+.fretb{width:100%;min-width:480px;max-width:620px;height:auto;display:block}
+.fretb .str{stroke:var(--line);stroke-width:1.5}
+.fretb .fw{stroke:var(--line);stroke-width:1.5}
+.fretb .nut{stroke:var(--fg);stroke-width:4}
+.fretb .fd{fill:var(--hl-soft);stroke:var(--hl);stroke-width:2}
+.fretb .fd.root{fill:var(--hl)}
+.fretb .fd.plain{fill:var(--surface);stroke:var(--line);stroke-width:1}
+.fretb .ft{font:500 10px var(--mono);text-anchor:middle;dominant-baseline:central;fill:var(--fg);pointer-events:none}
+.fretb .ft.r{fill:var(--on-hl)}
+.fretb .fn{font:500 10px var(--mono);fill:var(--muted);text-anchor:middle}
+#pianoAll,#pianoKey,#pianoChord,#pianoBuild{overflow-x:auto}
+.vsw{display:flex;gap:6px;align-items:center;margin-top:12px;flex-wrap:wrap}
 .pbtxt{font:500 10px var(--mono);text-anchor:middle;fill:var(--pbt)}
-.pw.root+.pt,/*x*/fill:var(--on-hl)}
+.pw.root+.pt,.pt.r{fill:var(--on-hl)}
 .hl-keys{--hl:var(--keys);--hl-soft:var(--keys-soft)} .hl-chords{--hl:var(--chords);--hl-soft:var(--chords-soft)} .hl-notes{--hl:var(--notes);--hl-soft:var(--notes-soft)}
 .pb.on{fill:var(--hl)}
 .strip{display:flex;gap:3px;min-width:560px}
@@ -185,6 +197,7 @@ body::before{display:none}
   <p class="eyebrow">In the app</p>
   <h1>Whatisanote Field Guide</h1>
   <p class="sub">A tour of the app, music theory with pictures, and a dictionary. Skim it. Skip anything. Come back any time.</p>
+  <div class="vsw"><span class="label">Show notes on</span><button class="pill" id="vGuitar" type="button" aria-pressed="true">Guitar</button><button class="pill" id="vPiano" type="button" aria-pressed="false">Piano</button></div>
 </div></header>
 <nav class="tabs" aria-label="Guide sections"><div class="wrap tabs-in">
   <a href="#start">Start here</a>
@@ -347,10 +360,10 @@ body::before{display:none}
   <div class="point"><span class="tag">30 sec</span><p>There are <b>12 notes</b>. A <b>key</b> is 7 of them, picked by a <b>step pattern</b>. Pick a key below and see the 7 light up.</p></div>
 
   <div class="card sec-n">
-    <h3>The 12 notes, on a piano</h3>
+    <h3 id="allTitle">The 12 notes, on a guitar neck</h3>
     <p class="muted small">Every note there is. Nothing lit yet: the key builder below lights up 7.</p>
     <div id="pianoAll" class="hl-notes"></div>
-    <p class="muted small">Black keys have two names (C♯ is also D♭). There is no black key between E and F or B and C. Those are plain half steps.</p>
+    <p class="muted small" id="allCap"></p>
   </div>
 
   <div class="card sec-n">
@@ -522,6 +535,23 @@ function piano(host,map){
   host.innerHTML=s+'</svg>';
 }
 
+/* ---------- guitar neck ---------- */
+var VIEW='guitar';try{VIEW=localStorage.getItem('fg-view')==='piano'?'piano':'guitar';}catch(e){}
+function fretboard(host,map){
+  var OPEN=[4,9,2,7,11,4],cw=34,rh=26,top=6,W=cw*13,H=top+rh*6+18;
+  var s='<svg class="fretb" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Guitar fretboard, open strings and frets 1 to 12">';
+  for(var r=0;r<6;r++){var y=top+rh*r+rh/2;s+='<line class="str" x1="'+cw+'" y1="'+y+'" x2="'+W+'" y2="'+y+'"/>';}
+  for(var f=1;f<=12;f++){var x=(f+1)*cw;s+='<line class="fw" x1="'+x+'" y1="'+(top+rh/2)+'" x2="'+x+'" y2="'+(top+rh*5.5)+'"/>';}
+  s+='<line class="nut" x1="'+cw+'" y1="'+(top+rh/2-2)+'" x2="'+cw+'" y2="'+(top+rh*5.5+2)+'"/>';
+  [3,5,7,9,12].forEach(function(f){s+='<text class="fn" x="'+(f*cw+cw/2)+'" y="'+(H-4)+'">'+f+'</text>';});
+  for(var r2=0;r2<6;r2++){var idx=5-r2,cy=top+rh*r2+rh/2;
+    for(var fr=0;fr<=12;fr++){var pc=(OPEN[idx]+fr)%12,m=map[pc];if(!m)continue;var cx=fr*cw+cw/2;
+      var k=m.k==='root'?' root':m.k==='plain'?' plain':' on';
+      s+='<circle class="fd'+k+'" cx="'+cx+'" cy="'+cy+'" r="11"/><text class="ft'+(m.k==='root'?' r':'')+'" x="'+cx+'" y="'+cy+'">'+m.t+'</text>';}}
+  host.innerHTML=s+'</svg>';
+}
+function show(host,map){if(VIEW==='guitar')fretboard(host,map);else piano(host,map);}
+
 /* ---------- strips ---------- */
 function strip(host,startPc,marks,tags){
   var s='<div class="strip">';
@@ -567,11 +597,13 @@ function renderStrings(){
   var marks={0:'root',12:'root'};strip($('strStrip'),STRINGS[strSel][1],marks);
 }
 function renderNotes(){
+  $('allTitle').textContent=VIEW==='guitar'?'The 12 notes, on a guitar neck':'The 12 notes, on a piano';
+  $('allCap').textContent=VIEW==='guitar'?'Open strings on the left, then frets 1 to 12. Each fret is the next note up, and the same note shows up on several strings. Notes with two names (C♯ is also D♭) are shown as sharps.':'Black keys have two names (C♯ is also D♭). There is no black key between E and F or B and C. Those are plain half steps.';
   var all={};for(var pc=0;pc<12;pc++){var black=[1,3,6,8,10].indexOf(pc)>=0;all[pc]=black?{t:SHARP[pc],t2:FLAT[pc],k:'plain'}:{t:SHARP[pc],k:'plain'};}
-  piano($('pianoAll'),all);
+  show($('pianoAll'),all);
   var sc=scaleOf(K.root,K.mode);
   var map={};sc.pcs.forEach(function(pc,i){map[pc]={t:sc.names[i],k:i===0?'root':'on'};});
-  piano($('pianoKey'),map);
+  show($('pianoKey'),map);
   var kc=$('keyChips');kc.innerHTML='';sc.names.forEach(function(n,i){kc.appendChild(el('<span class="chip k">'+(i+1)+' · '+n+'</span>'));});
   var steps=[];for(var i=0;i<7;i++){var d=((i<6?sc.S[i+1]:12)-sc.S[i]);steps.push(d===2?'W':'H');}
   var sc2=$('stepChips');sc2.innerHTML='<span class="label" style="align-self:center">steps</span>';steps.forEach(function(s){sc2.appendChild(el('<span class="chip '+(s==='W'?'n':'r')+'">'+(s==='W'?'W whole':'H half')+'</span>'));});
@@ -597,7 +629,7 @@ function renderChords(){
   $('nash').innerHTML=K.mode==='major'?'The app writes chords as numbers: <span class="mono">'+fam.map(function(c){return c.nash;}).join('  ')+'</span>. Same song, any key.':'In minor, the chords are the same family as the relative major, just starting from a different home.';
   // detail
   var map={};cur.pcs.forEach(function(pc,i){map[pc]={t:cur.names[i],k:i===0?'root':'on'};});
-  piano($('pianoChord'),map);
+  show($('pianoChord'),map);
   $('detailTitle').textContent=cur.name+' ('+cur.rn+'): notes '+cur.names.join(' – ');
   $('playChord').onclick=function(){playChord(cur.pcs[0],cur.offs,ac()?ac().currentTime+0.02:0,1.6);};
   // rulers
@@ -628,7 +660,7 @@ function renderBuilder(){
   var nn=$('cbNotes');nn.innerHTML='';names.forEach(function(n,i){nn.appendChild(el('<span class="chip c">'+t.f.split(' ')[i]+' · '+n+'</span>'));});
   $('cbFeel').textContent=t.feel;
   var map={};t.iv.forEach(function(v,i){map[(p.pc+v[0])%12]={t:names[i],k:i===0?'root':'on'};});
-  piano($('pianoBuild'),map);
+  show($('pianoBuild'),map);
   $('cbPlay').onclick=function(){playChord(p.pc,t.iv.map(function(v){return v[0];}),ac()?ac().currentTime+0.02:0,1.8);};
 }
 var PROGS=[[0,3,4],[0,4,5,3],[1,4,0],[0,5,3,4],[5,3,0,4]],progSel=0;
@@ -808,6 +840,9 @@ function renderTodos(){
 function renderAll(){
   pickers.forEach(mkPicker);renderNotes();renderChords();renderInterval();
 }
+function setViewMode(v){VIEW=v;try{localStorage.setItem('fg-view',v);}catch(e){}$('vGuitar').setAttribute('aria-pressed',v==='guitar');$('vPiano').setAttribute('aria-pressed',v==='piano');renderAll();}
+$('vGuitar').onclick=function(){setViewMode('guitar');};$('vPiano').onclick=function(){setViewMode('piano');};
+$('vGuitar').setAttribute('aria-pressed',VIEW==='guitar');$('vPiano').setAttribute('aria-pressed',VIEW==='piano');
 pickers=[$('pickA'),$('pickB')];
 $('q').addEventListener('input',renderWords);
 $('mFifths').onclick=function(){C.mode='fifths';renderCircle();};
