@@ -1,0 +1,817 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<title>Whatisanote Field Guide</title>
+<meta name="color-scheme" content="light dark">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=DM+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout concept: one idea per tab. Every tab opens with a 30-second box, then visuals you can poke.
+   Colour is a code: teal = notes, violet = keys, amber = chords, coral = rhythm. */
+:root{
+  --bg:#f4f6f9; --surface:#ffffff; --surface2:#eaeff5; --fg:#14202b; --muted:#4f5d6b; --line:#d5dde6;
+  --notes:#0b7f73; --notes-soft:#d9f1ed;
+  --keys:#6143d6; --keys-soft:#e8e2fb;
+  --chords:#a35f00; --chords-soft:#fbe8c4;
+  --rhythm:#c93a2f; --rhythm-soft:#fcdeda;
+  --on-hl:#ffffff; --pw:#ffffff; --pb:#1c2733; --pbt:#e8eef4;
+  --disp:'Bricolage Grotesque','Segoe UI',system-ui,sans-serif;
+  --body:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --mono:'DM Mono',ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0e151c; --surface:#16202a; --surface2:#1e2b37; --fg:#e8eef4; --muted:#a3b0bd; --line:#2b3a48;
+  --notes:#46d2c1; --notes-soft:#113935;
+  --keys:#ab95ff; --keys-soft:#2a2255;
+  --chords:#f3b550; --chords-soft:#402f0e;
+  --rhythm:#ff8479; --rhythm-soft:#4a201c;
+  --on-hl:#0e151c; --pw:#dfe6ee; --pb:#05090d; --pbt:#c9d4df; color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#0e151c; --surface:#16202a; --surface2:#1e2b37; --fg:#e8eef4; --muted:#a3b0bd; --line:#2b3a48;
+  --notes:#46d2c1; --notes-soft:#113935;
+  --keys:#ab95ff; --keys-soft:#2a2255;
+  --chords:#f3b550; --chords-soft:#402f0e;
+  --rhythm:#ff8479; --rhythm-soft:#4a201c;
+  --on-hl:#0e151c; --pw:#dfe6ee; --pb:#05090d; --pbt:#c9d4df; color-scheme:dark;}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:16px;line-height:1.55;margin:0}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--surface);z-index:10}
+.wrap{max-width:980px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.top{background:var(--surface);border-bottom:1px solid var(--line);padding-block:22px 16px}
+.eyebrow{font-family:var(--mono);font-size:.78rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:0}
+h1{font-family:var(--disp);font-weight:800;font-size:clamp(2rem,6vw,3rem);line-height:1.05;margin:.15em 0 .2em;text-wrap:balance}
+.sub{margin:0;color:var(--muted);max-width:52ch}
+.tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background:var(--surface);border-bottom:1px solid var(--line)}
+.tabs-in{display:flex;gap:6px;overflow-x:auto;padding-block:8px;scrollbar-width:thin}
+.tabs a{flex:none;text-decoration:none;color:var(--muted);font-weight:600;font-size:.92rem;padding:8px 14px;border-radius:999px;border:1px solid transparent;min-height:40px;display:flex;align-items:center}
+.tabs a:hover{color:var(--fg);background:var(--surface2)}
+.tabs a[aria-current="page"]{color:var(--fg);background:var(--surface2);border-color:var(--line);box-shadow:inset 0 -3px 0 var(--keys)}
+.tabs a:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--keys);outline-offset:2px}
+main{padding-block:22px 64px}
+.view{display:flex;flex-direction:column;gap:22px}
+.view[hidden]{display:none!important}
+h2{font-family:var(--disp);font-weight:700;font-size:clamp(1.45rem,4vw,1.9rem);line-height:1.15;margin:0;text-wrap:balance}
+h3{font-family:var(--disp);font-weight:700;font-size:1.15rem;line-height:1.2;margin:0}
+p{margin:0}
+.lede{color:var(--muted);max-width:60ch}
+.point{display:flex;gap:14px;align-items:flex-start;background:var(--surface);border:1px solid var(--line);border-left:6px solid var(--keys);border-radius:10px;padding:14px 16px}
+.point .tag{flex:none;font-family:var(--mono);font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;background:var(--keys);color:var(--on-hl);border-radius:6px;padding:3px 8px;margin-top:2px}
+.point p{font-size:1.04rem}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.grid.sm{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.muted{color:var(--muted)}
+.small{font-size:.9rem}
+.mono{font-family:var(--mono)}
+.chip{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:.9rem;padding:3px 10px;border-radius:8px;border:1px solid var(--line);background:var(--surface2);white-space:nowrap}
+.chip.n{background:var(--notes-soft);border-color:var(--notes);color:var(--fg)}
+.chip.k{background:var(--keys-soft);border-color:var(--keys);color:var(--fg)}
+.chip.c{background:var(--chords-soft);border-color:var(--chords);color:var(--fg)}
+.chip.r{background:var(--rhythm-soft);border-color:var(--rhythm);color:var(--fg)}
+.chip.dim{opacity:.4}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.label{font-family:var(--mono);font-size:.74rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.dotc{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+a{color:var(--keys);font-weight:600}
+.go{display:inline-flex;align-items:center;gap:6px;text-decoration:none;font-weight:600;font-size:.92rem}
+.go:hover{text-decoration:underline}
+.pill{font:inherit;font-family:var(--mono);font-size:.9rem;min-width:44px;min-height:40px;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--fg);cursor:pointer}
+.pill:hover{border-color:var(--keys)}
+.pill[aria-pressed="true"]{background:var(--keys);color:var(--on-hl);border-color:var(--keys)}
+.pill.c[aria-pressed="true"]{background:var(--chords);border-color:var(--chords)}
+.pill.n[aria-pressed="true"]{background:var(--notes);border-color:var(--notes)}
+.pill.r[aria-pressed="true"]{background:var(--rhythm);border-color:var(--rhythm)}
+.btn{font:inherit;font-weight:600;min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--keys);background:var(--keys);color:var(--on-hl);cursor:pointer}
+.btn.ghost{background:transparent;color:var(--keys)}
+.btn:hover{filter:brightness(1.08)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.scroll{overflow-x:auto;max-width:100%}
+/* flow */
+.flow{display:flex;flex-direction:column;gap:0}
+.step{display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px}
+.rail{display:flex;flex-direction:column;align-items:center}
+.dot{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-family:var(--mono);font-weight:500;font-size:.85rem;color:var(--on-hl);flex:none}
+.line{flex:1;width:3px;background:var(--line);margin-block:2px;min-height:14px}
+.step:last-child .line{display:none}
+.step .card{margin-bottom:14px}
+.step.n .dot{background:var(--notes)} .step.k .dot{background:var(--keys)} .step.c .dot{background:var(--chords)} .step.r .dot{background:var(--rhythm)}
+.step.n .card{border-left:5px solid var(--notes)} .step.k .card{border-left:5px solid var(--keys)} .step.c .card{border-left:5px solid var(--chords)} .step.r .card{border-left:5px solid var(--rhythm)}
+.app-line{font-size:.9rem;color:var(--muted);border-top:1px dashed var(--line);padding-top:8px}
+.app-line b{color:var(--fg)}
+/* piano + strips */
+.piano{width:100%;max-width:440px;height:auto;display:block}
+.pw{fill:var(--pw);stroke:var(--line);stroke-width:1.5}
+.pb{fill:var(--pb)}
+.pw.on,.pb.on{fill:var(--hl-soft);stroke:var(--hl);stroke-width:2.5}
+.pw.root,.pb.root{fill:var(--hl);stroke:var(--hl)}
+.pt{font:500 13px var(--mono);text-anchor:middle;fill:var(--fg)}
+.pbtxt{font:500 10px var(--mono);text-anchor:middle;fill:var(--pbt)}
+.pw.root+.pt,.pt.r{fill:var(--on-hl)}
+.hl-keys{--hl:var(--keys);--hl-soft:var(--keys-soft)} .hl-chords{--hl:var(--chords);--hl-soft:var(--chords-soft)} .hl-notes{--hl:var(--notes);--hl-soft:var(--notes-soft)}
+.pb.on{fill:var(--hl)}
+.strip{display:flex;gap:3px;min-width:560px}
+.cell{flex:1 1 0;min-width:0;text-align:center;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:6px 0 5px;font-family:var(--mono);font-size:.85rem}
+.cell small{display:block;font-size:.66rem;color:var(--muted);height:1em}
+.cell.on{background:var(--notes-soft);border-color:var(--notes)}
+.cell.root{background:var(--notes);color:var(--on-hl);border-color:var(--notes)}
+.cell.root small{color:var(--on-hl)}
+.cell.tg{background:var(--chords-soft);border-color:var(--chords)}
+.tagrow{display:flex;gap:3px;min-width:560px;font-family:var(--mono);font-size:.68rem;text-align:center;color:var(--muted);height:1.3em}
+.tagrow span{flex:1 1 0;min-width:0}
+/* key family */
+.fam{display:grid;grid-template-columns:repeat(auto-fit,minmax(138px,1fr));gap:10px}
+.deg{font:inherit;text-align:left;cursor:pointer;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.deg:hover{border-color:var(--chords)}
+.deg[aria-pressed="true"]{border:2px solid var(--chords);background:var(--chords-soft);padding:11px}
+.deg .rn{font-family:var(--mono);font-size:.85rem;color:var(--muted)}
+.deg .cn{font-family:var(--disp);font-weight:800;font-size:1.7rem;line-height:1}
+.deg .stack{display:flex;flex-direction:column;gap:2px}
+.deg .stack span{font-family:var(--mono);font-size:.85rem;background:var(--surface2);border-radius:5px;padding:1px 8px;display:flex;justify-content:space-between}
+.deg .job{font-size:.82rem;color:var(--muted);line-height:1.3}
+.scalerow{display:flex;gap:4px;overflow-x:auto;padding-bottom:4px}
+.scalerow .chip{flex:none;min-width:44px;justify-content:center}
+/* circle */
+.cir{width:100%;max-width:420px;height:auto;display:block;margin-inline:auto}
+.cn-g{cursor:pointer}
+.cn-g circle{fill:var(--surface);stroke:var(--line);stroke-width:1.5;transition:fill .15s}
+.cn-g text{font:600 14px var(--mono);text-anchor:middle;dominant-baseline:central;fill:var(--fg);pointer-events:none}
+.cn-g.in circle{fill:var(--chords-soft);stroke:var(--chords);stroke-width:2.5}
+.cn-g.home circle{fill:var(--chords);stroke:var(--chords)}
+.cn-g.home text{fill:var(--on-hl)}
+.cn-g.dimmed{opacity:.55}
+.cn-g:hover circle{stroke:var(--keys)}
+.wedge{fill:var(--keys-soft);opacity:.7}
+.badge circle{fill:var(--rhythm);stroke:var(--bg);stroke-width:2}
+.badge text{font:700 11px var(--mono);fill:#fff;text-anchor:middle;dominant-baseline:central}
+.ctr{font:800 26px var(--disp);text-anchor:middle;fill:var(--fg)}
+.ctr2{font:500 10px var(--mono);text-anchor:middle;fill:var(--muted)}
+.ring-l{font:500 9px var(--mono);text-anchor:middle;fill:var(--muted);letter-spacing:.08em}
+/* glossary */
+.search{font:inherit;width:100%;min-height:46px;padding:8px 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--fg)}
+.terms{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px}
+.term{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:4px;border-left-width:5px}
+.term b{font-family:var(--disp);font-size:1.08rem}
+.term.n{border-left-color:var(--notes)} .term.k{border-left-color:var(--keys)} .term.c{border-left-color:var(--chords)} .term.r{border-left-color:var(--rhythm)} .term.g{border-left-color:var(--muted)}
+.term p{font-size:.95rem}
+.term .eg{font-family:var(--mono);font-size:.82rem;color:var(--muted)}
+/* app guide */
+.tabbar{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:6px}
+.tabbar a{text-decoration:none;color:var(--fg);text-align:center;padding:10px 2px;border-radius:10px;font-weight:600;font-size:.85rem;background:var(--surface2)}
+.tabbar a:hover{background:var(--keys-soft)}
+.todo{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);cursor:pointer;min-height:48px}
+.todo input{width:22px;height:22px;margin-top:1px;accent-color:var(--keys);flex:none}
+.todo.done span{text-decoration:line-through;color:var(--muted)}
+table.find{width:100%;border-collapse:collapse;font-size:.95rem}
+table.find td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+table.find td:first-child{font-weight:600;width:48%}
+ul.tight{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:4px}
+.callout{background:var(--surface2);border-radius:10px;padding:12px 14px;font-size:.95rem}
+.sec-n{border-top:5px solid var(--notes)} .sec-k{border-top:5px solid var(--keys)} .sec-c{border-top:5px solid var(--chords)} .sec-r{border-top:5px solid var(--rhythm)}
+footer{color:var(--muted);font-size:.85rem;padding-top:8px}
+@media (max-width:520px){
+  .tabbar a{font-size:.76rem}
+  .point{flex-direction:column;gap:8px}
+  table.find td:first-child{width:auto}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+[hidden]{display:none!important}
+body::before{display:none}
+.top{padding-block:14px 10px}
+</style>
+
+</head><body>
+<header class="top"><div class="wrap">
+  <p class="eyebrow">In the app</p>
+  <h1>Whatisanote Field Guide</h1>
+  <p class="sub">A tour of the app, music theory with pictures, and a dictionary. Skim it. Skip anything. Come back any time.</p>
+</div></header>
+<nav class="tabs" aria-label="Guide sections"><div class="wrap tabs-in">
+  <a href="#start">Start here</a>
+  <a href="#app">App tour</a>
+  <a href="#map">Big map</a>
+  <a href="#notes">Notes &amp; keys</a>
+  <a href="#chords">Chords</a>
+  <a href="#circle">Fifths &amp; fourths</a>
+  <a href="#words">Words</a>
+</div></nav>
+
+<main class="wrap">
+
+<!-- ============ START ============ -->
+<section id="start" class="view">
+  <h2>Music is 5 ideas stacked</h2>
+  <div class="point"><span class="tag">30 sec</span><p>You already know the 12 notes on the fretboard. Everything else is a way of <b>choosing</b> some of them and <b>stacking</b> them. Read the five cards. That is the whole map.</p></div>
+
+  <div class="grid">
+    <div class="card sec-n"><span class="label">1 · Notes</span><h3>There are only 12</h3>
+      <p>C, C♯, D, D♯, E, F, F♯, G, G♯, A, A♯, B. Then it starts over (an octave). One fret = one step.</p>
+      <a class="go" href="#notes">See the 12 →</a></div>
+    <div class="card sec-k"><span class="label">2 · Keys</span><h3>A key picks 7 of them</h3>
+      <p>Like picking a palette before you paint. The 7 notes fit together, and one of them feels like home.</p>
+      <a class="go" href="#notes">Build a key →</a></div>
+    <div class="card sec-c"><span class="label">3 · Chords</span><h3>Chords are stacked notes</h3>
+      <p>Take a note from the key, skip one, take one, skip one, take one. That is a chord.</p>
+      <a class="go" href="#chords">Stack a chord →</a></div>
+    <div class="card sec-c"><span class="label">4 · Jobs</span><h3>Each chord has a job</h3>
+      <p>Home, lift, tension, sad cousin. A song leaves home and comes back. That is the feeling you hear.</p>
+      <a class="go" href="#chords">Meet the 7 chords →</a></div>
+    <div class="card sec-k"><span class="label">5 · The map</span><h3>Fifths &amp; fourths</h3>
+      <p>The circle shows which keys and chords are neighbours. Neighbours sound good together.</p>
+      <a class="go" href="#circle">Open the circle →</a></div>
+  </div>
+
+  <h2>Where do you want to go?</h2>
+  <div class="grid sm">
+    <a class="card" href="#app" style="text-decoration:none;color:inherit"><h3>I want to use the app</h3><p class="muted small">Six tabs. What each one is for.</p></a>
+    <a class="card" href="#map" style="text-decoration:none;color:inherit"><h3>I want the big picture</h3><p class="muted small">One flow chart, notes to song.</p></a>
+    <a class="card" href="#words" style="text-decoration:none;color:inherit"><h3>I forgot a word</h3><p class="muted small">Searchable dictionary, plain English.</p></a>
+  </div>
+
+  <div class="callout"><b>How this guide is built.</b> One tab, one idea. Every tab opens with a 30-second box. Pictures first, words second. Colours are a code: <span class="dotc" style="background:var(--notes)"></span>notes <span class="dotc" style="background:var(--keys)"></span>keys <span class="dotc" style="background:var(--chords)"></span>chords <span class="dotc" style="background:var(--rhythm)"></span>rhythm. Tap anything that looks tappable. Some of it plays sound.</div>
+</section>
+
+<!-- ============ APP ============ -->
+<section id="app" class="view" hidden>
+  <h2>The app in six tabs</h2>
+  <div class="point"><span class="tag">30 sec</span><p>Along the top you have <b>Chart, Lyrics, Play, Riffs, Prep, More</b>. Chart is for learning a song. Lyrics is for singing it. Play is for jamming and recording. Riffs is for inventing. Prep is for practice habits. More is for songs and settings.</p></div>
+
+  <div class="tabbar" aria-hidden="true"><a>Chart</a><a>Lyrics</a><a>Play</a><a>Riffs</a><a>Prep</a><a>More</a></div>
+
+  <h3>Find it fast: I want to…</h3>
+  <div class="card scroll"><table class="find"><tbody>
+    <tr><td>Learn a song's chords</td><td><b>Chart</b> → Song map, then Chord shapes</td></tr>
+    <tr><td>Move a song to my voice</td><td><b>Chart</b> → Find my key</td></tr>
+    <tr><td>Play along using a capo</td><td><b>Chart</b> → Key and Capo menus. Shapes update.</td></tr>
+    <tr><td>Get faster at changing chords</td><td><b>Chart</b> → Chord change drill</td></tr>
+    <tr><td>Find the key of a record</td><td><b>Chart</b> → Find my key → Listen for the key</td></tr>
+    <tr><td>Memorize the words</td><td><b>Lyrics</b> → Memorize, Follow line</td></tr>
+    <tr><td>Jam to a band sound</td><td><b>Play</b> → Backing track</td></tr>
+    <tr><td>Hear how steady I am</td><td><b>Play</b> → Record a take → timing report</td></tr>
+    <tr><td>Make up a riff</td><td><b>Riffs</b> → Riff Lab</td></tr>
+    <tr><td>Tune the guitar</td><td><b>Riffs</b> → Tuner</td></tr>
+    <tr><td>Know what to practice today</td><td><b>Prep</b> → Practice plan</td></tr>
+    <tr><td>Add a song that is not there</td><td><b>More</b> → Add a song from a pasted chart</td></tr>
+    <tr><td>Back everything up</td><td><b>More</b> → Back up</td></tr>
+  </tbody></table></div>
+
+  <h3>What is in each tab</h3>
+  <div class="grid">
+    <div class="card sec-c"><h3>Chart</h3><p class="muted small">Learn the song.</p>
+      <ul class="tight small"><li><b>Song tabs, Key, Capo</b>. Pick a song, change the key, add a capo.</li><li><b>Find my key</b>. Fit the song to your voice, or listen to a record.</li><li><b>Song map</b>. Sections and chords as chips.</li><li><b>Play along</b>. Walks the chords while you play. The mic can check them.</li><li><b>Strumming</b>, <b>Chord shapes</b>, <b>Chord change drill</b>, <b>Metronome</b>.</li></ul></div>
+    <div class="card sec-k"><h3>Lyrics</h3><p class="muted small">Sing the song.</p>
+      <ul class="tight small"><li>Words with chords above them.</li><li>Auto-scroll at your pace.</li><li><b>Memorize</b> hides words a bit at a time.</li><li><b>Follow line</b> dims everything except where you are.</li></ul></div>
+    <div class="card sec-r"><h3>Play</h3><p class="muted small">Jam and record.</p>
+      <ul class="tight small"><li><b>Backing track</b>. Chords, bass and drums. Choose styles and time signatures.</li><li><b>Record a take</b>. Then open the timing report: tempo drift and rushed bars.</li></ul></div>
+    <div class="card sec-n"><h3>Riffs</h3><p class="muted small">Invent. This is the Riff Lab.</p>
+      <ul class="tight small"><li><b>Tuner</b> and <b>Fretboard trainer</b> (mic-checked).</li><li>Pick a <b>progression</b> and key. 25 to choose from, plus your own.</li><li>The <b>fretboard lights up</b>. Switch to chord tones only.</li><li><b>Your riff</b>: a 16-step grid. Count-in, capo, loop a bar, tap tempo, chord sounds.</li></ul></div>
+    <div class="card sec-r"><h3>Prep</h3><p class="muted small">Build the habit.</p>
+      <ul class="tight small"><li><b>Practice log</b>. Streak, minutes, ten-week calendar, timer.</li><li><b>Practice plan</b>. Four things, about nine minutes, picked from what you skipped longest.</li><li><b>Listen &amp; links</b> and <b>Open mic night</b>.</li></ul></div>
+    <div class="card"><h3>More</h3><p class="muted small">Songs and settings.</p>
+      <ul class="tight small"><li><b>Songs</b>: your list.</li><li><b>Add a song from a pasted chart</b>. Paste chords above words, or in [brackets].</li><li><b>Back up</b> your data. <b>About</b> shows the version.</li></ul></div>
+  </div>
+
+  <h3>Your first 10 minutes</h3>
+  <p class="muted small">Tick as you go. Your ticks are saved on this device.</p>
+  <div id="todos" class="flow" style="gap:8px"></div>
+
+  <div class="grid">
+    <div class="card"><h3>Updating the Mac app</h3>
+      <ul class="tight small"><li>Quit with <span class="mono">Cmd+Q</span>, then reopen.</li><li>Wait about 10 seconds for "A new version of the app is ready".</li><li>Click <b>Update</b>. No toast? Hard-reload the site in a browser.</li></ul></div>
+    <div class="card"><h3>Good to know</h3>
+      <ul class="tight small"><li>Everything stays on your device. Nothing is uploaded.</li><li>Mic features work best in a quiet room. They are best-effort, so a busy record can fool the key finder.</li><li>Back up before switching devices.</li></ul></div>
+  </div>
+</section>
+
+<!-- ============ MAP ============ -->
+<section id="map" class="view" hidden>
+  <h2>The whole thing in one flow</h2>
+  <div class="point"><span class="tag">30 sec</span><p>Follow the line down. Each box feeds the next. If you are ever lost in a song, find which box you are in and read just that one.</p></div>
+
+  <div class="flow">
+    <div class="step n"><div class="rail"><div class="dot">1</div><div class="line"></div></div>
+      <div class="card"><span class="label">Notes</span><h3>12 notes, then it repeats</h3>
+        <div class="chips"><span class="chip n">C</span><span class="chip n">C♯</span><span class="chip n">D</span><span class="chip n">D♯</span><span class="chip n">E</span><span class="chip n">F</span><span class="chip n">F♯</span><span class="chip n">G</span><span class="chip n">G♯</span><span class="chip n">A</span><span class="chip n">A♯</span><span class="chip n">B</span></div>
+        <p class="app-line"><b>In the app:</b> Riffs → Tuner, Fretboard trainer. <a class="go" href="#notes">Go deeper →</a></p></div></div>
+    <div class="step n"><div class="rail"><div class="dot">2</div><div class="line"></div></div>
+      <div class="card"><span class="label">Steps</span><h3>Distance is counted in frets</h3>
+        <div class="chips"><span class="chip n">half step = 1 fret</span><span class="chip n">whole step = 2 frets</span></div>
+        <p class="muted small">Every pattern in music is just a list of half and whole steps.</p></div></div>
+    <div class="step k"><div class="rail"><div class="dot">3</div><div class="line"></div></div>
+      <div class="card"><span class="label">Key</span><h3>A step pattern makes 7 notes that fit</h3>
+        <div class="chips"><span class="chip k">Major: W W H W W W H</span><span class="chip k">Minor: W H W W H W W</span></div>
+        <p class="muted small">Start the pattern anywhere. That start note is home.</p>
+        <p class="app-line"><b>In the app:</b> Chart → Key menu, Find my key. <a class="go" href="#notes">Go deeper →</a></p></div></div>
+    <div class="step c"><div class="rail"><div class="dot">4</div><div class="line"></div></div>
+      <div class="card"><span class="label">Chords</span><h3>Skip a note, take a note</h3>
+        <div class="chips"><span class="chip k">C D E F G A B</span><span class="chip">→ 1 · 3 · 5 →</span><span class="chip c">C E G</span></div>
+        <p class="muted small">Do that from each of the 7 notes and you get the 7 chords of the key.</p>
+        <p class="app-line"><b>In the app:</b> Chart → Chord shapes. Riffs → Chord shape buttons. <a class="go" href="#chords">Go deeper →</a></p></div></div>
+    <div class="step c"><div class="rail"><div class="dot">5</div><div class="line"></div></div>
+      <div class="card"><span class="label">Jobs</span><h3>Each chord has a job</h3>
+        <div class="chips"><span class="chip c">I home</span><span class="chip c">IV lift</span><span class="chip c">V tension</span><span class="chip c">vi sad cousin</span></div>
+        <p class="muted small">Tension wants to go home. Lift leaves home gently. That pull is the story.</p></div></div>
+    <div class="step c"><div class="rail"><div class="dot">6</div><div class="line"></div></div>
+      <div class="card"><span class="label">Progression</span><h3>Order them into a loop</h3>
+        <div class="chips"><span class="chip c">I – IV – V</span><span class="chip c">I – V – vi – IV</span><span class="chip c">ii – V – I</span></div>
+        <p class="muted small">Most songs reuse a handful of loops. Learn the loop and you know hundreds of songs.</p>
+        <p class="app-line"><b>In the app:</b> Chart → Song map. Riffs → progression menu. <a class="go" href="#circle">The circle explains why they work →</a></p></div></div>
+    <div class="step r"><div class="rail"><div class="dot">7</div><div class="line"></div></div>
+      <div class="card"><span class="label">Rhythm</span><h3>Give it a pulse</h3>
+        <div class="chips"><span class="chip r">beat</span><span class="chip r">bar = 4 beats</span><span class="chip r">strum pattern</span></div>
+        <p class="app-line"><b>In the app:</b> Chart → Metronome, Strumming. Play → Backing track.</p></div></div>
+    <div class="step k"><div class="rail"><div class="dot">8</div><div class="line"></div></div>
+      <div class="card"><span class="label">Song</span><h3>Chords + rhythm + a tune on top</h3>
+        <p class="muted small">The tune and your riffs are made of the notes of the key, steered by the chord that is playing.</p>
+        <p class="app-line"><b>In the app:</b> Riffs → Your riff. Chart → Play along.</p></div></div>
+  </div>
+
+  <h3>Making a riff: what do I play right now?</h3>
+  <div class="flow">
+    <div class="step n"><div class="rail"><div class="dot">?</div><div class="line"></div></div>
+      <div class="card"><h3>Which chord is playing?</h3><p class="muted small">Riffs shows it lit up on the fretboard.</p></div></div>
+    <div class="step c"><div class="rail"><div class="dot">A</div><div class="line"></div></div>
+      <div class="card"><h3>Land on a chord tone</h3><p class="muted small">Use the root, 3rd or 5th on the strong beats. These can never sound wrong. Use "Chord tones only" view.</p></div></div>
+    <div class="step k"><div class="rail"><div class="dot">B</div><div class="line"></div></div>
+      <div class="card"><h3>Fill the gaps with other notes from the key</h3><p class="muted small">Walk between the chord tones. The pentatonic scale is the safest set.</p></div></div>
+    <div class="step r"><div class="rail"><div class="dot">C</div><div class="line"></div></div>
+      <div class="card"><h3>Want spice? Step outside, then come back</h3><p class="muted small">One fret off the key sounds tense. Resolve it onto a chord tone and it sounds on purpose.</p></div></div>
+  </div>
+
+  <div class="card"><h3>The map behind steps 3 to 6</h3><p>The <b>circle of fifths</b> shows which keys and chords are neighbours.</p><a class="go" href="#circle">Open the circle →</a></div>
+</section>
+
+<!-- ============ NOTES ============ -->
+<section id="notes" class="view" hidden>
+  <h2>Notes and keys</h2>
+  <div class="point"><span class="tag">30 sec</span><p>There are <b>12 notes</b>. A <b>key</b> is 7 of them, picked by a <b>step pattern</b>. Pick a key below and see the 7 light up.</p></div>
+
+  <div class="card sec-n">
+    <h3>The 12 notes, on a piano</h3>
+    <div id="pianoAll" class="hl-notes"></div>
+    <p class="muted small">Black keys have two names (C♯ is also D♭). There is no black key between E and F or B and C. Those are plain half steps.</p>
+  </div>
+
+  <div class="card sec-n">
+    <h3>The same 12 on one guitar string</h3>
+    <div class="row" id="strPick"></div>
+    <div class="scroll"><div id="strStrip"></div></div>
+    <p class="muted small">Open string, then each fret is the next note. Fret 12 is the same note as open, one octave up.</p>
+  </div>
+
+  <div class="card sec-k">
+    <h3>Build a key</h3>
+    <div class="row" id="pickA"></div>
+    <div id="keyChips" class="chips"></div>
+    <div id="stepChips" class="chips"></div>
+    <div id="pianoKey" class="hl-keys"></div>
+    <div class="row"><button class="btn" id="playScale" type="button">Play the scale</button><span class="muted small" id="relNote"></span></div>
+  </div>
+
+  <div class="grid">
+    <div class="card"><span class="label">Major pattern</span><h3>Bright</h3><p class="mono">W W H W W W H</p><p class="muted small">Do-re-mi. Happy, open. Start on C and you get all white keys.</p></div>
+    <div class="card"><span class="label">Minor pattern</span><h3>Darker</h3><p class="mono">W H W W H W W</p><p class="muted small">Moodier. Start on A and you get all white keys. A minor is C major's <b>relative minor</b>: same notes, different home.</p></div>
+  </div>
+</section>
+
+<!-- ============ CHORDS ============ -->
+<section id="chords" class="view" hidden>
+  <h2>How chords are made</h2>
+  <div class="point"><span class="tag">30 sec</span><p>A chord is <b>every other note</b> of the scale: take one, skip one, take one, skip one, take one. Start on a different note and you get a different chord. Tap a chord below to see it and hear it.</p></div>
+
+  <div class="card sec-k"><h3>Your key</h3><div class="row" id="pickB"></div></div>
+
+  <div class="card sec-c">
+    <h3>Step 1: the scale, in a row</h3>
+    <p class="muted small">Take, skip, take, skip, take. The amber ones are the chord you picked.</p>
+    <div id="skipRow" class="scalerow"></div>
+  </div>
+
+  <div class="card sec-c">
+    <h3>Step 2: the 7 chords of the key</h3>
+    <p class="muted small">Tap one. Stacks read bottom to top: root, third, fifth.</p>
+    <div id="fam" class="fam"></div>
+    <div id="nash" class="muted small"></div>
+  </div>
+
+  <div class="card sec-c">
+    <h3 id="detailTitle">The chord you picked</h3>
+    <div id="pianoChord" class="hl-chords"></div>
+    <div class="row"><button class="btn" id="playChord" type="button">Hear it</button></div>
+  </div>
+
+  <div class="card sec-c">
+    <h3>Why major sounds happy and minor sounds sad</h3>
+    <p>Only the middle note moves. The <b>third</b> is 4 half steps up for major, 3 for minor. One fret changes the mood.</p>
+    <div class="scroll"><div id="ruleMaj"></div></div>
+    <div class="scroll"><div id="ruleMin"></div></div>
+  </div>
+
+  <div class="card sec-c">
+    <h3>Chord builder: make any chord</h3>
+    <div class="row" id="cbRoot"></div>
+    <div class="row" id="cbType"></div>
+    <div style="display:flex;gap:14px;align-items:baseline;flex-wrap:wrap"><span id="cbName" style="font-family:var(--disp);font-weight:800;font-size:2.2rem;line-height:1"></span><span id="cbFormula" class="mono muted"></span></div>
+    <div id="cbNotes" class="chips"></div>
+    <div id="cbFeel" class="muted small"></div>
+    <div id="pianoBuild" class="hl-chords"></div>
+    <div class="row"><button class="btn" id="cbPlay" type="button">Hear it</button></div>
+  </div>
+
+  <div class="card sec-c">
+    <h3>Chords in a row: progressions</h3>
+    <p class="muted small">Numbers mean "which chord of the key". They work in every key.</p>
+    <div class="row" id="progPick"></div>
+    <div id="progOut" class="chips"></div>
+    <div class="row"><button class="btn" id="progPlay" type="button">Hear the loop</button></div>
+  </div>
+</section>
+
+<!-- ============ CIRCLE ============ -->
+<section id="circle" class="view" hidden>
+  <h2>Fifths and fourths</h2>
+  <div class="point"><span class="tag">30 sec</span><p>A <b>fifth</b> is 7 frets up. A <b>fourth</b> is 5 frets up. They add to 12, so a fifth up is the same note as a fourth down. The <b>circle</b> lines up all 12 keys by fifths. Pick a key and the six chords that belong to it light up as one wedge.</p></div>
+
+  <div class="card sec-n">
+    <h3>Same two notes, flipped</h3>
+    <div class="scroll"><div id="tagInt" class="tagrow"></div><div id="intStrip"></div></div>
+    <div id="intText" class="muted small"></div>
+  </div>
+
+  <div class="card sec-k">
+    <div class="row" style="justify-content:space-between">
+      <h3>The circle</h3>
+      <div class="row"><button class="pill" id="mFifths" aria-pressed="true" type="button">Fifths</button><button class="pill" id="mFourths" aria-pressed="false" type="button">Fourths</button></div>
+    </div>
+    <p class="muted small">Tap a key. Outer ring = major keys. Inner ring = their relative minors. Fourths is the same ring, mirrored.</p>
+    <svg id="cir" class="cir" viewBox="-150 -150 300 300" role="group" aria-label="Circle of fifths"></svg>
+    <div id="cirInfo" class="callout"></div>
+    <div class="row" id="cirProg"></div>
+    <div id="cirProgOut" class="chips"></div>
+    <div class="row"><button class="btn" id="cirPlay" type="button">Hear the chords</button></div>
+  </div>
+
+  <div class="grid">
+    <div class="card sec-k"><h3>Neighbours are friends</h3><p class="muted small">Next-door keys share 6 of their 7 notes. That is why songs hop between them so easily.</p></div>
+    <div class="card sec-c"><h3>Your key is a wedge</h3><p class="muted small">The key's chord on the outer ring, one neighbour each side, plus the three minors inside. Those six are 90% of most songs.</p></div>
+    <div class="card sec-r"><h3>Clockwise adds a sharp</h3><p class="muted small">Each step clockwise (up a fifth) adds one sharp. Each step the other way adds one flat.</p></div>
+    <div class="card sec-n"><h3>Down a fifth feels like going home</h3><p class="muted small">V to I, and ii to V, each fall a fifth. That falling motion is why the loops sound finished.</p></div>
+  </div>
+</section>
+
+<!-- ============ WORDS ============ -->
+<section id="words" class="view" hidden>
+  <h2>Words, in plain English</h2>
+  <div class="point"><span class="tag">30 sec</span><p>Type to search, or tap a colour to filter. Each word gets one or two short sentences.</p></div>
+  <input id="q" class="search" type="search" placeholder="Search: capo, fifth, bar, tension…" aria-label="Search words" autocomplete="off">
+  <div class="row" id="catPick"></div>
+  <div class="muted small" id="wcount"></div>
+  <div class="terms" id="terms"></div>
+</section>
+
+<footer>Made for the Whatisanote app. Sounds on this page play only after you tap a button.</footer>
+</main>
+
+<script>
+(function(){
+'use strict';
+var IDS=['start','app','map','notes','chords','circle','words'];
+function route(){
+  var h=(location.hash||'').slice(1); if(IDS.indexOf(h)<0)h='start';
+  IDS.forEach(function(id){var s=document.getElementById(id); if(s)s.hidden=(id!==h);});
+  document.querySelectorAll('.tabs a').forEach(function(a){
+    var on=a.getAttribute('href')==='#'+h; if(on)a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current');
+    if(on&&a.scrollIntoView)a.scrollIntoView({inline:'center',block:'nearest'});
+  });
+  window.scrollTo(0,0);
+}
+window.addEventListener('hashchange',route);
+
+/* ---------- note math ---------- */
+var LET=['C','D','E','F','G','A','B'], NAT=[0,2,4,5,7,9,11];
+var MAJ=[0,2,4,5,7,9,11], MIN=[0,2,3,5,7,8,10];
+var SHARP=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
+var FLAT=['C','D♭','D','E♭','E','F','G♭','G','A♭','A','B♭','B'];
+function acc(n){return n===0?'':n>0?new Array(n+1).join('♯'):new Array(-n+1).join('♭');}
+function spell(li,pc){var nat=NAT[((li%7)+7)%7];var d=(((pc-nat)%12)+12)%12;if(d>6)d-=12;return LET[((li%7)+7)%7]+acc(d);}
+function parse(name){var li=LET.indexOf(name[0]);var a=0;for(var i=1;i<name.length;i++){if(name[i]==='♯'||name[i]==='#')a++;else if(name[i]==='♭'||name[i]==='b')a--;}return {li:li,pc:(((NAT[li]+a)%12)+12)%12};}
+var MAJROOTS=['C','D♭','D','E♭','E','F','F♯','G','A♭','A','B♭','B'];
+var MINROOTS=['C','C♯','D','E♭','E','F','F♯','G','G♯','A','B♭','B'];
+function scaleOf(root,mode){var p=parse(root),S=mode==='minor'?MIN:MAJ,pcs=[],names=[];for(var i=0;i<7;i++){var pc=(p.pc+S[i])%12;pcs.push(pc);names.push(spell(p.li+i,pc));}return {pcs:pcs,names:names,S:S};}
+function el(h){var d=document.createElement('div');d.innerHTML=h;return d.firstElementChild;}
+function $(id){return document.getElementById(id);}
+
+/* ---------- sound ---------- */
+var AC=null;
+function ac(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();}catch(e){AC=null;}return AC;}
+function hz(m){return 440*Math.pow(2,(m-69)/12);}
+function tone(m,t0,dur,vol){var a=ac();if(!a)return;var o=a.createOscillator(),g=a.createGain();o.type='triangle';o.frequency.value=hz(m);g.gain.setValueAtTime(0.0001,t0);g.gain.linearRampToValueAtTime(vol,t0+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);o.connect(g);g.connect(a.destination);o.start(t0);o.stop(t0+dur+0.05);}
+function playChord(rootPc,offs,t0,dur){var base=48+rootPc;offs.forEach(function(o){tone(base+o,t0,dur,0.11);});}
+
+/* ---------- piano ---------- */
+function piano(host,map){
+  var WK=[0,2,4,5,7,9,11,12],BK=[[1,0],[3,1],[6,3],[8,4],[10,5]],w=44,h=130,bw=28,bh=80;
+  var s='<svg class="piano" viewBox="0 0 '+(w*8)+' '+(h+4)+'" role="img" aria-label="Piano keys, one octave">';
+  WK.forEach(function(pc,i){var m=map[pc%12];var cls='pw'+(m?(m.k==='root'?' root':' on'):'');
+    s+='<rect x="'+(i*w)+'" y="2" width="'+w+'" height="'+h+'" rx="4" class="'+cls+'"/>';
+    if(m)s+='<text x="'+(i*w+w/2)+'" y="'+(h-10)+'" class="pt'+(m.k==='root'?' r':'')+'">'+m.t+'</text>';});
+  BK.forEach(function(b){var pc=b[0],m=map[pc];var x=(b[1]+1)*w-bw/2;var cls='pb'+(m?(m.k==='root'?' root':' on'):'');
+    s+='<rect x="'+x+'" y="2" width="'+bw+'" height="'+bh+'" rx="3" class="'+cls+'"/>';
+    if(m){s+='<text x="'+(x+bw/2)+'" y="'+(bh-24)+'" class="pbtxt" style="fill:'+(m.k==='root'?'var(--on-hl)':'var(--on-hl)')+'">'+m.t+'</text>';if(m.t2)s+='<text x="'+(x+bw/2)+'" y="'+(bh-11)+'" class="pbtxt" style="fill:var(--on-hl)">'+m.t2+'</text>';}});
+  host.innerHTML=s+'</svg>';
+}
+
+/* ---------- strips ---------- */
+function strip(host,startPc,marks,tags){
+  var s='<div class="strip">';
+  for(var f=0;f<=12;f++){var pc=(startPc+f)%12;var mk=marks&&marks[f];var cls='cell'+(mk?' '+mk:'');
+    s+='<div class="'+cls+'"><small>'+(f===0?'open':f)+'</small>'+SHARP[pc]+'</div>';}
+  host.innerHTML=s+'</div>';
+}
+
+/* ---------- shared key state ---------- */
+var K={root:'C',mode:'major',deg:0};
+var pickers=[];
+function mkPicker(host){
+  host.innerHTML='';
+  var mm=el('<div class="row" style="margin-right:8px"></div>');
+  ['major','minor'].forEach(function(m){var b=el('<button class="pill k" type="button" aria-pressed="'+(K.mode===m)+'">'+(m==='major'?'Major':'Minor')+'</button>');
+    b.onclick=function(){K.mode=m;var list=m==='major'?MAJROOTS:MINROOTS;if(list.indexOf(K.root)<0){var p=parse(K.root);var cand=list.filter(function(n){return parse(n).pc===p.pc;});K.root=cand[0]||'C';}K.deg=0;renderAll();};mm.appendChild(b);});
+  host.appendChild(mm);
+  var list=K.mode==='major'?MAJROOTS:MINROOTS;
+  list.forEach(function(n){var b=el('<button class="pill k" type="button" aria-pressed="'+(K.root===n)+'">'+n+'</button>');
+    b.onclick=function(){K.root=n;renderAll();};host.appendChild(b);});
+}
+var JOBS_MAJ=['Home. Everything settles here.','Launch pad. Often leads to V.','Floaty. A soft stand-in for home.','Lift. Leaves home, bright and open.','Tension. Pulls hard back home.','Sad cousin. Shares notes with the relative minor.','Spicy and rare. V7 usually does this job.'];
+var JOBS_MIN=['Home. Dark and settled.','Wobbly. Rare and tense.','Bright relief. The relative major.','Moody lift. Leaves home, stays dark.','Soft pull. Many songs swap in a major V for a harder pull.','Warm swell. Big and hopeful.','Rock push. Wide open.'];
+function family(){
+  var sc=scaleOf(K.root,K.mode),out=[],RN=['I','II','III','IV','V','VI','VII'];
+  for(var i=0;i<7;i++){
+    var idx=[i,(i+2)%7,(i+4)%7];var pcs=idx.map(function(j){return sc.pcs[j];});
+    var s3=(pcs[1]-pcs[0]+12)%12,s5=(pcs[2]-pcs[0]+12)%12,q,sfx;
+    if(s3===4&&s5===7){q='maj';sfx='';}else if(s3===3&&s5===7){q='min';sfx='m';}else if(s3===3&&s5===6){q='dim';sfx='dim';}else{q='aug';sfx='aug';}
+    var d=sc.S[i]-MAJ[i];var pre=d<0?'♭':d>0?'♯':'';
+    var rn=pre+(q==='min'||q==='dim'?RN[i].toLowerCase():RN[i])+(q==='dim'?'°':q==='aug'?'+':'');
+    var nash=(i+1)+(q==='min'?'m':q==='dim'?'°':'');
+    out.push({i:i,names:idx.map(function(j){return sc.names[j];}),pcs:pcs,name:sc.names[i]+sfx,rn:rn,nash:nash,q:q,offs:[0,s3,s5],job:(K.mode==='major'?JOBS_MAJ:JOBS_MIN)[i]});
+  }
+  return out;
+}
+
+/* ---------- Notes tab ---------- */
+var STRINGS=[['Low E',4],['A',9],['D',2],['G',7],['B',11],['High e',4]],strSel=0;
+function renderStrings(){
+  var host=$('strPick');host.innerHTML='';
+  STRINGS.forEach(function(s,i){var b=el('<button class="pill n" type="button" aria-pressed="'+(i===strSel)+'">'+s[0]+'</button>');b.onclick=function(){strSel=i;renderStrings();};host.appendChild(b);});
+  var marks={0:'root',12:'root'};strip($('strStrip'),STRINGS[strSel][1],marks);
+}
+function renderNotes(){
+  var all={};for(var pc=0;pc<12;pc++){var black=[1,3,6,8,10].indexOf(pc)>=0;all[pc]=black?{t:SHARP[pc],t2:FLAT[pc],k:'on'}:{t:SHARP[pc],k:'on'};}
+  piano($('pianoAll'),all);
+  var sc=scaleOf(K.root,K.mode);
+  var map={};sc.pcs.forEach(function(pc,i){map[pc]={t:sc.names[i],k:i===0?'root':'on'};});
+  piano($('pianoKey'),map);
+  var kc=$('keyChips');kc.innerHTML='';sc.names.forEach(function(n,i){kc.appendChild(el('<span class="chip k">'+(i+1)+' · '+n+'</span>'));});
+  var steps=[];for(var i=0;i<7;i++){var d=((i<6?sc.S[i+1]:12)-sc.S[i]);steps.push(d===2?'W':'H');}
+  var sc2=$('stepChips');sc2.innerHTML='<span class="label" style="align-self:center">steps</span>';steps.forEach(function(s){sc2.appendChild(el('<span class="chip '+(s==='W'?'n':'r')+'">'+(s==='W'?'W whole':'H half')+'</span>'));});
+  var rel;if(K.mode==='major'){var r=scaleOf(K.root,'major');rel=r.names[5]+' minor';}else{rel=scaleOf(K.root,'minor').names[2]+' major';}
+  $('playScale').onclick=function(){var a=ac();if(!a)return;var t=a.currentTime+0.05,base=60+(sc.pcs[0]>6?sc.pcs[0]-12:sc.pcs[0]);sc.S.concat([12]).forEach(function(o,i){tone(base+o,t+i*0.38,0.5,0.14);});};
+  $('relNote').textContent='Same 7 notes as '+rel+' (its relative '+(K.mode==='major'?'minor':'major')+').';
+}
+
+/* ---------- Chords tab ---------- */
+function renderChords(){
+  var fam=family(),sc=scaleOf(K.root,K.mode),cur=fam[K.deg];
+  // skip row
+  var sr=$('skipRow');sr.innerHTML='';
+  var pick={};[0,2,4].forEach(function(o){pick[K.deg+o]=o===0?'root':'on';});
+  for(var i=0;i<11;i++){var n=sc.names[i%7];var role=pick[i];var cls='chip'+(role?' c':' dim');
+    sr.appendChild(el('<span class="'+cls+'" title="scale note '+((i%7)+1)+'">'+n+(role==='root'?' · R':role?(i-K.deg===2?' · 3':' · 5'):'')+'</span>'));}
+  // family
+  var fh=$('fam');fh.innerHTML='';
+  fam.forEach(function(c){
+    var b=el('<button class="deg" type="button" aria-pressed="'+(c.i===K.deg)+'"><span class="rn">'+c.rn+'</span><span class="cn">'+c.name+'</span><span class="stack"><span><i style="font-style:normal;color:var(--muted)">5</i>'+c.names[2]+'</span><span><i style="font-style:normal;color:var(--muted)">3</i>'+c.names[1]+'</span><span><i style="font-style:normal;color:var(--muted)">R</i>'+c.names[0]+'</span></span><span class="job">'+c.job+'</span></button>');
+    b.onclick=function(){K.deg=c.i;renderChords();playChord(c.pcs[0],c.offs,ac()?ac().currentTime+0.02:0,1.4);};
+    fh.appendChild(b);});
+  $('nash').innerHTML=K.mode==='major'?'The app writes chords as numbers: <span class="mono">'+fam.map(function(c){return c.nash;}).join('  ')+'</span>. Same song, any key.':'In minor, the chords are the same family as the relative major, just starting from a different home.';
+  // detail
+  var map={};cur.pcs.forEach(function(pc,i){map[pc]={t:cur.names[i],k:i===0?'root':'on'};});
+  piano($('pianoChord'),map);
+  $('detailTitle').textContent=cur.name+' ('+cur.rn+'): notes '+cur.names.join(' – ');
+  $('playChord').onclick=function(){playChord(cur.pcs[0],cur.offs,ac()?ac().currentTime+0.02:0,1.6);};
+  // rulers
+  function ruler(host,third){var marks={0:'tg'};marks[third]='tg';marks[7]='tg';var h='<div class="strip">';var r=parse(K.root).pc;
+    for(var f=0;f<=7;f++){var cls='cell'+(marks[f]!==undefined?' tg':'');var lab=f===0?'R':f===third?'3rd':f===7?'5th':'';h+='<div class="'+cls+'"><small>'+lab+'</small>'+f+'</div>';}
+    host.innerHTML='<div class="label" style="margin:4px 0">'+(third===4?'Major: third at 4':'Minor: third at 3')+' half steps</div>'+h+'</div>';}
+  ruler($('ruleMaj'),4);ruler($('ruleMin'),3);
+  renderBuilder();renderProg();
+}
+var CB={root:'C',type:'maj'};
+var TYPES=[
+ {id:'maj',n:'Major',s:'',iv:[[0,0],[4,2],[7,4]],f:'1 3 5',feel:'Bright and settled.'},
+ {id:'min',n:'Minor',s:'m',iv:[[0,0],[3,2],[7,4]],f:'1 ♭3 5',feel:'Darker, more serious.'},
+ {id:'dom7',n:'7',s:'7',iv:[[0,0],[4,2],[7,4],[10,6]],f:'1 3 5 ♭7',feel:'Bluesy. Wants to resolve.'},
+ {id:'maj7',n:'Major 7',s:'maj7',iv:[[0,0],[4,2],[7,4],[11,6]],f:'1 3 5 7',feel:'Dreamy and smooth.'},
+ {id:'min7',n:'Minor 7',s:'m7',iv:[[0,0],[3,2],[7,4],[10,6]],f:'1 ♭3 5 ♭7',feel:'Mellow. Soul and jazz.'},
+ {id:'sus2',n:'Sus2',s:'sus2',iv:[[0,0],[2,1],[7,4]],f:'1 2 5',feel:'Open and floating. No third.'},
+ {id:'sus4',n:'Sus4',s:'sus4',iv:[[0,0],[5,3],[7,4]],f:'1 4 5',feel:'Hanging. Wants to drop to the third.'},
+ {id:'dim',n:'Dim',s:'dim',iv:[[0,0],[3,2],[6,4]],f:'1 ♭3 ♭5',feel:'Tense and unstable.'},
+ {id:'aug',n:'Aug',s:'aug',iv:[[0,0],[4,2],[8,4]],f:'1 3 ♯5',feel:'Strange and wandering.'}
+];
+function renderBuilder(){
+  var rr=$('cbRoot');rr.innerHTML='';MAJROOTS.forEach(function(n){var b=el('<button class="pill c" type="button" aria-pressed="'+(CB.root===n)+'">'+n+'</button>');b.onclick=function(){CB.root=n;renderBuilder();};rr.appendChild(b);});
+  var tt=$('cbType');tt.innerHTML='';TYPES.forEach(function(t){var b=el('<button class="pill c" type="button" aria-pressed="'+(CB.type===t.id)+'">'+t.n+'</button>');b.onclick=function(){CB.type=t.id;renderBuilder();};tt.appendChild(b);});
+  var t=TYPES.filter(function(x){return x.id===CB.type;})[0],p=parse(CB.root);
+  var names=t.iv.map(function(v){return spell(p.li+v[1],(p.pc+v[0])%12);});
+  $('cbName').textContent=CB.root+t.s;$('cbFormula').textContent='formula '+t.f;
+  var nn=$('cbNotes');nn.innerHTML='';names.forEach(function(n,i){nn.appendChild(el('<span class="chip c">'+t.f.split(' ')[i]+' · '+n+'</span>'));});
+  $('cbFeel').textContent=t.feel;
+  var map={};t.iv.forEach(function(v,i){map[(p.pc+v[0])%12]={t:names[i],k:i===0?'root':'on'};});
+  piano($('pianoBuild'),map);
+  $('cbPlay').onclick=function(){playChord(p.pc,t.iv.map(function(v){return v[0];}),ac()?ac().currentTime+0.02:0,1.8);};
+}
+var PROGS=[[0,3,4],[0,4,5,3],[1,4,0],[0,5,3,4],[5,3,0,4]],progSel=0;
+function renderProg(){
+  var fam=family(),RNN=['1','2','3','4','5','6','7'];
+  var pp=$('progPick');pp.innerHTML='';
+  PROGS.forEach(function(p,i){var b=el('<button class="pill c" type="button" aria-pressed="'+(i===progSel)+'">'+p.map(function(d){return d+1;}).join('–')+'</button>');b.onclick=function(){progSel=i;renderProg();};pp.appendChild(b);});
+  var po=$('progOut');po.innerHTML='';PROGS[progSel].forEach(function(d,i){if(i)po.appendChild(el('<span class="muted">→</span>'));po.appendChild(el('<span class="chip c">'+fam[d].rn+' · <b>'+fam[d].name+'</b></span>'));});
+  $('progPlay').onclick=function(){var a=ac();if(!a)return;var t=a.currentTime+0.05;for(var r=0;r<2;r++)PROGS[progSel].forEach(function(d,i){var c=fam[d];playChord(c.pcs[0],c.offs,t+(r*PROGS[progSel].length+i)*1.1,1.05);});};
+}
+
+/* ---------- Circle ---------- */
+var FIFTHS=['C','G','D','A','E','B','F♯','D♭','A♭','E♭','B♭','F'];
+var MINORS=['Am','Em','Bm','F♯m','C♯m','G♯m','D♯m','B♭m','Fm','Cm','Gm','Dm'];
+var SIGS=['no sharps or flats','1 sharp','2 sharps','3 sharps','4 sharps','5 sharps','6 sharps (or 6 flats)','5 flats','4 flats','3 flats','2 flats','1 flat'];
+var C={i:0,mode:'fifths',prog:-1};
+var CPROGS=[['I','IV','V'],['ii','V','I'],['I','vi','IV','V'],['vi','IV','I','V'],['I','V','vi','IV']];
+var TOK={I:['o',0],IV:['o',-1],V:['o',1],ii:['i',-1],iii:['i',1],vi:['i',0]};
+function mod12(n){return ((n%12)+12)%12;}
+function chordAt(ring,idx){return ring==='o'?FIFTHS[mod12(idx)]:MINORS[mod12(idx)];}
+function ang(i){return ((C.mode==='fifths'?1:-1)*i*30-90);}
+function pt(r,a){var t=a*Math.PI/180;return [r*Math.cos(t),r*Math.sin(t)];}
+function renderCircle(){
+  var i0=C.i,s='';
+  var a0=Math.min(ang(i0-1),ang(i0+1))-15,a1=Math.max(ang(i0-1),ang(i0+1))+15;
+  var p1=pt(142,a0),p2=pt(142,a1),p3=pt(52,a1),p4=pt(52,a0);
+  s+='<path class="wedge" d="M'+p1[0]+' '+p1[1]+' A142 142 0 0 1 '+p2[0]+' '+p2[1]+' L'+p3[0]+' '+p3[1]+' A52 52 0 0 0 '+p4[0]+' '+p4[1]+'Z"/>';
+  var inKey={};inKey['o'+mod12(i0)]='home';inKey['o'+mod12(i0-1)]='in';inKey['o'+mod12(i0+1)]='in';inKey['i'+mod12(i0)]='in';inKey['i'+mod12(i0-1)]='in';inKey['i'+mod12(i0+1)]='in';
+  for(var i=0;i<12;i++){
+    ['o','i'].forEach(function(ring){
+      var r=ring==='o'?116:78,rad=ring==='o'?19:16,p=pt(r,ang(i)),st=inKey[ring+i];
+      var cls='cn-g'+(st==='home'?' home in':st?' in':' dimmed');
+      s+='<g class="'+cls+'" data-i="'+i+'" role="button" tabindex="0" aria-label="'+(ring==='o'?FIFTHS[i]+' major':MINORS[i])+'"><circle cx="'+p[0]+'" cy="'+p[1]+'" r="'+rad+'"/><text x="'+p[0]+'" y="'+p[1]+'" style="font-size:'+(ring==='o'?14:11.5)+'px">'+(ring==='o'?FIFTHS[i]:MINORS[i])+'</text></g>';
+    });
+  }
+  var prog=C.prog>=0?CPROGS[C.prog]:null;
+  if(prog)prog.forEach(function(tk,n){var t=TOK[tk],idx=i0+t[1],p=pt(t[0]==='o'?116:78,ang(idx));var off=t[0]==='o'?[12,-14]:[12,-12];s+='<g class="badge"><circle cx="'+(p[0]+off[0])+'" cy="'+(p[1]+off[1])+'" r="8.5"/><text x="'+(p[0]+off[0])+'" y="'+(p[1]+off[1])+'">'+(n+1)+'</text></g>';});
+  s+='<text class="ctr" x="0" y="-6">'+FIFTHS[i0]+'</text><text class="ctr2" x="0" y="12">'+SIGS[i0]+'</text>';
+  var svg=$('cir');svg.innerHTML=s;
+  svg.querySelectorAll('.cn-g').forEach(function(g){var f=function(){C.i=+g.getAttribute('data-i');renderCircle();};g.addEventListener('click',f);g.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();f();}});});
+  $('mFifths').setAttribute('aria-pressed',C.mode==='fifths');$('mFourths').setAttribute('aria-pressed',C.mode==='fourths');
+  var I=FIFTHS[i0],IV=FIFTHS[mod12(i0-1)],V=FIFTHS[mod12(i0+1)];
+  $('cirInfo').innerHTML='<b>Key of '+I+'</b> ('+SIGS[i0]+'). Home is <b>'+I+'</b>. <b>'+IV+'</b> is the IV: one fifth <i>below</i>, one step toward the flats. <b>'+V+'</b> is the V: one fifth <i>above</i>, one step toward the sharps. Inside the ring: <b>'+chordAt('i',i0-1)+'</b> (ii), <b>'+chordAt('i',i0+1)+'</b> (iii) and <b>'+chordAt('i',i0)+'</b> (vi), the relative minor. In '+(C.mode==='fifths'?'fifths':'fourths')+' view the ring runs '+(C.mode==='fifths'?'clockwise up by fifths':'clockwise up by fourths')+'.';
+  var cp=$('cirProg');cp.innerHTML='<span class="label">Show a loop</span>';
+  CPROGS.forEach(function(p,n){var b=el('<button class="pill r" type="button" aria-pressed="'+(n===C.prog)+'">'+p.join('–')+'</button>');b.onclick=function(){C.prog=(C.prog===n?-1:n);renderCircle();};cp.appendChild(b);});
+  var co=$('cirProgOut');co.innerHTML='';
+  var list=prog||['I','IV','V','vi','ii','iii'];
+  list.forEach(function(tk,n){var t=TOK[tk];if(n)co.appendChild(el('<span class="muted">'+(prog?'→':'·')+'</span>'));co.appendChild(el('<span class="chip c">'+tk+' · <b>'+chordAt(t[0],i0+t[1])+'</b></span>'));});
+  $('cirPlay').onclick=function(){var a=ac();if(!a)return;var t0=a.currentTime+0.05;list.forEach(function(tk,n){var t=TOK[tk],nm=chordAt(t[0],i0+t[1]),p=parse(nm);playChord(p.pc,nm.indexOf('m')>0?[0,3,7]:[0,4,7],t0+n*1.1,1.05);});};
+}
+function renderInterval(){
+  var r=parse(K.root).pc,marks={0:'root',5:'tg',7:'tg',12:'root'};
+  var tg=$('tagInt');tg.innerHTML='';var tags={0:'root',5:'4th',7:'5th',12:'octave'};for(var f=0;f<=12;f++)tg.appendChild(el('<span>'+(tags[f]||'')+'</span>'));
+  strip($('intStrip'),r,marks);
+  var fifth=SHARP[(r+7)%12],fourth=SHARP[(r+5)%12];
+  $('intText').innerHTML='From <b>'+K.root+'</b>: a fifth up is <b>'+fifth+'</b> (7 frets). A fourth up is <b>'+fourth+'</b> (5 frets). Go from '+fifth+' up a fourth and you are back at '+K.root+'. 7 + 5 = 12 frets = one octave. <span class="muted">(Change the root in Notes &amp; keys.)</span>';
+}
+
+/* ---------- Words ---------- */
+var CATS={n:'Notes & steps',k:'Keys & theory',c:'Chords',r:'Rhythm',g:'Guitar & app'};
+var W=[
+['Note','n','One pitch with a letter name. There are only 12 different ones, then they repeat.'],
+['Pitch','n','How high or low a sound is.'],
+['Octave','n','The same note again, higher or lower. 12 frets apart.'],
+['Half step (semitone)','n','The smallest step. One fret, or the next piano key.'],
+['Whole step (tone)','n','Two half steps. Two frets.'],
+['Sharp (♯)','n','One half step up. C♯ is one fret above C.'],
+['Flat (♭)','n','One half step down. B♭ is one fret below B.'],
+['Natural','n','Not sharp and not flat. The white piano keys.'],
+['Enharmonic','n','Two names for one note. C♯ and D♭ are the same fret.'],
+['Interval','n','The distance between two notes, counted in letter names (a 5th is C up to G).'],
+['Root','n','The note a chord or key is named after. The C in C major.'],
+['Third','n','Interval of 3 or 4 half steps. It decides whether a chord is major or minor.'],
+['Fourth','n','Interval of 5 half steps (5 frets). Example: C up to F.'],
+['Fifth','n','Interval of 7 half steps (7 frets). Example: C up to G. A strong, stable sound.'],
+['Chromatic','n','All 12 notes in a row, every fret.'],
+['Cents','n','100 cents make one half step. The tuner shows how many cents you are off.'],
+['Key','k','The home base of a song: 7 notes that fit together, with one that feels like home.'],
+['Scale','k','The notes of a key in order, low to high.'],
+['Major scale','k','Pattern W W H W W W H. Bright, open.'],
+['Minor scale','k','Natural minor: W H W W H W W. Darker, moodier.'],
+['Pentatonic','k','A five-note scale. The safest notes for soloing and riffs.'],
+['Blues scale','k','Minor pentatonic plus one "blue" note for grit.'],
+['Degree','k','A note\'s number in the scale, 1 to 7.'],
+['Tonic (I)','k','Chord or note 1. Home.'],
+['Subdominant (IV)','k','Chord 4. A gentle lift away from home.'],
+['Dominant (V)','k','Chord 5. Tension that pulls hard back to home.'],
+['Relative minor','k','The minor key that shares a major key\'s notes. It starts on the 6th note: C major and A minor.'],
+['Circle of fifths','k','A ring of all 12 keys, each a fifth above the last. Neighbours share almost all their notes.'],
+['Circle of fourths','k','The same ring run the other way: each key a fourth above the last.'],
+['Key signature','k','The sharps and flats a key uses. G has one sharp (F♯).'],
+['Transpose','k','Move a whole song to another key by shifting every note and chord the same distance.'],
+['Modulate','k','Change key partway through a song.'],
+['Nashville numbers','k','Chords written as scale numbers (1, 4, 5, 6m) so a song works in any key. The app stores songs this way.'],
+['Roman numerals','k','Like Nashville numbers: I IV V for major chords, ii iii vi for minors.'],
+['Tension','k','A sound that feels unfinished and wants to move.'],
+['Resolution','k','Landing on a stable sound after tension. The "ahh" at the end.'],
+['Cadence','k','Two chords that end a phrase, like V then I.'],
+['Turnaround','k','A short chord run at the end of a section that leads back to the start.'],
+['Progression','k','A chord sequence, like I–IV–V.'],
+['Diatonic','k','Using only notes or chords that belong to the key.'],
+['Chord','c','Three or more notes sounding together.'],
+['Triad','c','A three-note chord: root, third, fifth.'],
+['Major chord','c','Root, 4 half steps, 7 half steps (1 3 5). Bright.'],
+['Minor chord','c','Root, 3 half steps, 7 half steps (1 ♭3 5). Darker.'],
+['Diminished','c','Two minor thirds stacked (1 ♭3 ♭5). Tense, unstable.'],
+['Augmented','c','Two major thirds stacked (1 3 ♯5). Strange, wandering.'],
+['Seventh chord','c','A triad plus a fourth note. Dominant 7 is bluesy, major 7 is dreamy, minor 7 is mellow.'],
+['Suspended (sus)','c','The third is swapped for a 2nd or 4th. Open and hanging. It wants to resolve.'],
+['Chord tone','c','A note inside the chord (1, 3, 5). Always safe to land on.'],
+['Slash chord','c','A chord with a different note in the bass. C/G is C over a G bass.'],
+['Inversion','c','The same chord notes with a different note on the bottom.'],
+['Voicing','c','The exact notes you play and where. One chord, many voicings.'],
+['Open chord','c','A chord that uses open strings, like G, C, D, Am, Em.'],
+['Barre chord','c','One finger across all strings. The shape can slide up the neck to any key.'],
+['Power chord','c','Root and fifth only. No third, so neither major nor minor.'],
+['Arpeggio','c','Chord notes played one at a time.'],
+['Beat','r','One pulse. The thing you tap your foot to.'],
+['Tempo (BPM)','r','Speed, in beats per minute. 60 BPM is one beat a second.'],
+['Bar (measure)','r','A group of beats. In 4/4, a bar holds four.'],
+['Time signature','r','How beats are grouped. 4/4 is four beats a bar. 3/4 is a waltz. 6/8 feels like two big beats, each split in three.'],
+['Downbeat','r','Beat 1 of a bar. The strongest beat.'],
+['Backbeat','r','Beats 2 and 4. The snare lands here in rock and pop.'],
+['Strum pattern','r','The down and up strokes of the right hand, like D D U U D U.'],
+['Syncopation','r','Accents between the beats. Makes the groove bounce.'],
+['Shuffle (swing)','r','Pairs of notes played long-short instead of even.'],
+['Count-in','r','Clicks before the music starts so you begin in time.'],
+['Metronome','r','A steady click at your tempo.'],
+['Groove','r','The feel of a rhythm. Steady, relaxed and in the pocket.'],
+['Rushing / dragging','r','Playing ahead of the beat or behind it. The timing report flags bars that do this.'],
+['Drift','r','Slowly speeding up or slowing down across a take.'],
+['Subdivision','r','Splitting a beat into smaller pieces: eighths, sixteenths.'],
+['Fret','g','The metal bars on the neck. Each one is one half step.'],
+['Fretboard','g','The neck, with all its strings and frets.'],
+['Standard tuning','g','E A D G B E from low to high.'],
+['Capo','g','A clamp that raises every open string. You keep the same shapes while the key goes up. Capo 2 with a G shape sounds in A.'],
+['Shape vs sounding key','g','The chord you finger versus the chord you hear. A capo makes them differ.'],
+['CAGED','g','Five chord shapes (C A G E D) that repeat all the way up the neck.'],
+['Riff','g','A short repeated musical phrase. The hook of many songs.'],
+['Lick','g','A short phrase you drop into a solo.'],
+['Tab','g','Written guitar music that shows strings and frets instead of note names.'],
+['Verse','g','The part where the words change each time.'],
+['Chorus','g','The big repeating part with the same words every time.'],
+['Bridge','g','A contrast section, usually once, before the last chorus.'],
+['Hook','g','The catchy bit you remember.'],
+['Take','g','One recording of your playing. Record a take in the Play tab.'],
+['Chart','g','The song\'s chords, laid out by section. The Chart tab.'],
+['Song map','g','The app\'s overview of a song\'s sections and chords as chips.'],
+['Backing track','g','Chords, bass and drums the app plays so you can play over them.'],
+['Play along','g','The app walks through the chords in time while you play.'],
+['Chord change drill','g','A timed game: switch between two chords as many times as you can.'],
+['Vocal range','g','From your lowest to your highest comfortable singing note. Find my key fits a song to it.']
+];
+W.sort(function(a,b){return a[0].localeCompare(b[0]);});
+var cat='all';
+function renderWords(){
+  var q=($('q').value||'').trim().toLowerCase(),h='',n=0;
+  W.forEach(function(w){if(cat!=='all'&&w[1]!==cat)return;if(q&&(w[0]+' '+w[2]).toLowerCase().indexOf(q)<0)return;n++;h+='<div class="term '+w[1]+'"><b>'+w[0]+'</b><p>'+w[2]+'</p></div>';});
+  $('terms').innerHTML=h||'<p class="muted">No match. Try a shorter word.</p>';
+  $('wcount').textContent=n+' of '+W.length+' words';
+  var cp=$('catPick');cp.innerHTML='';
+  var all=el('<button class="pill" type="button" aria-pressed="'+(cat==='all')+'">All</button>');all.onclick=function(){cat='all';renderWords();};cp.appendChild(all);
+  var cls={n:'n',k:'',c:'c',r:'r',g:''};
+  Object.keys(CATS).forEach(function(k){var b=el('<button class="pill '+cls[k]+'" type="button" aria-pressed="'+(cat===k)+'">'+CATS[k]+'</button>');b.onclick=function(){cat=k;renderWords();};cp.appendChild(b);});
+}
+
+/* ---------- App tab checklist ---------- */
+var TODOS=['Chart: pick a song and read its Song map.','Chart: change the Key, then add a Capo. Watch the chord shapes change.','Chart: start the Metronome at a slow speed.','Riffs: open Tuner and tune the guitar.','Riffs: choose a progression, press play, watch the fretboard light up.','Riffs: switch to chord tones only and play along.','Prep: look at today\'s Practice plan and tick one item.'];
+function store(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||'[]');localStorage.setItem(k,JSON.stringify(v));}catch(e){return [];}}
+function renderTodos(){
+  var done=store('fg-todos'),host=$('todos');host.innerHTML='';
+  TODOS.forEach(function(t,i){var on=done.indexOf(i)>=0;var d=el('<label class="todo'+(on?' done':'')+'"><input type="checkbox"'+(on?' checked':'')+'><span>'+t+'</span></label>');
+    d.querySelector('input').onchange=function(e){var cur=store('fg-todos');var ix=cur.indexOf(i);if(e.target.checked&&ix<0)cur.push(i);if(!e.target.checked&&ix>=0)cur.splice(ix,1);store('fg-todos',cur);renderTodos();};host.appendChild(d);});
+}
+
+/* ---------- boot ---------- */
+function renderAll(){
+  pickers.forEach(mkPicker);renderNotes();renderChords();renderInterval();
+}
+pickers=[$('pickA'),$('pickB')];
+$('q').addEventListener('input',renderWords);
+$('mFifths').onclick=function(){C.mode='fifths';renderCircle();};
+$('mFourths').onclick=function(){C.mode='fourths';renderCircle();};
+renderStrings();renderAll();renderCircle();renderWords();renderTodos();route();
+})();
+</script>
+
+</body></html>
