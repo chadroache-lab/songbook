@@ -105,8 +105,9 @@ a{color:var(--keys);font-weight:600}
 .pw.on,.pb.on{fill:var(--hl-soft);stroke:var(--hl);stroke-width:2.5}
 .pw.root,.pb.root{fill:var(--hl);stroke:var(--hl)}
 .pt{font:500 13px var(--mono);text-anchor:middle;fill:var(--fg)}
+.pt.p{fill:#14202b}
 .pbtxt{font:500 10px var(--mono);text-anchor:middle;fill:var(--pbt)}
-.pw.root+.pt,.pt.r{fill:var(--on-hl)}
+.pw.root+.pt,/*x*/fill:var(--on-hl)}
 .hl-keys{--hl:var(--keys);--hl-soft:var(--keys-soft)} .hl-chords{--hl:var(--chords);--hl-soft:var(--chords-soft)} .hl-notes{--hl:var(--notes);--hl-soft:var(--notes-soft)}
 .pb.on{fill:var(--hl)}
 .strip{display:flex;gap:3px;min-width:560px}
@@ -347,6 +348,7 @@ body::before{display:none}
 
   <div class="card sec-n">
     <h3>The 12 notes, on a piano</h3>
+    <p class="muted small">Every note there is. Nothing lit yet: the key builder below lights up 7.</p>
     <div id="pianoAll" class="hl-notes"></div>
     <p class="muted small">Black keys have two names (C♯ is also D♭). There is no black key between E and F or B and C. Those are plain half steps.</p>
   </div>
@@ -511,12 +513,12 @@ function playChord(rootPc,offs,t0,dur){var base=48+rootPc;offs.forEach(function(
 function piano(host,map){
   var WK=[0,2,4,5,7,9,11,12],BK=[[1,0],[3,1],[6,3],[8,4],[10,5]],w=44,h=130,bw=28,bh=80;
   var s='<svg class="piano" viewBox="0 0 '+(w*8)+' '+(h+4)+'" role="img" aria-label="Piano keys, one octave">';
-  WK.forEach(function(pc,i){var m=map[pc%12];var cls='pw'+(m?(m.k==='root'?' root':' on'):'');
+  WK.forEach(function(pc,i){var m=map[pc%12];var cls='pw'+(m&&m.k!=='plain'?(m.k==='root'?' root':' on'):'');
     s+='<rect x="'+(i*w)+'" y="2" width="'+w+'" height="'+h+'" rx="4" class="'+cls+'"/>';
-    if(m)s+='<text x="'+(i*w+w/2)+'" y="'+(h-10)+'" class="pt'+(m.k==='root'?' r':'')+'">'+m.t+'</text>';});
-  BK.forEach(function(b){var pc=b[0],m=map[pc];var x=(b[1]+1)*w-bw/2;var cls='pb'+(m?(m.k==='root'?' root':' on'):'');
+    if(m)s+='<text x="'+(i*w+w/2)+'" y="'+(h-10)+'" class="pt'+(m.k==='root'?' r':m.k==='plain'?' p':'')+'">'+m.t+'</text>';});
+  BK.forEach(function(b){var pc=b[0],m=map[pc];var x=(b[1]+1)*w-bw/2;var cls='pb'+(m&&m.k!=='plain'?(m.k==='root'?' root':' on'):'');
     s+='<rect x="'+x+'" y="2" width="'+bw+'" height="'+bh+'" rx="3" class="'+cls+'"/>';
-    if(m){s+='<text x="'+(x+bw/2)+'" y="'+(bh-24)+'" class="pbtxt" style="fill:'+(m.k==='root'?'var(--on-hl)':'var(--on-hl)')+'">'+m.t+'</text>';if(m.t2)s+='<text x="'+(x+bw/2)+'" y="'+(bh-11)+'" class="pbtxt" style="fill:var(--on-hl)">'+m.t2+'</text>';}});
+    if(m){s+='<text x="'+(x+bw/2)+'" y="'+(bh-24)+'" class="pbtxt" style="fill:'+(m.k==='plain'?'var(--pbt)':'var(--on-hl)')+'">'+m.t+'</text>';if(m.t2)s+='<text x="'+(x+bw/2)+'" y="'+(bh-11)+'" class="pbtxt" style="fill:'+(m.k==='plain'?'var(--pbt)':'var(--on-hl)')+'">'+m.t2+'</text>';}});
   host.innerHTML=s+'</svg>';
 }
 
@@ -565,7 +567,7 @@ function renderStrings(){
   var marks={0:'root',12:'root'};strip($('strStrip'),STRINGS[strSel][1],marks);
 }
 function renderNotes(){
-  var all={};for(var pc=0;pc<12;pc++){var black=[1,3,6,8,10].indexOf(pc)>=0;all[pc]=black?{t:SHARP[pc],t2:FLAT[pc],k:'on'}:{t:SHARP[pc],k:'on'};}
+  var all={};for(var pc=0;pc<12;pc++){var black=[1,3,6,8,10].indexOf(pc)>=0;all[pc]=black?{t:SHARP[pc],t2:FLAT[pc],k:'plain'}:{t:SHARP[pc],k:'plain'};}
   piano($('pianoAll'),all);
   var sc=scaleOf(K.root,K.mode);
   var map={};sc.pcs.forEach(function(pc,i){map[pc]={t:sc.names[i],k:i===0?'root':'on'};});
