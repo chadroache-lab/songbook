@@ -65,8 +65,9 @@ h1{font-size:clamp(1.9rem,7vw,3.2rem);font-weight:700;margin:6px 0 12px}
 
 /* view switcher */
 .views{position:sticky;top:0;z-index:15;background:var(--bg);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top,0px)}
-.views .in{display:flex;gap:4px;max-width:920px;margin:0 auto;padding-block:8px}
-.vtab{flex:1 1 0;font:inherit;font-weight:600;font-size:.95rem;background:transparent;color:var(--muted);border:0;border-radius:8px;padding:9px 4px;cursor:pointer;min-height:44px}
+.views .in{display:flex;gap:4px;max-width:920px;margin:0 auto;padding-block:8px;overflow-x:auto;scrollbar-width:none}
+.views .in::-webkit-scrollbar{display:none}
+.vtab{flex:1 0 auto;padding-inline:12px!important;font:inherit;font-weight:600;font-size:.95rem;background:transparent;color:var(--muted);border:0;border-radius:8px;padding:9px 4px;cursor:pointer;min-height:44px}
 .vtab[aria-selected="true"]{background:var(--card);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
 .vtab .rec-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--rec);margin-left:5px;vertical-align:middle}
 
@@ -121,6 +122,71 @@ input[type=text]{width:100%;min-width:0}
 .shape figcaption{font-family:var(--mono);font-weight:600;font-size:1.05rem}
 .shape svg{display:block;margin:0 auto;width:84px;max-width:100%;height:auto;color:var(--ink)}
 .shape p{margin:6px 4px 2px;font-size:.78rem;color:var(--muted)}
+/* Chord finder */
+:root{--cf1:#2f6489;--cf2:#c2410c;--cf3:#0f766e;--cf4:#7c3aed;--cf5:#b45309;--cf6:#be185d;--cf7:#4d7c0f}
+@media (prefers-color-scheme: dark){:root{--cf1:#5b9bd0;--cf2:#f08a50;--cf3:#3fc4b5;--cf4:#a98bf5;--cf5:#e6b04a;--cf6:#ef6fa5;--cf7:#9bd04a}}
+#cf-root{min-width:0}
+.cf-card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin:12px 0}
+.cf-head{display:flex;gap:12px;justify-content:space-between;align-items:flex-start;flex-wrap:wrap}
+.cf-label{font-size:.78rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:10px 0 6px}
+.cf-card>.cf-label:first-child{margin-top:0}
+.cf-chips{display:flex;flex-wrap:wrap;gap:6px}
+.cf-chip{font:inherit;font-weight:600;font-size:.95rem;min-height:40px;min-width:40px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--chip);color:var(--ink);cursor:pointer;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
+.cf-chip small{font-size:.7rem;color:var(--muted);font-weight:500}
+.cf-chip.on{background:var(--rain);color:#fff;border-color:var(--rain)}
+.cf-chip.on small{color:#fff}
+.cf-seg{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.cf-seg.big{margin:4px 0}
+.cf-seg.big .cf-chip{flex:1 1 0;border-radius:10px}
+.cf-lab{font-size:.8rem;color:var(--muted);margin-right:2px}
+.cf-big{font-family:var(--display);font-size:2.4rem;font-weight:700;line-height:1.1}
+.cf-notes{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.cf-note{display:inline-flex;flex-direction:column;align-items:center;font-size:.72rem;color:var(--muted);background:var(--rain-soft);border-radius:8px;padding:3px 10px;min-width:44px}
+.cf-note b{font-size:1.05rem;color:var(--ink)}
+.cf-feel{margin:8px 0 0;color:var(--muted);max-width:44ch}
+.cf-h{font-family:var(--display);font-size:1.25rem;margin:22px 0 2px}
+.cf-sub{margin:2px 0 10px;color:var(--muted);font-size:.9rem}
+.cf-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.cf-grid.sm{grid-template-columns:repeat(auto-fill,minmax(112px,1fr))}
+.cf-tile{margin:0;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 6px;text-align:center;min-width:0}
+.cf-tile.cur{box-shadow:0 0 0 2px var(--amber)}
+.cf-tile figcaption{display:flex;gap:6px;justify-content:center;align-items:center;font-family:var(--mono);font-size:1rem}
+.cf-badge{display:inline-flex;width:22px;height:22px;border-radius:50%;align-items:center;justify-content:center;font:700 .75rem var(--mono);color:#fff}
+.cf-dg{display:block;margin:2px auto;width:100%;max-width:120px;height:auto;color:var(--ink)}
+.mini .cf-dg{max-width:90px}
+.cf-meta{margin:2px 4px;font-size:.78rem;color:var(--muted)}
+.cf-fr6{margin:2px 0 6px;font-size:.78rem;color:var(--muted);letter-spacing:.08em}
+.cf-row{display:flex;gap:4px;justify-content:center;flex-wrap:wrap}
+.cf-pick{font:inherit;background:none;border:0;color:inherit;cursor:pointer;width:100%;padding:0}
+.cf-pick b{font-family:var(--mono);display:block}
+.cf-rn{display:block;font-size:.75rem;color:var(--muted)}
+.cf-wire,.cf-str{stroke:var(--muted);stroke-width:1}
+.cf-nut{stroke:var(--ink);stroke-width:3}
+.cf-fr{font:600 9px var(--mono);fill:var(--muted)}
+.cf-mute{font:600 11px var(--mono);fill:var(--muted)}
+.cf-dot{fill:var(--ink)}.cf-dot.r{fill:var(--amber)}
+.cf-open{fill:none;stroke:var(--ink);stroke-width:1.4}.cf-open.r{stroke:var(--amber);stroke-width:2.2}
+.cf-barre{fill:var(--ink);opacity:.9}
+.cf-dt{font:700 8px var(--mono);fill:var(--card);dominant-baseline:central}.cf-dt.r{fill:var(--on-amber)}
+.cf-ot{font:600 7.5px var(--mono);fill:var(--muted)}.cf-ot.r{fill:var(--amber-ink)}
+.cf-legend{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.cf-lg{font:inherit;font-size:.85rem;display:inline-flex;gap:6px;align-items:center;padding:4px 10px 4px 5px;border-radius:999px;border:1px solid var(--line);background:var(--chip);color:var(--ink);cursor:pointer;min-height:36px}
+.cf-lg:not(.on){opacity:.45}
+.cf-scroll{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:6px;-webkit-overflow-scrolling:touch}
+.cf-neck{display:block;width:760px;max-width:none;height:auto;color:var(--ink)}
+.cf-neck .cf-fn{font:600 10px var(--mono);fill:var(--muted)}
+.cf-neck .cf-sn{font:600 11px var(--mono);fill:var(--muted);dominant-baseline:central}
+.cf-inlay{fill:var(--line)}
+.cf-ghost{fill:none;stroke:var(--muted);stroke-width:1;stroke-dasharray:2 2;opacity:.6}.cf-ghost.r{stroke:var(--amber);opacity:.9}
+.cf-nd{stroke:var(--card);stroke-width:1.5}.cf-nd.r{stroke:var(--amber);stroke-width:3}
+.cf-ndt{font:700 9px var(--mono);fill:#fff;dominant-baseline:central}
+.cf-bl{font:700 11px var(--mono)}
+.cf-kd{fill:var(--rain-soft);stroke:var(--line)}.cf-kd.c{fill:var(--rain);stroke:var(--rain)}.cf-kd.r{fill:var(--amber);stroke:var(--amber)}
+.cf-kt{font:600 8.5px var(--mono);fill:var(--ink);dominant-baseline:central}.cf-kt.c{fill:#fff}.cf-kt.r{fill:var(--on-amber)}
+.cf-det{margin:14px 0;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.cf-det summary{cursor:pointer;font-weight:700;min-height:32px}
+.cf-tips{padding-left:20px;margin:8px 0 0}.cf-tips li{margin:6px 0}
+
 
 /* metronome panel */
 .bpmbig{font-family:var(--mono);font-size:3.2rem;font-weight:600;line-height:1}
@@ -569,6 +635,7 @@ body.v-riffs .dock{display:none}
   <button class="vtab" role="tab" type="button" data-view="lyrics" aria-selected="false">Lyrics</button>
   <button class="vtab" role="tab" type="button" data-view="takes" aria-selected="false">Play<span class="rec-dot" id="recDot" hidden></span></button>
   <button class="vtab" role="tab" type="button" data-view="riffs" aria-selected="false">Riffs</button>
+  <button class="vtab" role="tab" type="button" data-view="chords" aria-selected="false">Chords</button>
   <button class="vtab" role="tab" type="button" data-view="prep" aria-selected="false">Prep</button>
   <button class="vtab" role="tab" type="button" data-view="more" aria-selected="false">More</button>
   <button class="vtab" role="tab" type="button" data-view="guide" aria-selected="false">Guide</button>
@@ -1023,6 +1090,14 @@ body.v-riffs .dock{display:none}
 </div>
 
 <!-- PREP -->
+<div id="view-chords" hidden>
+  <section class="block" style="padding-top:16px">
+    <h2>Chord finder</h2>
+    <p class="sub">Pick any chord to see every way to play it, and where it sits on the whole neck. Or pick a key to see all its chords.</p>
+    <div id="cf-root"></div>
+  </section>
+</div>
+
 <div id="view-prep" hidden>
   <section class="block" style="padding-top:16px">
     <h2>Practice log</h2>
@@ -1138,6 +1213,7 @@ body.v-riffs .dock{display:none}
 <script src="songs.js"></script>
 <script src="riffs.js"></script>
 <script src="timing.js"></script>
+<script src="chords.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

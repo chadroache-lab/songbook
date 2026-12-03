@@ -1,7 +1,7 @@
 /* Open Mic Songbook app. Everything the person adds (lyrics, ticks, settings, recordings) stays on this device. */
 (function () {
   'use strict';
-  var APP_VERSION = '1.10.0';
+  var APP_VERSION = '1.11.0';
 
   /* ---------- small helpers ---------- */
   function $(id) { return document.getElementById(id); }
@@ -249,10 +249,10 @@
     var names = uniqueChords();
     $('shapeGrid').innerHTML = names.map(function (n) {
       var d = svgFor(n);
-      return '<figure class="shape"><figcaption>' + esc(n) + '</figcaption>' + (d ? d.svg + (d.barre ? '<p>Barre chord</p>' : '') + '<button class="btn sm ckbtn" type="button" data-n="' + esc(n) + '" aria-label="Check my ' + esc(n) + ' chord with the microphone">Check</button>' : '<p>No diagram stored. Look this one up on a chord site.</p>') + '</figure>';
+      return '<figure class="shape"><figcaption>' + esc(n) + '</figcaption>' + (d ? d.svg + (d.barre ? '<p>Barre chord</p>' : '') + '<button class="btn sm ckbtn" type="button" data-n="' + esc(n) + '" aria-label="Check my ' + esc(n) + ' chord with the microphone">Check</button> <button class="btn sm" type="button" data-more="' + esc(n) + '" aria-label="More ways to play ' + esc(n) + '">More</button>' : '<p>No diagram stored. Look this one up on a chord site.</p>') + '</figure>';
     }).join('');
     cdRender();
-    $('shapesSub').textContent = 'The ' + names.length + ' chords in this song for your key and capo. Open circle means ring the string, x means skip it. Tap Check under a chord and strum it to see which notes are ringing.';
+    $('shapesSub').textContent = 'The ' + names.length + ' chords in this song for your key and capo. Open circle means ring the string, x means skip it. Tap Check under a chord and strum it to see which notes are ringing, or More for every other way to play it.';
   }
   function renderPattern() {
     var P = pats();
@@ -1477,7 +1477,7 @@
       ckShow(name, exp, null, 'The microphone is blocked. Allow microphone access for this app in your browser or system settings, then try again.', 'bad');
     });
   }
-  $('shapeGrid').addEventListener('click', function (e) { var b = e.target.closest('.ckbtn'); if (b) ckRun(b.getAttribute('data-n')); });
+  $('shapeGrid').addEventListener('click', function (e) { var m = e.target.closest('[data-more]'); if (m && window.ChordLib) { setView('chords'); window.ChordLib.open(m.getAttribute('data-more')); return; } var b = e.target.closest('.ckbtn'); if (b) ckRun(b.getAttribute('data-n')); });
   $('ckClose').addEventListener('click', function () { ckEnd(); $('ckPanel').hidden = true; });
 
 
@@ -1884,14 +1884,14 @@
   /* ---------- views and song switching ---------- */
   var view = store.get('view', 'chart');
   function setView(v) {
-    if (['chart', 'lyrics', 'takes', 'riffs', 'prep', 'more', 'guide'].indexOf(v) < 0) v = 'chart';
+    if (['chart', 'lyrics', 'takes', 'riffs', 'chords', 'prep', 'more', 'guide'].indexOf(v) < 0) v = 'chart';
     if (v !== 'lyrics') { stopScroll(); if (stageOn) setStage(false); }
     if (v === 'riffs') { stopM(); if (window.RiffLab && window.RiffLab.show) window.RiffLab.show(); } else if (window.RiffLab) window.RiffLab.hide();
     document.body.classList.toggle('v-riffs', v === 'riffs');
     document.body.classList.toggle('v-lyrics', v === 'lyrics');
     view = v; store.set('view', v);
     document.querySelectorAll('.vtab').forEach(function (b) { b.setAttribute('aria-selected', b.getAttribute('data-view') === v ? 'true' : 'false'); });
-    ['chart', 'lyrics', 'takes', 'riffs', 'prep', 'more', 'guide'].forEach(function (n) { $('view-' + n).hidden = n !== v; });
+    ['chart', 'lyrics', 'takes', 'riffs', 'chords', 'prep', 'more', 'guide'].forEach(function (n) { $('view-' + n).hidden = n !== v; });
     $('view-bt').hidden = !(v === 'lyrics' || v === 'takes');
     var top = document.querySelector('.views').offsetTop;
     if (window.scrollY > top) window.scrollTo(0, top);
@@ -1901,6 +1901,7 @@
     if (v === 'more') { renderAdmin(); renderStorage(); }
     if (v === 'prep') renderLog();
     if (v === 'guide') showGuide();
+    if (v === 'chords' && window.ChordLib) window.ChordLib.show();
   }
   function sizeGuide() {
     var f = $('guideFrame'); if (!f || $('view-guide').hidden) return;
