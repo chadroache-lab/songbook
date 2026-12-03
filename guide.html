@@ -190,6 +190,21 @@ footer{color:var(--muted);font-size:.85rem;padding-top:8px}
 [hidden]{display:none!important}
 body::before{display:none}
 .top{padding-block:14px 10px}
+.qopts{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.qopt{font:inherit;font-size:1.05rem;min-height:56px;text-align:left;padding:10px 14px;border-radius:12px;border:2px solid var(--line);background:var(--surface);color:var(--fg);cursor:pointer;display:flex;gap:12px;align-items:center}
+.qopt .k{font-family:var(--mono);font-size:.8rem;color:var(--muted);border:1px solid var(--line);border-radius:6px;min-width:24px;text-align:center}
+.qopt:hover{border-color:var(--keys)}
+.qopt.right{border-color:var(--notes);background:var(--notes-soft)}
+.qopt.wrong{border-color:var(--rhythm);background:var(--rhythm-soft)}
+.qdots{display:flex;gap:8px;align-items:center}
+.qd{width:16px;height:16px;border-radius:50%;border:2px solid var(--line);background:transparent}
+.qd.ok{background:var(--notes);border-color:var(--notes)} .qd.no{background:var(--rhythm);border-color:var(--rhythm)} .qd.skip{background:var(--muted);border-color:var(--muted)} .qd.now{border-color:var(--keys)}
+.qtext{font-family:var(--disp);font-weight:700;font-size:clamp(1.25rem,4vw,1.6rem);line-height:1.2;text-wrap:balance}
+.qtopic{font:inherit;text-align:left;cursor:pointer;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:4px;min-height:84px}
+.qtopic:hover{border-color:var(--keys)}
+.qtopic b{font-family:var(--disp);font-size:1.1rem}
+#qViz .fretb{min-width:0}
+.qfb.good{border-left:5px solid var(--notes)} .qfb.bad{border-left:5px solid var(--rhythm)}
 </style>
 
 </head><body>
@@ -207,6 +222,7 @@ body::before{display:none}
   <a href="#chords">Chords</a>
   <a href="#circle">Fifths &amp; fourths</a>
   <a href="#words">Words</a>
+  <a href="#quiz">Quiz</a>
 </div></nav>
 
 <main class="wrap">
@@ -239,6 +255,7 @@ body::before{display:none}
     <a class="card" href="#app" style="text-decoration:none;color:inherit"><h3>I want to use the app</h3><p class="muted small">Six tabs. What each one is for.</p></a>
     <a class="card" href="#map" style="text-decoration:none;color:inherit"><h3>I want the big picture</h3><p class="muted small">One flow chart, notes to song.</p></a>
     <a class="card" href="#words" style="text-decoration:none;color:inherit"><h3>I forgot a word</h3><p class="muted small">Searchable dictionary, plain English.</p></a>
+    <a class="card" href="#quiz" style="text-decoration:none;color:inherit"><h3>Test myself</h3><p class="muted small">Five-question rounds. No timer.</p></a>
   </div>
 
   <div class="callout"><b>How this guide is built.</b> One tab, one idea. Every tab opens with a 30-second box. Pictures first, words second. Colours are a code: <span class="dotc" style="background:var(--notes)"></span>notes <span class="dotc" style="background:var(--keys)"></span>keys <span class="dotc" style="background:var(--chords)"></span>chords <span class="dotc" style="background:var(--rhythm)"></span>rhythm. Tap anything that looks tappable. Some of it plays sound.</div>
@@ -483,13 +500,36 @@ body::before{display:none}
   <div class="terms" id="terms"></div>
 </section>
 
+<section id="quiz" class="view" hidden>
+  <h2>Quiz yourself</h2>
+  <div class="point"><span class="tag">30 sec</span><p>Five questions a round. No timer, no score pressure. Wrong answers tell you why. Pick a topic, or take a mix. Keys 1 to 4 pick an answer.</p></div>
+  <div id="quizPick" class="grid sm"></div>
+  <div id="quizBox" class="card" hidden>
+    <div class="row" style="justify-content:space-between"><div class="qdots" id="qDots" aria-label="Progress"></div><div class="row"><span class="chip" id="qStreak">streak 0</span><button class="pill" id="qQuit" type="button">Stop</button></div></div>
+    <div class="qtext" id="qText"></div>
+    <div id="qHint" class="muted small"></div>
+    <div id="qViz" class="hl-notes"></div>
+    <div class="row"><button class="btn ghost" id="qPlay" type="button" hidden>Play the chord</button></div>
+    <div class="qopts" id="qOpts"></div>
+    <div id="qFb" class="callout qfb" hidden></div>
+    <div class="row"><button class="btn" id="qNext" type="button" hidden>Next question</button><button class="pill" id="qSkip" type="button">Skip</button></div>
+  </div>
+  <div id="quizEnd" class="card" hidden>
+    <span class="label">Round done</span>
+    <div id="qScore" style="font-family:var(--disp);font-weight:800;font-size:2.6rem;line-height:1"></div>
+    <p id="qMsg"></p>
+    <div id="qMissed"></div>
+    <div class="row"><button class="btn" id="qAgain" type="button">Another round</button><button class="btn ghost" id="qOther" type="button">Pick a topic</button></div>
+  </div>
+</section>
+
 <footer>Made for the Whatisanote app. Sounds on this page play only after you tap a button.</footer>
 </main>
 
 <script>
 (function(){
 'use strict';
-var IDS=['start','app','map','notes','chords','circle','words'];
+var IDS=['start','app','map','notes','chords','circle','words','quiz'];
 function route(){
   var h=(location.hash||'').slice(1); if(IDS.indexOf(h)<0)h='start';
   IDS.forEach(function(id){var s=document.getElementById(id); if(s)s.hidden=(id!==h);});
@@ -537,7 +577,7 @@ function piano(host,map){
 
 /* ---------- guitar neck ---------- */
 var VIEW='guitar';try{VIEW=localStorage.getItem('fg-view')==='piano'?'piano':'guitar';}catch(e){}
-function fretboard(host,map){
+function fretboard(host,map,only){
   var OPEN=[4,9,2,7,11,4],cw=34,rh=26,top=6,W=cw*13,H=top+rh*6+18;
   var s='<svg class="fretb" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Guitar fretboard, open strings and frets 1 to 12">';
   for(var r=0;r<6;r++){var y=top+rh*r+rh/2;s+='<line class="str" x1="'+cw+'" y1="'+y+'" x2="'+W+'" y2="'+y+'"/>';}
@@ -545,7 +585,7 @@ function fretboard(host,map){
   s+='<line class="nut" x1="'+cw+'" y1="'+(top+rh/2-2)+'" x2="'+cw+'" y2="'+(top+rh*5.5+2)+'"/>';
   [3,5,7,9,12].forEach(function(f){s+='<text class="fn" x="'+(f*cw+cw/2)+'" y="'+(H-4)+'">'+f+'</text>';});
   for(var r2=0;r2<6;r2++){var idx=5-r2,cy=top+rh*r2+rh/2;
-    for(var fr=0;fr<=12;fr++){var pc=(OPEN[idx]+fr)%12,m=map[pc];if(!m)continue;var cx=fr*cw+cw/2;
+    for(var fr=0;fr<=12;fr++){var pc=(OPEN[idx]+fr)%12,m=map[pc];if(!m||(only&&(idx!==only.s||fr!==only.f)))continue;var cx=fr*cw+cw/2;
       var k=m.k==='root'?' root':m.k==='plain'?' plain':' on';
       s+='<circle class="fd'+k+'" cx="'+cx+'" cy="'+cy+'" r="11"/><text class="ft'+(m.k==='root'?' r':'')+'" x="'+cx+'" y="'+cy+'">'+m.t+'</text>';}}
   host.innerHTML=s+'</svg>';
@@ -575,8 +615,9 @@ function mkPicker(host){
 }
 var JOBS_MAJ=['Home. Everything settles here.','Launch pad. Often leads to V.','Floaty. A soft stand-in for home.','Lift. Leaves home, bright and open.','Tension. Pulls hard back home.','Sad cousin. Shares notes with the relative minor.','Spicy and rare. V7 usually does this job.'];
 var JOBS_MIN=['Home. Dark and settled.','Wobbly. Rare and tense.','Bright relief. The relative major.','Moody lift. Leaves home, stays dark.','Soft pull. Many songs swap in a major V for a harder pull.','Warm swell. Big and hopeful.','Rock push. Wide open.'];
-function family(){
-  var sc=scaleOf(K.root,K.mode),out=[],RN=['I','II','III','IV','V','VI','VII'];
+function family(){return familyOf(K.root,K.mode);}
+function familyOf(root,mode){
+  var sc=scaleOf(root,mode),out=[],RN=['I','II','III','IV','V','VI','VII'];
   for(var i=0;i<7;i++){
     var idx=[i,(i+2)%7,(i+4)%7];var pcs=idx.map(function(j){return sc.pcs[j];});
     var s3=(pcs[1]-pcs[0]+12)%12,s5=(pcs[2]-pcs[0]+12)%12,q,sfx;
@@ -584,7 +625,7 @@ function family(){
     var d=sc.S[i]-MAJ[i];var pre=d<0?'♭':d>0?'♯':'';
     var rn=pre+(q==='min'||q==='dim'?RN[i].toLowerCase():RN[i])+(q==='dim'?'°':q==='aug'?'+':'');
     var nash=(i+1)+(q==='min'?'m':q==='dim'?'°':'');
-    out.push({i:i,names:idx.map(function(j){return sc.names[j];}),pcs:pcs,name:sc.names[i]+sfx,rn:rn,nash:nash,q:q,offs:[0,s3,s5],job:(K.mode==='major'?JOBS_MAJ:JOBS_MIN)[i]});
+    out.push({i:i,names:idx.map(function(j){return sc.names[j];}),pcs:pcs,name:sc.names[i]+sfx,rn:rn,nash:nash,q:q,offs:[0,s3,s5],job:(mode==='major'?JOBS_MAJ:JOBS_MIN)[i]});
   }
   return out;
 }
@@ -836,6 +877,135 @@ function renderTodos(){
     d.querySelector('input').onchange=function(e){var cur=store('fg-todos');var ix=cur.indexOf(i);if(e.target.checked&&ix<0)cur.push(i);if(!e.target.checked&&ix>=0)cur.splice(ix,1);store('fg-todos',cur);renderTodos();};host.appendChild(d);});
 }
 
+/* ---------- Quiz ---------- */
+function rnd(n){return Math.floor(Math.random()*n);}
+function pickOne(a){return a[rnd(a.length)];}
+function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=rnd(i+1),t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function mkQ(q,ans,pool,why,extra){
+  var seen={};var w=shuffle(pool).filter(function(x){if(x===ans||seen[x])return false;seen[x]=1;return true;}).slice(0,3);
+  var opts=shuffle([ans].concat(w));var o={q:q,opts:opts,ans:opts.indexOf(ans),ansText:ans,why:why};
+  for(var k in extra)o[k]=extra[k];return o;
+}
+function lab(p){return [1,3,6,8,10].indexOf(p)>=0?SHARP[p]+' / '+FLAT[p]:SHARP[p];}
+function gFret(){
+  var OPEN=[4,9,2,7,11,4],NM=['low E','A','D','G','B','high e'],s=rnd(6),f=rnd(13),pc=(OPEN[s]+f)%12,pool=[];
+  for(var i=0;i<12;i++)pool.push(lab(i));
+  var m={};m[pc]={t:'?',k:'root'};
+  return mkQ('What note is under the dot?',lab(pc),pool,'The '+NM[s]+' string at '+(f?'fret '+f:'the open string')+' is '+lab(pc)+'.',{hint:'The bottom row is the low E string. The left edge is the open string.',viz:function(h){fretboard(h,m,{s:s,f:f});}});
+}
+function gDegree(){
+  var mode=Math.random()<0.75?'major':'minor',root=pickOne(mode==='major'?MAJROOTS:MINROOTS),sc=scaleOf(root,mode),d=1+rnd(6),ord=['1st','2nd','3rd','4th','5th','6th','7th'];
+  return mkQ('What is the '+ord[d]+' note of '+root+' '+mode+'?',sc.names[d],sc.names,'The '+root+' '+mode+' scale is '+sc.names.join(' ')+'.');
+}
+function gRel(){
+  if(Math.random()<0.5){var r=pickOne(MAJROOTS),sc=scaleOf(r,'major'),pool=[1,2,3,4,6].map(function(i){return sc.names[i]+' minor';});
+    return mkQ('What is the relative minor of '+r+' major?',sc.names[5]+' minor',pool,'It starts on the 6th note of the scale: '+sc.names.join(' ')+'. Same notes, different home.');}
+  var r2=pickOne(MINROOTS),sc2=scaleOf(r2,'minor'),pool2=[1,3,4,5,6].map(function(i){return sc2.names[i]+' major';});
+  return mkQ('What is the relative major of '+r2+' minor?',sc2.names[2]+' major',pool2,'It starts on the 3rd note of the minor scale: '+sc2.names.join(' ')+'.');
+}
+function gSig(){
+  var i=rnd(12),key=FIFTHS[i];
+  return mkQ('How many sharps or flats does '+key+' major have?',SIGS[i],SIGS,key+' major has '+SIGS[i]+'. Going clockwise round the circle from C adds a sharp each step. Going the other way adds a flat.');
+}
+function gChordKey(){
+  var mode=Math.random()<0.8?'major':'minor',root=pickOne(mode==='major'?MAJROOTS:MINROOTS),fam=familyOf(root,mode),d=pickOne(mode==='major'?[1,2,3,4,5]:[2,3,4,5,6]);
+  return mkQ('In the key of '+root+' '+mode+', which chord is the '+fam[d].rn+'?',fam[d].name,fam.map(function(c){return c.name;}),root+' '+mode+' has these chords: '+fam.map(function(c){return c.rn+' '+c.name;}).join(', ')+'.');
+}
+function gName(){
+  var ids=['maj','min','dom7','maj7','min7','sus4','sus2','dim'],id=pickOne(ids),rootN=pickOne(MAJROOTS),p=parse(rootN);
+  var nm=function(t){return t.id==='maj'?rootN+' major':t.id==='min'?rootN+' minor':rootN+t.s;};
+  var t=TYPES.filter(function(x){return x.id===id;})[0],names=t.iv.map(function(v){return spell(p.li+v[1],(p.pc+v[0])%12);});
+  var pool=TYPES.filter(function(x){return ids.indexOf(x.id)>=0;}).map(nm);
+  return mkQ('Which chord is made of '+names.join(' – ')+'?',nm(t),pool,nm(t)+' is built as '+t.f+' from '+rootN+': '+names.join(' ')+'. '+t.feel);
+}
+function gJob(){
+  var root=pickOne(MAJROOTS),fam=familyOf(root,'major'),d=pickOne([0,3,4,5]),J={0:'Home',3:'Lift',4:'Tension',5:'Sad cousin'};
+  return mkQ('In '+root+' major, what job does the '+fam[d].rn+' chord ('+fam[d].name+') do?',J[d],[J[0],J[3],J[4],J[5]],JOBS_MAJ[d]);
+}
+function gFifth(){
+  var up=Math.random()<0.5,root=pickOne(MAJROOTS),p=parse(root),apc=up?(p.pc+7)%12:(p.pc+5)%12,ans=up?spell(p.li+4,apc):spell(p.li+3,apc);
+  var pool=SHARP.concat(FLAT).filter(function(n){return parse(n).pc!==apc;});
+  return mkQ('What note is a '+(up?'fifth':'fourth')+' above '+root+'?',ans,pool,'A '+(up?'fifth is 7':'fourth is 5')+' frets up. '+root+' up '+(up?'7':'5')+' frets is '+ans+'.');
+}
+function gCircle(){
+  var i=rnd(12),k=FIFTHS[i],ans=FIFTHS[(i+1)%12];
+  return mkQ('On the circle of fifths, which key is the next step clockwise from '+k+'?',ans,FIFTHS,'Clockwise is up a fifth: '+k+' to '+ans+'. It is also the V chord of '+k+'.');
+}
+function gWord(){
+  for(var t=0;t<30;t++){
+    var w=pickOne(W),head=w[0].replace(/\s*\(.*$/,'').split(' ')[0].toLowerCase();
+    if(w[2].toLowerCase().indexOf(head)>=0)continue;
+    var same=W.filter(function(x){return x[1]===w[1]&&x[0]!==w[0];}),pool=shuffle(same).slice(0,6).map(function(x){return x[0];});
+    return mkQ('Which word means: "'+w[2]+'"',w[0],pool,'That is "'+w[0]+'".');
+  }
+  return gFifth();
+}
+function gEar(){
+  var pc=rnd(12),maj=Math.random()<0.5,offs=maj?[0,4,7]:[0,3,7];
+  return mkQ('Listen. Is this chord major or minor?',maj?'Major':'Minor',['Major','Minor'],maj?'Major: the third is 4 frets above the root. Brighter.':'Minor: the third is 3 frets above the root. Darker.',{hint:'Tap Play as many times as you like.',play:function(){var a=ac();if(a)playChord(pc,offs,a.currentTime+0.02,1.6);}});
+}
+var TOPICS=[
+ {id:'mix',n:'Mix',d:'A bit of everything',g:[gFret,gDegree,gRel,gSig,gChordKey,gName,gJob,gFifth,gCircle,gWord,gEar]},
+ {id:'fret',n:'Fretboard notes',d:'Name the dot',g:[gFret]},
+ {id:'keys',n:'Keys & notes',d:'Scale notes, relatives, sharps',g:[gDegree,gRel,gSig]},
+ {id:'chords',n:'Chords',d:'Chords in a key, names, jobs',g:[gChordKey,gName,gJob]},
+ {id:'fifths',n:'Fifths & fourths',d:'Intervals and the circle',g:[gFifth,gCircle,gSig]},
+ {id:'words',n:'Words',d:'Match the meaning',g:[gWord]},
+ {id:'ear',n:'Ear',d:'Major or minor?',g:[gEar]}
+];
+var QZ={t:null,n:0,score:0,streak:0,res:[],cur:null,done:false,missed:[],seen:{}};
+function qStore(v){try{if(v===undefined)return JSON.parse(localStorage.getItem('fg-quiz')||'{}');localStorage.setItem('fg-quiz',JSON.stringify(v));}catch(e){return {};}}
+function renderQuizPick(){
+  var st=qStore(),best=st.best||{},host=$('quizPick');host.innerHTML='';
+  TOPICS.forEach(function(t){var b=el('<button class="qtopic" type="button"><b>'+t.n+'</b><span class="muted small">'+t.d+'</span><span class="mono small muted">'+(best[t.id]!==undefined?'best '+best[t.id]+' / 5':'not played yet')+'</span></button>');b.onclick=function(){qStart(t.id);};host.appendChild(b);});
+}
+function qStart(id){
+  QZ={t:TOPICS.filter(function(x){return x.id===id;})[0],n:0,score:0,streak:0,res:[],cur:null,done:false,missed:[],seen:{}};
+  $('quizPick').hidden=true;$('quizEnd').hidden=true;$('quizBox').hidden=false;qNext();
+}
+function qDots(){
+  var h='';for(var i=0;i<5;i++){var r=QZ.res[i];h+='<span class="qd '+(r||(i===QZ.res.length?'now':''))+'"></span>';}
+  $('qDots').innerHTML=h;$('qStreak').textContent='streak '+QZ.streak;
+}
+function qNext(){
+  if(QZ.res.length>=5){qEnd();return;}
+  var q=null;for(var t=0;t<12;t++){q=pickOne(QZ.t.g)();if(!QZ.seen[q.q])break;}
+  QZ.seen[q.q]=1;QZ.cur=q;QZ.done=false;
+  $('qText').textContent=q.q;$('qHint').textContent=q.hint||'';
+  var v=$('qViz');v.innerHTML='';if(q.viz)q.viz(v);
+  var pl=$('qPlay');pl.hidden=!q.play;pl.onclick=q.play||null;
+  var o=$('qOpts');o.innerHTML='';
+  q.opts.forEach(function(txt,i){var b=el('<button class="qopt" type="button"><span class="k">'+(i+1)+'</span><span>'+txt+'</span></button>');b.onclick=function(){qAnswer(i);};o.appendChild(b);});
+  $('qFb').hidden=true;$('qNext').hidden=true;$('qSkip').hidden=false;qDots();
+}
+function qAnswer(i,skip){
+  if(QZ.done)return;QZ.done=true;var q=QZ.cur,ok=!skip&&i===q.ans,btns=$('qOpts').children;
+  btns[q.ans].classList.add('right');if(!skip&&!ok)btns[i].classList.add('wrong');
+  QZ.res.push(skip?'skip':ok?'ok':'no');
+  if(ok){QZ.score++;QZ.streak++;}else{QZ.streak=0;QZ.missed.push({q:q.q,a:q.ansText,w:q.why});}
+  var fb=$('qFb');fb.className='callout qfb '+(ok?'good':'bad');fb.hidden=false;
+  fb.innerHTML=(ok?'<b>Right.</b> ':skip?'<b>Skipped.</b> The answer is <b>'+q.ansText+'</b>. ':'<b>Not quite.</b> The answer is <b>'+q.ansText+'</b>. ')+q.why;
+  var nx=$('qNext');nx.hidden=false;nx.textContent=QZ.res.length>=5?'See my score':'Next question';nx.focus();$('qSkip').hidden=true;qDots();
+}
+function qEnd(){
+  $('quizBox').hidden=true;$('quizEnd').hidden=false;
+  var sc=QZ.score;$('qScore').textContent=sc+' / 5';
+  $('qMsg').textContent=sc===5?'Clean round.':sc>=3?'Solid. The misses below are the ones to look at.':'Good practice. Every miss below has the reason next to it. Try another round.';
+  var mh='';if(QZ.missed.length){mh='<div class="label" style="margin:6px 0">To look at again</div>';QZ.missed.forEach(function(m){mh+='<div class="callout" style="margin-bottom:8px"><b>'+m.q+'</b><br>Answer: <b>'+m.a+'</b>. '+m.w+'</div>';});}
+  $('qMissed').innerHTML=mh;
+  var st=qStore();st.best=st.best||{};if(st.best[QZ.t.id]===undefined||sc>st.best[QZ.t.id])st.best[QZ.t.id]=sc;st.rounds=(st.rounds||0)+1;qStore(st);
+}
+$('qAgain').onclick=function(){qStart(QZ.t.id);};
+$('qOther').onclick=function(){$('quizEnd').hidden=true;$('quizBox').hidden=true;$('quizPick').hidden=false;renderQuizPick();};
+$('qQuit').onclick=function(){$('quizBox').hidden=true;$('quizPick').hidden=false;renderQuizPick();};
+$('qNext').onclick=qNext;
+$('qSkip').onclick=function(){qAnswer(-1,true);};
+document.addEventListener('keydown',function(e){
+  if($('quiz').hidden||$('quizBox').hidden||e.ctrlKey||e.metaKey||e.altKey)return;
+  var n=parseInt(e.key,10);if(n>=1&&n<=QZ.cur.opts.length&&!QZ.done){e.preventDefault();qAnswer(n-1);}
+  else if(e.key==='Enter'&&QZ.done&&document.activeElement.tagName!=='BUTTON'){e.preventDefault();qNext();}
+});
+
 /* ---------- boot ---------- */
 function renderAll(){
   pickers.forEach(mkPicker);renderNotes();renderChords();renderInterval();
@@ -847,7 +1017,7 @@ pickers=[$('pickA'),$('pickB')];
 $('q').addEventListener('input',renderWords);
 $('mFifths').onclick=function(){C.mode='fifths';renderCircle();};
 $('mFourths').onclick=function(){C.mode='fourths';renderCircle();};
-renderStrings();renderAll();renderCircle();renderWords();renderTodos();route();
+renderStrings();renderAll();renderCircle();renderWords();renderTodos();renderQuizPick();route();
 })();
 </script>
 
