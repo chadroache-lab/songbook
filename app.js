@@ -1,7 +1,7 @@
 /* Open Mic Songbook app. Everything the person adds (lyrics, ticks, settings, recordings) stays on this device. */
 (function () {
   'use strict';
-  var APP_VERSION = '1.11.0';
+  var APP_VERSION = '1.12.0';
 
   /* ---------- small helpers ---------- */
   function $(id) { return document.getElementById(id); }
@@ -114,8 +114,31 @@
   };
   var EFORM = { '': [0, 2, 2, 1, 0, 0], 'm': [0, 2, 2, 0, 0, 0], '7': [0, 2, 0, 1, 0, 0], 'm7': [0, 2, 0, 0, 0, 0], 'sus4': [0, 2, 2, 2, 0, 0] };
   var AFORM = { '': [-1, 0, 2, 2, 2, 0], 'm': [-1, 0, 2, 2, 1, 0], '7': [-1, 0, 2, 0, 2, 0], 'm7': [-1, 0, 2, 0, 1, 0], 'sus2': [-1, 0, 2, 2, 0, 0], 'sus4': [-1, 0, 2, 2, 3, 0], 'maj7': [-1, 0, 2, 1, 2, 0] };
+  /* favourite shapes: saved per song from the Chords tab, keyed by root and chord type */
+  var favs = store.get('favs', {});
+  if (!favs || typeof favs !== 'object' || Array.isArray(favs)) favs = {};
+  function favKey(name) { return window.ChordLib && window.ChordLib.keyOf ? window.ChordLib.keyOf(name.split('/')[0]) : null; }
+  function favGet(name) {
+    var k = favKey(name), m = song && favs[song.id], v = k && m && m[k];
+    if (!Array.isArray(v) || v.length !== 6) return null;
+    return v;
+  }
+  function favShape(name) {
+    var v = favGet(name); if (!v) return null;
+    var pos = v.filter(function (x) { return x > 0; }), mn = pos.length ? Math.min.apply(null, pos) : 0;
+    return { f: v.slice(), b: v.indexOf(0) < 0 ? mn : 0, fav: true };
+  }
+  function favRefresh() { if (song) { renderShapes(); } }
+  window.SongFavs = {
+    song: function () { return song ? { id: song.id, title: song.title, short: song.short || song.title } : null; },
+    get: function (key) { var m = song && favs[song.id]; var v = m && m[key]; return Array.isArray(v) ? v : null; },
+    all: function () { return song && favs[song.id] ? Object.assign({}, favs[song.id]) : {}; },
+    set: function (key, frets) { if (!song) return; favs[song.id] = favs[song.id] || {}; favs[song.id][key] = frets.slice(); store.set('favs', favs); favRefresh(); },
+    clear: function (key) { if (!song || !favs[song.id]) return; delete favs[song.id][key]; if (!Object.keys(favs[song.id]).length) delete favs[song.id]; store.set('favs', favs); favRefresh(); }
+  };
   function shapeFor(name) {
     var base = name.split('/')[0];
+    var fv = favShape(base); if (fv) return fv;
     var o = OPEN[base];
     if (o) {
       var fs = typeof o === 'string' ? o : o.f;
@@ -156,7 +179,7 @@
       else if (v === 0) s += '<circle cx="' + x + '" cy="' + (Y0 - 10) + '" r="3.2" stroke-width="1"/>';
       else if (!(barre && v === d.b)) s += '<circle cx="' + x + '" cy="' + (Y0 + (v - base + 0.5) * DY) + '" r="4.4" fill="currentColor" stroke="none"/>';
     });
-    return { svg: s + '</svg>', barre: barre };
+    return { svg: s + '</svg>', barre: barre, fav: !!d.fav };
   }
 
   /* ---------- songs ---------- */
@@ -249,7 +272,7 @@
     var names = uniqueChords();
     $('shapeGrid').innerHTML = names.map(function (n) {
       var d = svgFor(n);
-      return '<figure class="shape"><figcaption>' + esc(n) + '</figcaption>' + (d ? d.svg + (d.barre ? '<p>Barre chord</p>' : '') + '<button class="btn sm ckbtn" type="button" data-n="' + esc(n) + '" aria-label="Check my ' + esc(n) + ' chord with the microphone">Check</button> <button class="btn sm" type="button" data-more="' + esc(n) + '" aria-label="More ways to play ' + esc(n) + '">More</button>' : '<p>No diagram stored. Look this one up on a chord site.</p>') + '</figure>';
+      return '<figure class="shape"><figcaption>' + esc(n) + (d && d.fav ? ' <span title="Your saved shape" aria-label="Your saved shape">★</span>' : '') + '</figcaption>' + (d ? d.svg + (d.fav ? '<p>Your saved shape</p>' : d.barre ? '<p>Barre chord</p>' : '') + '<button class="btn sm ckbtn" type="button" data-n="' + esc(n) + '" aria-label="Check my ' + esc(n) + ' chord with the microphone">Check</button> <button class="btn sm" type="button" data-more="' + esc(n) + '" aria-label="More ways to play ' + esc(n) + '">More</button>' : '<p>No diagram stored. Look this one up on a chord site.</p>') + '</figure>';
     }).join('');
     cdRender();
     $('shapesSub').textContent = 'The ' + names.length + ' chords in this song for your key and capo. Open circle means ring the string, x means skip it. Tap Check under a chord and strum it to see which notes are ringing, or More for every other way to play it.';
