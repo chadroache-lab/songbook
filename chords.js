@@ -200,6 +200,12 @@
   var SUF = { '': 'maj', 'maj': 'maj', 'M': 'maj', 'm': 'min', 'min': 'min', '-': 'min', 'sus2': 'sus2', 'sus4': 'sus4', 'sus': 'sus4', 'dim': 'dim', '°': 'dim', 'aug': 'aug', '+': 'aug',
     '7': '7', 'maj7': 'maj7', 'M7': 'maj7', 'm7': 'm7', 'min7': 'm7', 'm7b5': 'm7b5', 'm7♭5': 'm7b5', 'ø': 'm7b5', 'dim7': 'dim7', '6': '6', 'm6': 'm6', 'add9': 'add9', 'madd9': 'madd9', 'm(add9)': 'madd9',
     '9': '9', 'maj9': 'maj9', '5': '5' };
+  /* key used to save a favourite shape for a chord: root + type, only when the name is exactly understood */
+  function keyOf(name) {
+    var m = /^([A-G])([#b♯♭]?)(.*?)(?:\/.*)?$/.exec(String(name).trim());
+    if (!m || SUF[m[3]] === undefined) return null;
+    var p = parse(name); return p ? p.pc + ':' + p.q : null;
+  }
   function parse(name) {
     var m = /^([A-G])([#b♯♭]?)(.*?)(?:\/.*)?$/.exec(String(name).trim());
     if (!m) return null;
@@ -366,7 +372,24 @@
       diagram(v.f, { rootPc: rootPc, qid: qid, label: S.label, alt: nm + ', ' + meta }) +
       '<p class="cf-meta">' + esc(meta) + (v.tag ? ' · ' + esc(v.tag) : '') + '</p>' +
       '<p class="cf-fr6 mono">' + v.f.map(function (x) { return x < 0 ? 'x' : x; }).join(' ') + '</p>' +
-      '<button class="btn sm" type="button" data-hear="' + v.f.join(',') + '">Hear it</button></figure>';
+      '<div class="cf-row"><button class="btn sm" type="button" data-hear="' + v.f.join(',') + '">Hear it</button>' + favBtn(rootPc, qid, v) + '</div></figure>';
+  }
+  function favApi() { return window.SongFavs && window.SongFavs.song() ? window.SongFavs : null; }
+  function favBtn(rootPc, qid, v) {
+    var F = favApi(); if (!F) return '';
+    var cur = F.get(rootPc + ':' + qid), on = cur && cur.join(',') === v.f.join(',');
+    return '<button class="btn sm cf-fav' + (on ? ' on' : '') + '" type="button" data-fav="' + rootPc + ':' + qid + '|' + v.f.join(',') + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + (on ? '★ Saved' : '☆ Use in song') + '</button>';
+  }
+  function savedList() {
+    var F = favApi(); if (!F) return '';
+    var all = F.all(), keys = Object.keys(all);
+    var h = '<div class="cf-card"><div class="cf-label">Saved for ' + esc(F.song().short) + '</div>';
+    if (!keys.length) return h + '<p class="cf-sub" style="margin:0">Tap ☆ Use in song under any shape. The Chart tab will show that shape for the chord in this song.</p></div>';
+    h += '<div class="cf-chips">' + keys.map(function (k) {
+      var p = k.split(':'), nm = ROOTS[+p[0]] && QBY[p[1]] ? ROOTS[+p[0]].n + QBY[p[1]].sym : k;
+      return '<span class="cf-saved"><button type="button" class="cf-chip" data-open="' + p[0] + ',' + p[1] + '">★ ' + esc(nm) + ' <small>' + all[k].map(function (x) { return x < 0 ? 'x' : x; }).join(' ') + '</small></button><button type="button" class="cf-x" data-unfav="' + esc(k) + '" aria-label="Remove saved ' + esc(nm) + '">×</button></span>';
+    }).join('') + '</div></div>';
+    return h;
   }
   function labelSwitch() {
     return '<div class="cf-seg" role="group" aria-label="What the dots show"><span class="cf-lab">Dots show</span>' +
@@ -377,6 +400,7 @@
     if (!S.vis || S.vis.length !== vs.length || S.visKey !== S.root + q.id) { S.vis = vs.map(function () { return true; }); S.visKey = S.root + q.id; }
     var notes = notesOf(S.root, S.q), roles = q.iv.map(function (x) { return x.r; });
     var h = '';
+    h += savedList();
     h += '<div class="cf-card"><div class="cf-label">Root</div><div class="cf-chips">' + rootChips(S.root, 'data-root') + '</div>';
     GROUPS.forEach(function (g) {
       h += '<div class="cf-label">' + g + '</div><div class="cf-chips">' + Q.filter(function (x) { return x.g === g; }).map(function (x) { return chip('data-q="' + x.id + '"', esc(x.n), x.id === S.q); }).join('') + '</div>';
@@ -447,6 +471,13 @@
     var t = e.target.closest('button'); if (!t || !host.contains(t)) return;
     var d = t.dataset;
     if (d.hear !== undefined) { strum(d.hear.split(',').map(Number)); return; }
+    if (d.fav) {
+      var fp = d.fav.split('|'), F = favApi(); if (!F) return;
+      var cur = F.get(fp[0]), nf = fp[1].split(',').map(Number);
+      if (cur && cur.join(',') === nf.join(',')) F.clear(fp[0]); else F.set(fp[0], nf);
+      render(); return;
+    }
+    if (d.unfav) { var F2 = favApi(); if (F2) F2.clear(d.unfav); render(); return; }
     if (d.mode) S.mode = d.mode;
     else if (d.root !== undefined) S.root = +d.root;
     else if (d.q) S.q = d.q;
@@ -479,5 +510,5 @@
     render();
   }
 
-  window.ChordLib = { show: show, open: open, voicings: voicings, parse: parse, diagram: diagram, Q: Q, SLASH: SLASH, notesOf: notesOf, tonePcs: tonePcs, keyFamily: keyFamily, easiest: easiest };
+  window.ChordLib = { show: show, open: open, voicings: voicings, parse: parse, diagram: diagram, Q: Q, SLASH: SLASH, notesOf: notesOf, tonePcs: tonePcs, keyFamily: keyFamily, keyOf: keyOf, easiest: easiest };
 })();
