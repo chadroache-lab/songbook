@@ -1,7 +1,7 @@
 /* Open Mic Songbook app. Everything the person adds (lyrics, ticks, settings, recordings) stays on this device. */
 (function () {
   'use strict';
-  var APP_VERSION = '1.13.0';
+  var APP_VERSION = '1.14.0';
 
   /* ---------- small helpers ---------- */
   function $(id) { return document.getElementById(id); }
@@ -412,6 +412,17 @@
     if (pending && rest.length < pending) html += '<span class="pad" style="width:' + ((pending - rest.length) * 0.5) + 'em"></span>';
     return html;
   }
+  function sheetHtml(text, semis, k) {
+    var lines = text.replace(/\r\n?/g, '\n').split('\n');
+    var hasChordLines = lines.some(function (l) { return l.indexOf('[') === -1 && isChordLine(l); });
+    return lines.map(function (l) {
+      if (!l.trim()) return '<div class="ln">&nbsp;</div>';
+      if (HEAD_RE.test(l)) return '<div class="ln head">' + esc(l.trim().replace(/^[\(\[]|[\)\]]$/g, '')) + '</div>';
+      if (/\[[^\]]+\]/.test(l)) return '<div class="ln inl">' + renderInlineLine(l, semis, k) + '</div>';
+      if (isChordLine(l)) return '<div class="ln cline">' + esc(transposeChordLine(l, semis, k)) + '</div>';
+      return '<div class="ln' + (hasChordLines ? ' lyr' : '') + '">' + esc(l) + '</div>';
+    }).join('');
+  }
   function renderLyricsView() {
     var text = store.get(sk('lyrics'), '');
     var lyrKey = store.get(sk('lyrKey'), song.lyricsKey != null ? song.lyricsKey : song.key);
@@ -431,16 +442,7 @@
       host.innerHTML = '<div class="panel lyr-empty"><h3>No lyrics yet</h3><p class="empty">Tap <b>Edit</b>, then paste the lyrics and chords from your source. They stay on this phone and are never uploaded.</p></div>';
       return;
     }
-    var lines = text.replace(/\r\n?/g, '\n').split('\n');
-    var hasChordLines = lines.some(function (l) { return l.indexOf('[') === -1 && isChordLine(l); });
-    var html = lines.map(function (l) {
-      if (!l.trim()) return '<div class="ln">&nbsp;</div>';
-      if (HEAD_RE.test(l)) return '<div class="ln head">' + esc(l.trim().replace(/^[\(\[]|[\)\]]$/g, '')) + '</div>';
-      if (/\[[^\]]+\]/.test(l)) return '<div class="ln inl">' + renderInlineLine(l, semis, k) + '</div>';
-      if (isChordLine(l)) return '<div class="ln cline">' + esc(transposeChordLine(l, semis, k)) + '</div>';
-      return '<div class="ln' + (hasChordLines ? ' lyr' : '') + '">' + esc(l) + '</div>';
-    }).join('');
-    host.innerHTML = '<div class="sheet" id="sheet">' + html + '</div>';
+    host.innerHTML = '<div class="sheet" id="sheet">' + sheetHtml(text, semis, k) + '</div>';
     applyFont(); applyMemorize(); updateFollow();
   }
   var lyrSize = store.get('lyrSize', 19);
@@ -532,7 +534,7 @@
   function pps() { var v = parseInt($('scrollSpeed').value, 10) || 3; return 4 + (v - 1) * 6; }
   function atBottom() { return window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2; }
   function wakeOn() { try { if (navigator.wakeLock && !wake) navigator.wakeLock.request('screen').then(function (w) { wake = w; w.addEventListener('release', function () { wake = null; }); }).catch(function () {}); } catch (e) {} }
-  function wakeOff() { if (stageOn || playing || recording) return; try { if (wake) { wake.release(); wake = null; } } catch (e) {} }
+  function wakeOff() { if (stageOn || playing || recording || (window.__paStage && window.__paStage())) return; try { if (wake) { wake.release(); wake = null; } } catch (e) {} }
   function paintScroll() {
     var both = !!player() && $('scrollWithTrack').checked;
     var t = scrolling ? 'Pause' : (both ? 'Play + scroll' : 'Auto-scroll');
@@ -1673,6 +1675,83 @@
 
   /* ---------- play along: the whole song's chords, one per bar ---------- */
   var pa = { on: false, list: [], loop: false };
+  /* stage view for play along: big chords, beat dots and the song's lyrics following along */
+  var st = { on: false, fol: true, size: store.get('stSize', 24), chords: store.get('stChords', false), anchors: null, bars: 4, beatMs: 600, barAt: 0, raf: 0 };
+  window.__paStage = function () { return st.on; };
+  function stNorm(s) { return String(s).toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim(); }
+  var STYPE = /(intro|verse|pre ?chorus|chorus|bridge|outro|solo|interlude|turn|refrain|tag|ending|coda|break|hook)/;
+  function stAnchors() {
+    var sheet = $('stSheet'); if (!sheet) return null;
+    var heads = [].slice.call(sheet.querySelectorAll('.ln.head')), secs = song.sections || [], n = secs.length, H = sheet.scrollHeight;
+    var bars = secs.map(function (s) { return (s.lines || []).reduce(function (t, l) { return t + l.length; }, 0); }), tot = bars.reduce(function (t, b) { return t + b; }, 0) || 1;
+    var A = new Array(n + 1), ptr = 0, i, j;
+    for (i = 0; i < n; i++) {
+      var nm = stNorm(secs[i].name), ty = (STYPE.exec(nm) || [])[1], num = (/\d+/.exec(nm) || [])[0];
+      if (heads.length === n) { A[i] = heads[i].offsetTop; continue; }
+      for (j = ptr; j < heads.length; j++) {
+        var hn = stNorm(heads[j].textContent), ht = (STYPE.exec(hn) || [])[1], hnum = (/\d+/.exec(hn) || [])[0];
+        if (ty && ht === ty && (!num || !hnum || num === hnum)) { A[i] = heads[j].offsetTop; ptr = j + 1; break; }
+      }
+    }
+    A[n] = H;
+    /* sections with no matching heading are placed by bar count between the known sections around them */
+    for (i = 0; i < n; i++) {
+      if (A[i] !== undefined) continue;
+      var p = i - 1; while (p >= 0 && A[p] === undefined) p--;
+      var q = i + 1; while (q < n && A[q] === undefined) q++;
+      var s0 = p < 0 ? 0 : p, y0 = p < 0 ? 0 : A[p], sum = 0, before = 0, t;
+      for (t = s0; t < q; t++) sum += bars[t];
+      for (t = s0; t < i; t++) before += bars[t];
+      A[i] = y0 + (A[q] - y0) * (sum ? before / sum : 0);
+    }
+    for (i = 1; i <= n; i++) if (A[i] < A[i - 1]) A[i] = A[i - 1];
+    return A;
+  }
+  function stSetup() {
+    var text = store.get(sk('lyrics'), ''), lk = store.get(sk('lyrKey'), song.lyricsKey != null ? song.lyricsKey : song.key);
+    var semis = ((shapeKey() - lk) % 12 + 12) % 12, host = $('stLyr');
+    host.innerHTML = text.trim() ? '<div class="sheet" id="stSheet">' + sheetHtml(text, semis, shapeKey()) + '</div>' : '<p class="st-empty">No lyrics saved for this song yet. Add them in the Lyrics tab (Edit) and they will scroll here with the chords.</p>';
+    stFont(); $('stSheet') && $('stSheet').classList.toggle('nochords', !st.chords);
+    $('stChordsBtn').setAttribute('aria-pressed', st.chords ? 'true' : 'false');
+    st.fol = true; stPaintFol(); host.scrollTop = 0;
+    st.anchors = null;
+  }
+  function stFont() { var s = $('stSheet'); if (s) s.style.setProperty('--lyr-size', st.size + 'px'); }
+  function stPaintFol() { $('stFol').textContent = st.fol ? 'Following' : 'Tap to follow'; $('stFol').setAttribute('aria-pressed', st.fol ? 'true' : 'false'); }
+  function stShowView() {
+    st.on = true; $('paStageView').hidden = false; document.body.classList.add('pa-staged');
+    var m = /^(\d+)\//.exec(song.time || ''); st.bars = m ? Math.max(1, Math.min(12, +m[1])) : 4;
+    $('stBeats').innerHTML = new Array(st.bars + 1).join('<i></i>');
+    stSetup(); wakeOn(); cancelAnimationFrame(st.raf); st.raf = requestAnimationFrame(stTick);
+  }
+  function stHide() {
+    st.on = false; $('paStageView').hidden = true; document.body.classList.remove('pa-staged'); cancelAnimationFrame(st.raf); wakeOff();
+  }
+  function stTick() {
+    if (!st.on) return;
+    var dots = $('stBeats').children, b = st.barAt ? Math.min(st.bars - 1, Math.floor((performance.now() - st.barAt) / st.beatMs)) : -1;
+    for (var i = 0; i < dots.length; i++) dots[i].className = i === b ? 'on' : (i === 0 && b >= 0 ? 'one' : '');
+    st.raf = requestAnimationFrame(stTick);
+  }
+  function stScrollTo(i) {
+    if (!st.on || !st.fol) return;
+    var box = $('stLyr'), sheet = $('stSheet'); if (!box || !sheet) return;
+    if (!st.anchors) st.anchors = stAnchors();
+    var A = st.anchors, cur = pa.list[i]; if (!A || !cur) return;
+    var idx = 0, cnt = 0;
+    pa.list.forEach(function (b, j) { if (b.si === cur.si) { if (j < i) idx++; cnt++; } });
+    var y = A[cur.si] + (A[cur.si + 1] - A[cur.si]) * (cnt ? idx / cnt : 0);
+    var top = Math.max(0, y + sheet.offsetTop - box.clientHeight * 0.22);
+    try { box.scrollTo({ top: top, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); } catch (e) { box.scrollTop = top; }
+  }
+  function stShow(i, cur, nxt, c, nx, bpm) {
+    $('stSec').textContent = (song.sections[cur.si] || {}).name || '';
+    $('stBar').textContent = 'Bar ' + (i + 1) + ' of ' + pa.list.length;
+    $('stFill').style.width = ((i + 1) / pa.list.length * 100) + '%';
+    $('stName').textContent = c.name; $('stNext').textContent = nx ? nx.name : 'End';
+    st.barAt = performance.now(); st.beatMs = 60000 / (bpm || song.bpm || 90);
+    stScrollTo(i);
+  }
   function paBars() {
     var out = [], g = 0;
     (song.sections || []).forEach(function (s, si) { (s.lines || []).forEach(function (l) { l.forEach(function (d) { out.push({ deg: d, si: si, g: g++ }); }); }); });
@@ -1682,6 +1761,7 @@
   function paPaint() {
     $('paGo').textContent = pa.on ? 'Stop' : 'Play along';
     $('paStage').hidden = !pa.on;
+    if (!pa.on && st.on) stHide();
     if (!pa.on) { var n = document.querySelector('#songMap .chip.now'); if (n) n.classList.remove('now'); }
   }
   function paRenderSelect() {
@@ -1703,28 +1783,39 @@
     $('paName').textContent = c.name; $('paSvg').innerHTML = c.svg;
     var nx = nxt ? paShape(nxt.deg) : null;
     $('paNextName').textContent = nx ? nx.name : 'End'; $('paNextSvg').innerHTML = nx ? nx.svg : '';
+    if (st.on) stShow(i, cur, nxt, c, nx, pa.bpm);
     var prev = document.querySelector('#songMap .chip.now'); if (prev) prev.classList.remove('now');
     var chip = document.querySelector('#songMap .chip[data-b="' + cur.g + '"]'); if (chip) chip.classList.add('now');
   }
-  function paStart() {
+  function paStart(stage) {
     stopM(); stopScroll();
     var all = paBars(), whole = $('paFrom').value === 'all', si = whole ? 0 : parseInt($('paFrom').value, 10) || 0, loop = $('paLoop').checked;
     var list = whole ? all : all.filter(function (b) { return loop ? b.si === si : b.si >= si; });
     if (!list.length) return;
     pa.list = list; pa.loop = loop;
     var f = parseFloat($('paSpeed').value) || 1;
-    pa.on = true; paPaint();
+    pa.on = true; pa.bpm = Math.round(song.bpm * f); paPaint();
+    if (stage) { stShowView(); $('stSec').textContent = (song.sections[list[0].si] || {}).name || ''; $('stBar').textContent = 'Count-in'; $('stName').textContent = '…'; $('stNext').textContent = paShape(list[0].deg).name; $('stFill').style.width = '0'; st.barAt = 0; }
     $('paSec').textContent = ''; $('paBar').textContent = 'Count-in'; $('paName').textContent = '…'; $('paSvg').innerHTML = '';
     var first = paShape(list[0].deg); $('paNextName').textContent = first.name; $('paNextSvg').innerHTML = first.svg; $('paFill').style.width = '0';
     var started = window.RiffLab.conduct({
       degs: list.map(function (b) { return b.deg; }), bpm: Math.round(song.bpm * f), time: song.time, key: state.key, loop: loop,
-      onCount: function (n, of) { $('paBar').textContent = 'Count-in ' + n + ' of ' + of; },
+      onCount: function (n, of) { $('paBar').textContent = 'Count-in ' + n + ' of ' + of; if (st.on) $('stBar').textContent = 'Count-in ' + n + ' of ' + of; },
       onBar: function (i) { paShow(i % list.length); },
       onEnd: function (finished) { pa.on = false; paPaint(); if (finished && window.OSBLog) window.OSBLog.act('along'); }
     });
     if (!started) { pa.on = false; paPaint(); }
   }
-  $('paGo').addEventListener('click', function () { pa.on ? paStop() : paStart(); });
+  $('paGo').addEventListener('click', function () { pa.on ? paStop() : paStart(false); });
+  $('paStageBtn').addEventListener('click', function () { if (pa.on) { if (!st.on) stShowView(); } else paStart(true); });
+  $('stStop').addEventListener('click', function () { paStop(); });
+  $('stFol').addEventListener('click', function () { st.fol = !st.fol; stPaintFol(); if (st.fol) { var k = Math.max(0, $('stBar').textContent.indexOf('Bar') === 0 ? parseInt($('stBar').textContent.slice(4), 10) - 1 : 0); stScrollTo(k); } });
+  $('stLyr').addEventListener('pointerdown', function () { if (st.fol) { st.fol = false; stPaintFol(); } });
+  $('stLyr').addEventListener('wheel', function () { if (st.fol) { st.fol = false; stPaintFol(); } }, { passive: true });
+  $('stBig').addEventListener('click', function () { st.size = Math.min(48, st.size + 3); store.set('stSize', st.size); stFont(); st.anchors = null; });
+  $('stSmall').addEventListener('click', function () { st.size = Math.max(16, st.size - 3); store.set('stSize', st.size); stFont(); st.anchors = null; });
+  $('stChordsBtn').addEventListener('click', function () { st.chords = !st.chords; store.set('stChords', st.chords); $('stChordsBtn').setAttribute('aria-pressed', st.chords ? 'true' : 'false'); if ($('stSheet')) $('stSheet').classList.toggle('nochords', !st.chords); st.anchors = null; });
+  document.addEventListener('keydown', function (e) { if (st.on && e.key === 'Escape') paStop(); });
   function paLoopLabel() { $('paLoopTxt').textContent = $('paFrom').value === 'all' ? ' Loop the whole song' : ' Loop just this section'; }
   $('paFrom').addEventListener('change', paLoopLabel);
 
