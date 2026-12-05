@@ -465,6 +465,38 @@ body.stage .lyr-mem{display:none!important}
 .pa-next small{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
 .pa-svg svg{display:block;margin:6px auto 0;width:92px;max-width:100%;height:auto;color:var(--ink)}
 .pa-next .pa-svg svg{width:62px}
+
+/* Play along stage view */
+#paStageView{position:fixed;inset:0;z-index:60;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;gap:8px;padding:calc(10px + env(safe-area-inset-top,0px)) 12px calc(10px + env(safe-area-inset-bottom,0px))}
+#paStageView[hidden]{display:none}
+body.pa-staged{overflow:hidden}
+.st-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.st-sec{display:flex;flex-direction:column;font-family:var(--mono);min-width:0}
+.st-sec b{font-size:1.15rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.st-sec span{font-size:.85rem;color:var(--muted)}
+.st-stop{min-width:96px;min-height:48px;font-size:1.05rem}
+#paStageView .pa-meter{margin:0}
+.st-chords{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:10px;align-items:stretch}
+.st-now,.st-next{border:1px solid var(--line);border-radius:14px;padding:6px 10px 10px;text-align:center;background:var(--card);min-width:0}
+.st-now{border-color:var(--amber);box-shadow:inset 0 0 0 3px var(--amber)}
+.st-name{font-family:var(--mono);font-weight:700;font-size:clamp(3.4rem,17vw,6.5rem);line-height:1.05}
+.st-nname{font-family:var(--mono);font-weight:700;font-size:clamp(2rem,10vw,3.4rem);line-height:1.1;margin-top:6px}
+.st-next small{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.st-beats{display:flex;gap:6px;justify-content:center;margin-top:4px}
+.st-beats i{width:18px;height:18px;border-radius:50%;background:var(--line)}
+.st-beats i.one{box-shadow:0 0 0 2px var(--amber) inset}
+.st-beats i.on{background:var(--amber)}
+.st-tools{display:flex;gap:6px;flex-wrap:wrap}
+.st-tools .btn{min-height:40px}
+.st-tools [aria-pressed="false"]{opacity:.6}
+.st-lyr{position:relative;flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-bottom:40vh}
+.st-lyr .sheet{position:relative;border:0;background:transparent;padding-inline:2px;overflow-x:auto}
+.st-lyr .sheet.nochords .cline,.st-lyr .sheet.nochords .ch,.st-lyr .sheet.nochords .pad{display:none}
+.st-lyr .sheet.nochords .ln.inl{padding-top:0}
+.st-lyr .sheet.nochords .lyr{font-family:var(--body);white-space:pre-wrap;font-size:1em}
+.st-lyr .sheet .lyr{white-space:pre-wrap}
+.st-empty{color:var(--muted);padding:16px 4px}
+@media (prefers-reduced-motion:reduce){.st-beats i{transition:none}}
 .chip.now{background:var(--amber);border-color:var(--amber);color:var(--on-amber)}
 .chip.now i{color:inherit}
 @media (max-width:520px){.pa-name{font-size:3rem}.pa-cols{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}}
@@ -718,6 +750,7 @@ body.v-riffs .dock{display:none}
         </label>
         <label class="chk" for="paLoop"><input type="checkbox" id="paLoop"><span id="paLoopTxt"> Loop just this section</span></label>
         <button class="btn primary" id="paGo" type="button">Play along</button>
+        <button class="btn" id="paStageBtn" type="button">Stage view with lyrics</button>
       </div>
       <div class="pa-stage" id="paStage" hidden>
         <div class="pa-top"><span id="paSec"></span><span id="paBar"></span></div>
@@ -1214,6 +1247,14 @@ body.v-riffs .dock{display:none}
 
 <div class="toast" id="toast" role="status" hidden></div>
 
+
+<div id="paStageView" hidden role="dialog" aria-label="Stage view">
+  <div class="st-top"><div class="st-sec"><b id="stSec"></b><span id="stBar"></span></div><button class="btn primary st-stop" id="stStop" type="button">Stop</button></div>
+  <div class="pa-meter"><i id="stFill"></i></div>
+  <div class="st-chords"><div class="st-now" aria-live="off"><div class="st-name" id="stName">…</div><div class="st-beats" id="stBeats" aria-hidden="true"></div></div><div class="st-next"><small>Next</small><div class="st-nname" id="stNext">–</div></div></div>
+  <div class="st-tools"><button class="btn sm" id="stSmall" type="button" aria-label="Smaller lyrics">A−</button><button class="btn sm" id="stBig" type="button" aria-label="Bigger lyrics">A+</button><button class="btn sm" id="stChordsBtn" type="button" aria-pressed="false">Chords in lyrics</button><button class="btn sm" id="stFol" type="button" aria-pressed="true">Following</button></div>
+  <div class="st-lyr" id="stLyr"></div>
+</div>
 <script src="songs.js"></script>
 <script src="riffs.js"></script>
 <script src="timing.js"></script>
