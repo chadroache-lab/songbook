@@ -709,14 +709,14 @@ body.v-riffs .dock{display:none}
   </section>
   <section class="block" id="paSection">
     <h2>Play along</h2>
-    <p class="sub">Plays the song's chords, one per bar, at the song's tempo with a count-in and the strum you picked below. The big chord is the one to play, and the next one is ready underneath.</p>
+    <p class="sub">Plays the song's chords, one per bar, from the top of the song or from any section to the end, at the song's tempo with a count-in and the strum you picked below. The big chord is the one to play, and the next one is ready underneath.</p>
     <div class="panel">
       <div class="row">
         <label class="f" for="paFrom">Start from<select id="paFrom"></select></label>
         <label class="f" for="paSpeed">Speed
           <select id="paSpeed"><option value="0.7">70%</option><option value="0.85">85%</option><option value="1" selected>Song tempo</option></select>
         </label>
-        <label class="chk" for="paLoop"><input type="checkbox" id="paLoop"> Loop just this section</label>
+        <label class="chk" for="paLoop"><input type="checkbox" id="paLoop"><span id="paLoopTxt"> Loop just this section</span></label>
         <button class="btn primary" id="paGo" type="button">Play along</button>
       </div>
       <div class="pa-stage" id="paStage" hidden>

@@ -1,7 +1,7 @@
 /* Open Mic Songbook app. Everything the person adds (lyrics, ticks, settings, recordings) stays on this device. */
 (function () {
   'use strict';
-  var APP_VERSION = '1.12.0';
+  var APP_VERSION = '1.13.0';
 
   /* ---------- small helpers ---------- */
   function $(id) { return document.getElementById(id); }
@@ -1685,11 +1685,11 @@
     if (!pa.on) { var n = document.querySelector('#songMap .chip.now'); if (n) n.classList.remove('now'); }
   }
   function paRenderSelect() {
-    $('paFrom').innerHTML = (song.sections || []).map(function (s, i) { return '<option value="' + i + '">' + esc(s.name) + '</option>'; }).join('');
+    $('paFrom').innerHTML = '<option value="all">Full song, from the top</option>' + (song.sections || []).map(function (s, i) { return '<option value="' + i + '">' + esc(s.name) + '</option>'; }).join('');
     var ok = !!(window.RiffLab && window.RiffLab.conduct && (song.sections || []).length);
     $('paGo').disabled = !ok;
     $('paNote').textContent = ok ? '' : 'This song has no chord chart yet, so there is nothing to play along with.';
-    pa.on = false; paPaint();
+    pa.on = false; paPaint(); paLoopLabel();
   }
   function paShape(deg) {
     var name = chordFromDeg(deg, shapeKey()), d = svgFor(name);
@@ -1708,8 +1708,8 @@
   }
   function paStart() {
     stopM(); stopScroll();
-    var all = paBars(), si = parseInt($('paFrom').value, 10) || 0, loop = $('paLoop').checked;
-    var list = all.filter(function (b) { return loop ? b.si === si : b.si >= si; });
+    var all = paBars(), whole = $('paFrom').value === 'all', si = whole ? 0 : parseInt($('paFrom').value, 10) || 0, loop = $('paLoop').checked;
+    var list = whole ? all : all.filter(function (b) { return loop ? b.si === si : b.si >= si; });
     if (!list.length) return;
     pa.list = list; pa.loop = loop;
     var f = parseFloat($('paSpeed').value) || 1;
@@ -1725,6 +1725,8 @@
     if (!started) { pa.on = false; paPaint(); }
   }
   $('paGo').addEventListener('click', function () { pa.on ? paStop() : paStart(); });
+  function paLoopLabel() { $('paLoopTxt').textContent = $('paFrom').value === 'all' ? ' Loop the whole song' : ' Loop just this section'; }
+  $('paFrom').addEventListener('change', paLoopLabel);
 
 
 
