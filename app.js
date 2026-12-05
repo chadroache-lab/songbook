@@ -1,7 +1,7 @@
 /* Open Mic Songbook app. Everything the person adds (lyrics, ticks, settings, recordings) stays on this device. */
 (function () {
   'use strict';
-  var APP_VERSION = '1.14.0';
+  var APP_VERSION = '1.15.0';
 
   /* ---------- small helpers ---------- */
   function $(id) { return document.getElementById(id); }
@@ -215,9 +215,46 @@
   function tellRiffs() { if (window.RiffLab) { var P = pats(); window.RiffLab.song(song, state.key, state.capo, P[state.pat] || P[0]); } }
 
   /* ---------- rendering: header and chart ---------- */
+  /* the set list: songs in the order you will play them. Stored as a list of song ids. */
+  function getSet() {
+    var raw = store.get('setlist', []), seen = {}, out = [];
+    if (!Array.isArray(raw)) return out;
+    raw.forEach(function (id) { if (!seen[id] && SONGS.some(function (s) { return s.id === id; })) { seen[id] = 1; out.push(id); } });
+    return out;
+  }
+  function saveSet(list) { store.set('setlist', list); renderSongTabs(); renderSetBar(); renderSetAdmin(); }
+  function songById(id) { var f = null; SONGS.forEach(function (s) { if (s.id === id) f = s; }); return f; }
+  function setNeighbour(d) { var set = getSet(), i = set.indexOf(song && song.id); return i < 0 || !set[i + d] ? null : songById(set[i + d]); }
+  function renderSetBar() {
+    var set = getSet(), i = song ? set.indexOf(song.id) : -1, bar = $('setBar');
+    if (i < 0) { bar.hidden = true; return; }
+    var nx = setNeighbour(1), pv = setNeighbour(-1);
+    bar.hidden = false;
+    bar.innerHTML = '<button class="btn sm" type="button" data-set="-1"' + (pv ? '' : ' disabled') + ' aria-label="Previous song in the set list">◀</button>' +
+      '<div class="sb-mid"><b>Song ' + (i + 1) + ' of ' + set.length + '</b><span>' + (nx ? 'Next: ' + esc(nx.title) : 'Last song in the set') + '</span></div>' +
+      '<button class="btn sm" type="button" data-set="1"' + (nx ? '' : ' disabled') + ' aria-label="Next song in the set list">▶</button>';
+  }
+  function renderSetAdmin() {
+    var host = $('setAdmin'); if (!host) return;
+    var set = getSet(), rest = SONGS.filter(function (s) { return set.indexOf(s.id) < 0; });
+    host.innerHTML = (set.length ? '<ol class="set-ol">' + set.map(function (id, i) {
+      var s = songById(id);
+      return '<li><span class="set-n">' + (i + 1) + '</span><b>' + esc(s.title) + '</b><span class="set-btns">' +
+        '<button class="btn sm" type="button" data-up="' + i + '"' + (i ? '' : ' disabled') + ' aria-label="Move ' + esc(s.title) + ' up">↑</button>' +
+        '<button class="btn sm" type="button" data-down="' + i + '"' + (i < set.length - 1 ? '' : ' disabled') + ' aria-label="Move ' + esc(s.title) + ' down">↓</button>' +
+        '<button class="btn sm" type="button" data-rm="' + i + '" aria-label="Take ' + esc(s.title) + ' out of the set list">×</button></span></li>';
+    }).join('') + '</ol>' : '<p class="fine">No set list yet. Add songs below in the order you will play them.</p>') +
+      (rest.length ? '<div class="set-add"><small>Add to the end</small><div class="set-chips">' + rest.map(function (s) { return '<button class="btn sm" type="button" data-add="' + esc(s.id) + '">+ ' + esc(s.short || s.title) + '</button>'; }).join('') + '</div></div>' : '') +
+      '<div class="row" style="margin-top:10px">' + (rest.length ? '<button class="btn sm" type="button" data-all="1">Add all songs</button>' : '') + (set.length ? '<button class="btn sm" type="button" data-clear="1">Clear set list</button>' : '') + '</div>';
+  }
   function renderSongTabs() {
-    $('songTabs').innerHTML = SONGS.map(function (s, i) {
-      return '<button class="tab" role="tab" type="button" data-i="' + i + '" aria-selected="' + (s.id === song.id) + '">' + esc(s.short || s.title) + '</button>';
+    var set = getSet(), order = [];
+    set.forEach(function (id) { SONGS.forEach(function (s, i) { if (s.id === id) order.push({ s: s, i: i, n: order.length + 1 }); }); });
+    var nset = order.length;
+    SONGS.forEach(function (s, i) { if (set.indexOf(s.id) < 0) order.push({ s: s, i: i, n: 0 }); });
+    $('songTabs').innerHTML = order.map(function (o, k) {
+      return (nset && k === nset && k < order.length ? '<span class="tabsep" aria-hidden="true"></span>' : '') +
+        '<button class="tab' + (o.n ? ' inset' : '') + '" role="tab" type="button" data-i="' + o.i + '" aria-selected="' + (o.s.id === song.id) + '">' + (o.n ? '<i>' + o.n + '</i>' : '') + esc(o.s.short || o.s.title) + '</button>';
     }).join('');
     var sel = $('songTabs').querySelector('[aria-selected="true"]');
     if (sel && sel.scrollIntoView) { try { sel.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) {} }
@@ -537,12 +574,27 @@
   function wakeOff() { if (stageOn || playing || recording || (window.__paStage && window.__paStage())) return; try { if (wake) { wake.release(); wake = null; } } catch (e) {} }
   function paintScroll() {
     var both = !!player() && $('scrollWithTrack').checked;
-    var t = scrolling ? 'Pause' : (both ? 'Play + scroll' : 'Auto-scroll');
+    var left = scrolling ? Math.ceil((swait - performance.now()) / 1000) : 0;
+    var t = scrolling ? (left > 0 ? 'Starts in ' + left + 's' : 'Pause') : (both ? 'Play + scroll' : 'Auto-scroll');
     $('scrollBtn').textContent = t; $('stageScroll').textContent = t;
     $('scrollBtn').setAttribute('aria-pressed', scrolling ? 'true' : 'false');
   }
+  var swait = 0, swaitShown = -1;
+  /* seconds to hold the lyrics still before they start moving: a fixed wait, or the song's intro bars at its tempo */
+  function introSecs() {
+    var bars = 0, m = /^(\d+)\//.exec(song.time || '');
+    (song.sections || []).forEach(function (s) { if (/^intro/i.test(s.name)) bars += (s.lines || []).reduce(function (t, l) { return t + l.length; }, 0); });
+    return bars * (m ? +m[1] : 4) * 60 / (state.bpm || song.bpm || 90);
+  }
+  function scrollDelaySecs() { var v = $('scrollDelay').value; return v === 'intro' ? introSecs() : parseInt(v, 10) || 0; }
   function stepScroll(ts) {
     if (!scrolling) return;
+    if (performance.now() < swait) {
+      var left = Math.ceil((swait - performance.now()) / 1000);
+      if (left !== swaitShown) { swaitShown = left; paintScroll(); }
+      slast = 0; sraf = requestAnimationFrame(stepScroll); return;
+    }
+    if (swaitShown !== -1) { swaitShown = -1; paintScroll(); }
     var dt = slast ? Math.min(0.1, (ts - slast) / 1000) : 0;
     slast = ts; spos += pps() * dt;
     window.scrollTo(0, spos);
@@ -554,6 +606,7 @@
     if (!$('sheet')) { toast('Add lyrics first: tap Edit and paste them.'); return; }
     if (atBottom()) window.scrollTo(0, $('lyrRead').offsetTop - 70);
     spos = window.scrollY; slast = 0; scrolling = true;
+    swait = performance.now() + scrollDelaySecs() * 1000; swaitShown = -1;
     wakeOn(); paintScroll();
     sraf = requestAnimationFrame(stepScroll);
   }
@@ -1123,7 +1176,7 @@
       cleaned.forEach(function (c) { imp = imp.filter(function (x) { return x.id !== c.id; }); imp.push(c); });
       store.set('imported', imp);
       SONGS = allSongs();
-      st.textContent = cleaned.length === 1 ? '"' + cleaned[0].title + '" added to your set list.' : cleaned.length + ' songs added to your set list.';
+      st.textContent = cleaned.length === 1 ? '"' + cleaned[0].title + '" added to your songs.' : cleaned.length + ' songs added to your songs.';
       setSong(cleaned[cleaned.length - 1].id);
       renderAdmin();
     }).catch(function (e) {
@@ -1676,7 +1729,7 @@
   /* ---------- play along: the whole song's chords, one per bar ---------- */
   var pa = { on: false, list: [], loop: false };
   /* stage view for play along: big chords, beat dots and the song's lyrics following along */
-  var st = { on: false, fol: true, size: store.get('stSize', 24), chords: store.get('stChords', false), anchors: null, bars: 4, beatMs: 600, barAt: 0, raf: 0 };
+  var st = { on: false, fol: true, size: store.get('stSize', 24), chords: store.get('stChords', false), autoNext: store.get('stAuto', false), keep: false, auto: 0, anchors: null, bars: 4, beatMs: 600, barAt: 0, raf: 0 };
   window.__paStage = function () { return st.on; };
   function stNorm(s) { return String(s).toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim(); }
   var STYPE = /(intro|verse|pre ?chorus|chorus|bridge|outro|solo|interlude|turn|refrain|tag|ending|coda|break|hook)/;
@@ -1718,14 +1771,30 @@
   }
   function stFont() { var s = $('stSheet'); if (s) s.style.setProperty('--lyr-size', st.size + 'px'); }
   function stPaintFol() { $('stFol').textContent = st.fol ? 'Following' : 'Tap to follow'; $('stFol').setAttribute('aria-pressed', st.fol ? 'true' : 'false'); }
+  /* the song finished in stage view and the set list has another song: wait on an end card, or roll straight in */
+  function stDone(nx) {
+    $('stSec').textContent = 'Song finished'; $('stBar').textContent = 'Next: ' + nx.title;
+    $('stName').textContent = '✓'; $('stNext').textContent = nx.short || nx.title; $('stFill').style.width = '100%'; st.barAt = 0;
+    $('stNextRow').hidden = false;
+    if (st.autoNext) st.auto = setTimeout(stGoNext, 3000);
+  }
+  function stGoNext() {
+    clearTimeout(st.auto);
+    var nx = setNeighbour(1); if (!nx) return;
+    st.keep = false;
+    setSong(nx.id); $('paLoop').checked = false; $('paFrom').value = 'all'; paLoopLabel();
+    paStart(true);
+  }
   function stShowView() {
+    st.keep = false; clearTimeout(st.auto); $('stNextRow').hidden = true;
     st.on = true; $('paStageView').hidden = false; document.body.classList.add('pa-staged');
     var m = /^(\d+)\//.exec(song.time || ''); st.bars = m ? Math.max(1, Math.min(12, +m[1])) : 4;
     $('stBeats').innerHTML = new Array(st.bars + 1).join('<i></i>');
+    $('stAuto').hidden = !setNeighbour(1); $('stAuto').setAttribute('aria-pressed', st.autoNext ? 'true' : 'false');
     stSetup(); wakeOn(); cancelAnimationFrame(st.raf); st.raf = requestAnimationFrame(stTick);
   }
   function stHide() {
-    st.on = false; $('paStageView').hidden = true; document.body.classList.remove('pa-staged'); cancelAnimationFrame(st.raf); wakeOff();
+    st.keep = false; clearTimeout(st.auto); st.on = false; $('paStageView').hidden = true; document.body.classList.remove('pa-staged'); cancelAnimationFrame(st.raf); wakeOff();
   }
   function stTick() {
     if (!st.on) return;
@@ -1761,7 +1830,7 @@
   function paPaint() {
     $('paGo').textContent = pa.on ? 'Stop' : 'Play along';
     $('paStage').hidden = !pa.on;
-    if (!pa.on && st.on) stHide();
+    if (!pa.on && st.on && !st.keep) stHide();
     if (!pa.on) { var n = document.querySelector('#songMap .chip.now'); if (n) n.classList.remove('now'); }
   }
   function paRenderSelect() {
@@ -1802,13 +1871,15 @@
       degs: list.map(function (b) { return b.deg; }), bpm: Math.round(song.bpm * f), time: song.time, key: state.key, loop: loop,
       onCount: function (n, of) { $('paBar').textContent = 'Count-in ' + n + ' of ' + of; if (st.on) $('stBar').textContent = 'Count-in ' + n + ' of ' + of; },
       onBar: function (i) { paShow(i % list.length); },
-      onEnd: function (finished) { pa.on = false; paPaint(); if (finished && window.OSBLog) window.OSBLog.act('along'); }
+      onEnd: function (finished) { var nx = setNeighbour(1); st.keep = !!(st.on && finished && nx); pa.on = false; paPaint(); if (st.keep) stDone(nx); if (finished && window.OSBLog) window.OSBLog.act('along'); }
     });
     if (!started) { pa.on = false; paPaint(); }
   }
   $('paGo').addEventListener('click', function () { pa.on ? paStop() : paStart(false); });
   $('paStageBtn').addEventListener('click', function () { if (pa.on) { if (!st.on) stShowView(); } else paStart(true); });
-  $('stStop').addEventListener('click', function () { paStop(); });
+  $('stStop').addEventListener('click', function () { if (pa.on) paStop(); else stHide(); });
+  $('stNextSong').addEventListener('click', stGoNext);
+  $('stAuto').addEventListener('click', function () { st.autoNext = !st.autoNext; store.set('stAuto', st.autoNext); $('stAuto').setAttribute('aria-pressed', st.autoNext ? 'true' : 'false'); if (!st.autoNext) clearTimeout(st.auto); else if (st.keep && setNeighbour(1)) st.auto = setTimeout(stGoNext, 3000); });
   $('stFol').addEventListener('click', function () { st.fol = !st.fol; stPaintFol(); if (st.fol) { var k = Math.max(0, $('stBar').textContent.indexOf('Bar') === 0 ? parseInt($('stBar').textContent.slice(4), 10) - 1 : 0); stScrollTo(k); } });
   $('stLyr').addEventListener('pointerdown', function () { if (st.fol) { st.fol = false; stPaintFol(); } });
   $('stLyr').addEventListener('wheel', function () { if (st.fol) { st.fol = false; stPaintFol(); } }, { passive: true });
@@ -1909,7 +1980,7 @@
     store.set(s.id + ':lyrics', $('pcText').value); store.set(s.id + ':lyrKey', tonic);
     SONGS = allSongs();
     $('pcText').value = ''; $('pcTitle').value = ''; $('pcArtist').value = ''; $('pcPreview').hidden = true; pcParsed = null;
-    pcStatus('"' + s.title + '" added to your set list.'); renderAdmin(); setSong(s.id);
+    pcStatus('"' + s.title + '" added to your songs.'); renderAdmin(); setSong(s.id);
   });
 
   /* ---------- practice log: streak, minutes, today's plan, 10-week calendar ---------- */
@@ -2014,7 +2085,7 @@
     if (v === 'lyrics') renderLyricsView();
     if (v === 'takes') renderTakes();
     if ((v === 'lyrics' || v === 'takes') && bt.song !== song.id) btLoad();
-    if (v === 'more') { renderAdmin(); renderStorage(); }
+    if (v === 'more') { renderAdmin(); renderSetAdmin(); renderStorage(); }
     if (v === 'prep') renderLog();
     if (v === 'guide') showGuide();
     if (v === 'chords' && window.ChordLib) window.ChordLib.show();
@@ -2042,7 +2113,7 @@
     state.key = store.get(sk('key'), song.key);
     state.capo = store.get(sk('capo'), 0);
     state.pat = store.get(sk('pat'), 0);
-    renderSongTabs(); renderHeader(); renderKeySelect(); renderMap(); paRenderSelect(); if (vf.cap) vfEnd(false); vfRender(); renderShapes(); renderPattern(); renderPresets(); renderPrep();
+    renderSongTabs(); renderSetBar(); renderHeader(); renderKeySelect(); if (window.__paintDelay) window.__paintDelay(); renderMap(); paRenderSelect(); if (vf.cap) vfEnd(false); vfRender(); renderShapes(); renderPattern(); renderPresets(); renderPrep();
     setBpm(store.get(sk('bpm'), song.bpm), false);
     tellRiffs();
     if (!$('lyrEdit').hidden) setEditing(false);
@@ -2054,6 +2125,22 @@
   }
 
   /* ---------- wiring ---------- */
+  $('setBar').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-set]'); if (!b || b.disabled) return;
+    var s = setNeighbour(parseInt(b.getAttribute('data-set'), 10)); if (s) setSong(s.id);
+  });
+  $('setAdmin').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b || b.disabled) return;
+    var set = getSet(), d = b.dataset, i;
+    if (d.add) set.push(d.add);
+    else if (d.all) SONGS.forEach(function (s) { if (set.indexOf(s.id) < 0) set.push(s.id); });
+    else if (d.clear) set = [];
+    else if (d.rm !== undefined) set.splice(+d.rm, 1);
+    else if (d.up !== undefined) { i = +d.up; if (i > 0) { var t = set[i]; set[i] = set[i - 1]; set[i - 1] = t; } }
+    else if (d.down !== undefined) { i = +d.down; if (i < set.length - 1) { var t2 = set[i]; set[i] = set[i + 1]; set[i + 1] = t2; } }
+    else return;
+    saveSet(set);
+  });
   $('songTabs').addEventListener('click', function (e) {
     var b = e.target.closest('.tab'); if (!b) return;
     setSong(SONGS[parseInt(b.getAttribute('data-i'), 10)].id);
@@ -2107,6 +2194,15 @@
   $('lyrKeySel').addEventListener('change', function () { store.set(sk('lyrKey'), parseInt(this.value, 10)); renderLyricsView(); });
   $('fontPlus').addEventListener('click', function () { lyrSize = Math.min(44, lyrSize + 2); store.set('lyrSize', lyrSize); applyFont(); });
   $('fontMinus').addEventListener('click', function () { lyrSize = Math.max(13, lyrSize - 2); store.set('lyrSize', lyrSize); applyFont(); });
+  function paintDelay() {
+    var hasIntro = (song.sections || []).some(function (s) { return /^intro/i.test(s.name); });
+    $('scrollDelay').querySelector('[value="intro"]').hidden = !hasIntro;
+    var v = store.get(sk('scrollDelay'), hasIntro ? 'intro' : '0');
+    if (v === 'intro' && !hasIntro) v = '0';
+    $('scrollDelay').value = v;
+  }
+  window.__paintDelay = paintDelay;
+  $('scrollDelay').addEventListener('change', function () { store.set(sk('scrollDelay'), this.value); });
   $('scrollSpeed').value = String(store.get('scrollSpeed', 3));
   $('scrollSpeed').addEventListener('input', function () { store.set('scrollSpeed', parseInt(this.value, 10)); });
   $('scrollBtn').addEventListener('click', toggleScroll);
