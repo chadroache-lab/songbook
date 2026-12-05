@@ -466,6 +466,25 @@ body.stage .lyr-mem{display:none!important}
 .pa-svg svg{display:block;margin:6px auto 0;width:92px;max-width:100%;height:auto;color:var(--ink)}
 .pa-next .pa-svg svg{width:62px}
 
+
+/* Set list */
+.tab.inset i{font-style:normal;font-family:var(--mono);font-size:.72rem;background:var(--rain);color:#fff;border-radius:999px;min-width:18px;height:18px;display:inline-flex;align-items:center;justify-content:center;margin-right:6px}
+.tabsep{flex:0 0 auto;width:1px;background:var(--line);margin:4px 2px}
+.setbar{display:flex;align-items:center;gap:8px;margin:0 0 10px}
+.setbar .btn{min-width:44px;min-height:44px}
+.sb-mid{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25}
+.sb-mid b{font-family:var(--mono);font-size:.82rem}
+.sb-mid span{font-size:.85rem;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.set-ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.set-ol li{display:flex;align-items:center;gap:8px}
+.set-ol li b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.set-n{font-family:var(--mono);color:var(--muted);width:1.6em}
+.set-btns{display:flex;gap:4px}
+.set-btns .btn{min-width:40px;min-height:40px}
+.set-add{margin-top:10px}.set-add small{display:block;color:var(--muted);margin-bottom:4px}
+.set-chips{display:flex;flex-wrap:wrap;gap:6px}
+.st-tools2{display:flex}.st-tools2 .btn{flex:1;min-height:52px;font-size:1.05rem}
+.st-tools2[hidden]{display:none}
 /* Play along stage view */
 #paStageView{position:fixed;inset:0;z-index:60;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;gap:8px;padding:calc(10px + env(safe-area-inset-top,0px)) 12px calc(10px + env(safe-area-inset-bottom,0px))}
 #paStageView[hidden]{display:none}
@@ -656,7 +675,8 @@ body.v-riffs .dock{display:none}
 <body>
 
 <header class="top gut"><div class="wrap">
-  <div class="setlist" id="songTabs" role="tablist" aria-label="Set list"></div>
+  <div class="setlist" id="songTabs" role="tablist" aria-label="Songs"></div>
+  <div class="setbar" id="setBar" hidden></div>
   <div class="byline" id="byline"></div>
   <h1 id="songTitle">Open Mic Songbook</h1>
   <div class="facts" id="facts"></div>
@@ -891,6 +911,8 @@ body.v-riffs .dock{display:none}
   <section class="block" style="padding-top:16px">
     <div class="lyr-bar">
       <button class="btn primary" id="scrollBtn" type="button" aria-pressed="false">Auto-scroll</button>
+      <label class="f" style="flex-direction:row;align-items:center;gap:8px;text-transform:none;letter-spacing:0;font-size:.9rem" for="scrollDelay">Wait
+        <select id="scrollDelay"><option value="0">No wait</option><option value="intro">Out the intro</option><option value="5">5 s</option><option value="10">10 s</option><option value="15">15 s</option><option value="20">20 s</option><option value="30">30 s</option></select></label>
       <label class="f" style="flex-direction:row;align-items:center;gap:8px;text-transform:none;letter-spacing:0;font-size:.9rem" for="scrollSpeed">Speed
         <input type="range" id="scrollSpeed" min="1" max="10" value="3" style="width:110px"></label>
       <span class="sizegrp"><button class="btn sm" id="fontMinus" type="button" aria-label="Smaller text">A−</button>
@@ -1183,6 +1205,11 @@ body.v-riffs .dock{display:none}
 <!-- MORE -->
 <div id="view-more" hidden>
   <section class="block" style="padding-top:16px">
+    <h2>Set list</h2>
+    <p class="sub">The songs you will play tonight, in order. They show first, numbered, in the song bar at the top. A bar under the song name has Previous and Next buttons, and Stage view can roll into the next song when one finishes.</p>
+    <div class="panel" id="setAdmin"></div>
+  </section>
+  <section class="block" style="padding-top:16px">
     <h2>Songs</h2>
     <p class="sub">Built-in songs come with the app and update when it updates. You can also add a song from a song file.</p>
     <div class="panel" id="songAdmin"></div>
@@ -1252,7 +1279,8 @@ body.v-riffs .dock{display:none}
   <div class="st-top"><div class="st-sec"><b id="stSec"></b><span id="stBar"></span></div><button class="btn primary st-stop" id="stStop" type="button">Stop</button></div>
   <div class="pa-meter"><i id="stFill"></i></div>
   <div class="st-chords"><div class="st-now" aria-live="off"><div class="st-name" id="stName">…</div><div class="st-beats" id="stBeats" aria-hidden="true"></div></div><div class="st-next"><small>Next</small><div class="st-nname" id="stNext">–</div></div></div>
-  <div class="st-tools"><button class="btn sm" id="stSmall" type="button" aria-label="Smaller lyrics">A−</button><button class="btn sm" id="stBig" type="button" aria-label="Bigger lyrics">A+</button><button class="btn sm" id="stChordsBtn" type="button" aria-pressed="false">Chords in lyrics</button><button class="btn sm" id="stFol" type="button" aria-pressed="true">Following</button></div>
+  <div class="st-tools"><button class="btn sm" id="stSmall" type="button" aria-label="Smaller lyrics">A−</button><button class="btn sm" id="stBig" type="button" aria-label="Bigger lyrics">A+</button><button class="btn sm" id="stChordsBtn" type="button" aria-pressed="false">Chords in lyrics</button><button class="btn sm" id="stFol" type="button" aria-pressed="true">Following</button><button class="btn sm" id="stAuto" type="button" aria-pressed="false" hidden>Auto-play next</button></div>
+  <div class="st-tools2" id="stNextRow" hidden><button class="btn primary" id="stNextSong" type="button">Play next song ▶</button></div>
   <div class="st-lyr" id="stLyr"></div>
 </div>
 <script src="songs.js"></script>
