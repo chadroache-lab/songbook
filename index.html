@@ -173,6 +173,32 @@ input[type=text]{width:100%;min-width:0}
 .cf-lg{font:inherit;font-size:.85rem;display:inline-flex;gap:6px;align-items:center;padding:4px 10px 4px 5px;border-radius:999px;border:1px solid var(--line);background:var(--chip);color:var(--ink);cursor:pointer;min-height:36px}
 .cf-lg:not(.on){opacity:.45}
 
+
+/* Follow Along */
+#fa-ov{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;flex-direction:column;gap:10px;
+  padding:calc(10px + env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));overflow:auto}
+body.fa-open{overflow:hidden}
+.fa-head{display:flex;align-items:center;gap:10px}
+.fa-tt{flex:1 1 auto;min-width:0}
+.fa-title{font-family:var(--display);font-size:1.5rem;font-weight:700;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fa-sub{color:var(--muted);font-size:.9rem}
+.fa-board-wrap{position:relative;flex:1 1 230px;min-height:200px;max-height:340px;border-radius:14px;background:linear-gradient(180deg,var(--rain-soft),var(--card));border:1px solid var(--line);overflow:hidden}
+#fa-board{position:absolute;inset:0;width:100%;height:100%}
+.fa-count{position:absolute;inset:0;display:grid;place-items:center;font:700 5rem var(--display);color:var(--amber);pointer-events:none;text-shadow:0 2px 12px rgba(0,0,0,.25)}
+.fa-tab-wrap{height:150px;border-radius:12px;background:var(--card);border:1px solid var(--line);overflow:hidden;flex:none}
+#fa-tab{display:block;width:100%;height:100%}
+.fa-prog{display:flex;align-items:center;gap:10px;font:600 .9rem var(--mono);color:var(--muted)}
+.fa-prog input{flex:1 1 auto;accent-color:var(--amber);min-width:0}
+.fa-ctl{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.fa-seg{display:flex;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px}
+.fa-seg button{font:inherit;font-weight:700;border:0;background:transparent;color:var(--ink);border-radius:8px;min-height:40px;min-width:44px;padding:4px 10px;cursor:pointer}
+.fa-seg button[aria-pressed="true"]{background:var(--rain);color:#fff}
+.fa-play{width:68px;height:68px;border-radius:50%;border:0;background:var(--amber);color:var(--on-amber);font-size:1.6rem;font-weight:800;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.18)}
+.fa-opts{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;font-size:.95rem}
+.fa-opts label{display:inline-flex;gap:6px;align-items:center;min-height:36px}
+.fa-opts input{width:18px;height:18px;accent-color:var(--amber)}
+.fa-card textarea{width:100%;min-height:160px;font:14px/1.35 var(--mono);white-space:pre;overflow:auto;resize:vertical}
+@media (min-width:700px){.fa-tab-wrap{height:180px}}
 /* CAGED tab */
 #cg-root{min-width:0}
 .cg-row{display:flex;flex-wrap:wrap;gap:4px 18px}
@@ -1007,6 +1033,20 @@ body.v-riffs .dock{display:none}
 <!-- TAKES -->
 <div id="view-takes" hidden>
   <section class="block" style="padding-top:16px">
+    <h2>My tab</h2>
+    <p class="sub">Paste a tab for this song and follow it on a moving fretboard. Each line must start with its string name (e|, B|, G|, D|, A|, E|). It stays on this phone and is never uploaded.</p>
+    <div class="panel fa-card">
+      <textarea id="fa-tabtext" spellcheck="false" aria-label="Tab for this song" placeholder="e|-----------------|&#10;B|-----3-----5-----|&#10;G|---------4-------|&#10;D|-----------------|&#10;A|-----------------|&#10;E|-----------------|"></textarea>
+      <div class="row" style="margin-top:10px;align-items:flex-end">
+        <label class="f" for="fa-per">Dashes per beat<select id="fa-per"><option value="2">2 (tight)</option><option value="3">3</option><option value="4">4 (usual)</option><option value="6">6</option><option value="8">8 (wide)</option></select></label>
+        <label class="f" for="fa-bpm">Tempo (BPM)<input type="number" id="fa-bpm" min="30" max="240" inputmode="numeric" style="width:6em"></label>
+        <button type="button" class="btn primary" id="fa-tabgo" disabled>Follow along</button>
+      </div>
+      <p class="fine" id="fa-tabinfo"></p>
+      <p class="fine">Tabs don't store rhythm exactly, so timing comes from the spacing. If notes come too fast, raise Dashes per beat.</p>
+    </div>
+  </section>
+  <section class="block">
     <h2>Record a take</h2>
     <div class="panel recbox">
       <div class="recrow">
@@ -1188,6 +1228,7 @@ body.v-riffs .dock{display:none}
         <button class="btn sm" type="button" id="rl-rest">Rest</button>
         <button class="btn sm" type="button" id="rl-clearStep">Undo last note</button>
         <button class="btn sm" type="button" id="rl-clearAll">Clear all</button>
+        <button class="btn sm primary" type="button" id="rl-follow">Follow along</button>
       </div>
       <div class="rl-check"><button class="btn sm" type="button" id="rl-chkgo">Check my playing</button><span class="fine" id="rl-chkmsg">Plays a click, then listens as you play your riff twice. Headphones keep the clicks out of the microphone.</span></div>
       <label class="chk" for="rl-showOrder"><input type="checkbox" id="rl-showOrder" checked> Show note order on the fretboard (the numbered tags)</label>
@@ -1344,6 +1385,7 @@ body.v-riffs .dock{display:none}
 <script src="timing.js"></script>
 <script src="chords.js"></script>
 <script src="caged.js"></script>
+<script src="follow.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

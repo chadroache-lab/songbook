@@ -276,7 +276,7 @@
         '<div class="cf-label">Shape</div><div class="cf-chips" id="cg-lshape"></div>' +
         '<div class="cf-scroll" style="margin-top:10px"><div id="cg-lneck"></div></div>' +
         '<pre class="cg-tab" id="cg-ltab"></pre>' +
-        '<div class="cg-btns"><button type="button" class="btn primary" id="cg-lplay">Play</button><button type="button" class="btn" id="cg-lall">Play in all five shapes</button><button type="button" class="btn" id="cg-lloop" aria-pressed="false">Loop off</button></div>' +
+        '<div class="cg-btns"><button type="button" class="btn primary" id="cg-lplay">Play</button><button type="button" class="btn" id="cg-lall">Play in all five shapes</button><button type="button" class="btn" id="cg-lloop" aria-pressed="false">Loop off</button><button type="button" class="btn" id="cg-lfollow">Follow along</button></div>' +
       '</div>' +
       '<p class="fine" id="cg-status" role="status"></p>' +
       '<p class="fine">No sound on an iPhone? Turn off silent mode and turn the volume up.</p>';
@@ -538,6 +538,22 @@
     startRun(lickBuild(list), { kind: all ? 'lickall' : 'lick', loop: loop.lick, again: function () { playLick(all); }, onStop: function () { status(''); if (all) { S.focus = -1; render(); } } });
   }
 
+  /* the phrase in all five shapes, one after another, on the Follow Along screen */
+  function followLick() {
+    if (!window.FollowAlong) return;
+    stopRun(true);
+    var shs = shapesFor(S.key, S.mode), lk = LICKS[S.lick], notes = [], b = 0;
+    shs.forEach(function (sh) {
+      var steps = mapLick(lk[S.mode], sh, S.key), tt = b;
+      steps.forEach(function (st, i) {
+        var len = lk[S.mode].d[i] / 2;
+        if (st) st.forEach(function (p) { notes.push({ b: tt, s: p.s, f: p.f, d: len }); });
+        tt += len;
+      });
+      b += Math.max(4, Math.ceil((tt - b) / 4 - 1e-6) * 4);
+    });
+    window.FollowAlong.open({ title: lk.n, sub: chordName(S.key, S.mode) + ', all five shapes', bpm: S.tempo, notes: notes, beats: b, loop: true });
+  }
   function paintButtons() {
     if (!built) return;
     var k = run ? run.opts.kind : '';
@@ -569,6 +585,7 @@
       if (b.id === 'cg-qshow') { showAnswer(); return; }
       if (b.id === 'cg-lplay') { playLick(false); return; }
       if (b.id === 'cg-lall') { playLick(true); return; }
+      if (b.id === 'cg-lfollow') { followLick(); return; }
     });
     $('cg-tempo').addEventListener('input', function () { S.tempo = +this.value; $('cg-tval').textContent = S.tempo; save(); });
   }

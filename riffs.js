@@ -920,6 +920,15 @@ $('clearStep').onclick = () => {
   state.riff[state.cursor] = null; renderTab(); renderFretboard();
 };
 $('countIn').onchange = e => { state.countIn = e.target.checked; save(); };
+/* Follow Along: the riff on a moving fretboard, repeated for four passes */
+$('follow').onclick = () => {
+  if (!window.FollowAlong) return;
+  const notes = [], reps = state.len > 8 ? 2 : 4;
+  for (let r = 0; r < reps; r++) state.riff.forEach((n, i) => { if (n) notes.push({ b: (r * state.len + i) / 2, s: n.s, f: n.f, d: 0.5 }); });
+  if (!notes.length) { $('follow').textContent = 'Add notes first'; setTimeout(() => { $('follow').textContent = 'Follow along'; }, 1600); return; }
+  if (state.playing) stopPlay();
+  window.FollowAlong.open({ title: 'My riff', sub: 'Riff Lab', bpm: state.bpm, notes, beats: reps * state.len / 2, loop: true });
+};
 $('showOrder').onchange = e => { state.showOrder = e.target.checked; renderFretboard(); };
 $('clearAll').onclick = () => { state.recipe = null; $('recipe').value = ''; state.riff = Array(state.len).fill(null); state.cursor = 0; renderTab(); renderFretboard(); };
 

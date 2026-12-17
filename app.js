@@ -1,7 +1,7 @@
 /* Open Mic Songbook app. Everything the person adds (lyrics, ticks, settings, recordings) stays on this device. */
 (function () {
   'use strict';
-  var APP_VERSION = '1.16.0';
+  var APP_VERSION = '1.17.0';
 
   /* ---------- small helpers ---------- */
   function $(id) { return document.getElementById(id); }
@@ -2120,6 +2120,7 @@
     if (!$('lyrEdit').hidden) setEditing(false);
     if (view === 'lyrics') renderLyricsView();
     if (bt.song && bt.song !== song.id && !recording) { btUnload(); bt.song = null; }
+    if (window.FollowAlong) window.FollowAlong.songChanged(song);
     if (view === 'takes') renderTakes();
     if ((view === 'takes' || view === 'lyrics') && bt.song !== song.id && !recording) btLoad();
     setTakeStatus(recording ? 'Still recording the take you started on another song.' : '');
