@@ -172,6 +172,53 @@ input[type=text]{width:100%;min-width:0}
 .cf-legend{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
 .cf-lg{font:inherit;font-size:.85rem;display:inline-flex;gap:6px;align-items:center;padding:4px 10px 4px 5px;border-radius:999px;border:1px solid var(--line);background:var(--chip);color:var(--ink);cursor:pointer;min-height:36px}
 .cf-lg:not(.on){opacity:.45}
+
+/* CAGED tab */
+#cg-root{min-width:0}
+.cg-row{display:flex;flex-wrap:wrap;gap:4px 18px}
+.cg-neck{display:block;max-width:none;height:auto;color:var(--ink)}
+.cg-band{fill-opacity:.10;stroke-opacity:0;stroke-width:2}
+.cg-band.on{fill-opacity:.24;stroke-opacity:.9}
+.cg-band.dim{fill-opacity:.05}
+.cg-bl text{font:700 11px var(--mono);fill:#fff;dominant-baseline:central}
+.cg-bl.dim{opacity:.45}
+.cg-str{stroke:var(--muted);stroke-width:1}
+.cg-wire{stroke:var(--line);stroke-width:2}
+.cg-nut{stroke:var(--ink);stroke-width:4}
+.cg-inlay{fill:var(--line)}
+.cg-fn{font:600 10px var(--mono);fill:var(--muted)}
+.cg-sn{font:600 11px var(--mono);fill:var(--muted);dominant-baseline:central}
+.cg-dd{fill:var(--card);stroke:var(--muted);stroke-width:1.2}
+.cg-dot.c .cg-dd{fill:var(--rain);stroke:var(--rain)}
+.cg-dot.r .cg-dd{fill:var(--amber);stroke:var(--amber)}
+.cg-dt{font:700 8.5px var(--mono);fill:var(--ink);dominant-baseline:central}
+.cg-dot.c .cg-dt{fill:#fff}
+.cg-dot.r .cg-dt{fill:var(--on-amber)}
+.cg-dot.dim{opacity:.22}
+.cg-ring{fill:none;stroke:var(--ink);stroke-width:2}
+.cg-dot.hit .cg-dd{stroke:var(--rec);stroke-width:4}
+.cg-dot.hit{opacity:1}
+.cg-legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin:8px 2px 0;font-size:.85rem;color:var(--muted)}
+.cg-legend span{display:inline-flex;align-items:center;gap:6px}
+.cg-k{display:inline-block;width:14px;height:14px;border-radius:50%;border:1.2px solid var(--muted);background:var(--card)}
+.cg-k.r{background:var(--amber);border-color:var(--amber)}
+.cg-k.c{background:var(--rain);border-color:var(--rain)}
+.cg-k.ring{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--ink)}
+.cg-sc{border-left:5px solid var(--sc)!important}
+.cg-sc.on{background:var(--sc)!important;border-color:var(--sc)!important;color:#fff}
+.cg-fc{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap;border-left:6px solid var(--sc)}
+.cg-fdg{width:120px;text-align:center}
+.cg-ftx{flex:1 1 220px;min-width:0}
+.cg-fh{font-family:var(--display);font-size:1.3rem;font-weight:700}
+.cg-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.btn.on{background:var(--rain);color:#fff;border-color:var(--rain)}
+.cg-desc{margin:10px 0 4px;color:var(--muted);max-width:60ch}
+.cg-tempo{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;margin-top:8px}
+.cg-tempo label{font-size:.9rem}
+.cg-tempo input{flex:1 1 180px;accent-color:var(--amber)}
+.cg-now{margin-top:12px;min-height:1.6em;font-size:1rem}
+.cg-big{font-family:var(--display);font-size:1.6rem;font-weight:700;margin-right:6px}
+.cg-tab{font:500 13px/1.35 var(--mono);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;margin:10px 0 0;overflow-x:auto;white-space:pre}
 .cf-scroll{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:6px;-webkit-overflow-scrolling:touch}
 .cf-neck{display:block;width:760px;max-width:none;height:auto;color:var(--ink)}
 .cf-neck .cf-fn{font:600 10px var(--mono);fill:var(--muted)}
@@ -692,6 +739,7 @@ body.v-riffs .dock{display:none}
   <button class="vtab" role="tab" type="button" data-view="takes" aria-selected="false">Play<span class="rec-dot" id="recDot" hidden></span></button>
   <button class="vtab" role="tab" type="button" data-view="riffs" aria-selected="false">Riffs</button>
   <button class="vtab" role="tab" type="button" data-view="chords" aria-selected="false">Chords</button>
+  <button class="vtab" role="tab" type="button" data-view="caged" aria-selected="false">CAGED</button>
   <button class="vtab" role="tab" type="button" data-view="prep" aria-selected="false">Prep</button>
   <button class="vtab" role="tab" type="button" data-view="more" aria-selected="false">More</button>
   <button class="vtab" role="tab" type="button" data-view="guide" aria-selected="false">Guide</button>
@@ -1157,6 +1205,14 @@ body.v-riffs .dock{display:none}
   </section>
 </div>
 
+<div id="view-caged" hidden>
+  <section class="block" style="padding-top:16px">
+    <h2>CAGED</h2>
+    <p class="sub">Every major and minor chord can be played as five shapes, named after the open chords C, A, G, E and D. Learn where they sit and the whole neck turns into five linked zones.</p>
+    <div id="cg-root"></div>
+  </section>
+</div>
+
 <div id="view-prep" hidden>
   <section class="block" style="padding-top:16px">
     <h2>Practice log</h2>
@@ -1287,6 +1343,7 @@ body.v-riffs .dock{display:none}
 <script src="riffs.js"></script>
 <script src="timing.js"></script>
 <script src="chords.js"></script>
+<script src="caged.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

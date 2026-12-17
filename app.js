@@ -1,7 +1,7 @@
 /* Open Mic Songbook app. Everything the person adds (lyrics, ticks, settings, recordings) stays on this device. */
 (function () {
   'use strict';
-  var APP_VERSION = '1.15.0';
+  var APP_VERSION = '1.16.0';
 
   /* ---------- small helpers ---------- */
   function $(id) { return document.getElementById(id); }
@@ -2071,14 +2071,14 @@
   /* ---------- views and song switching ---------- */
   var view = store.get('view', 'chart');
   function setView(v) {
-    if (['chart', 'lyrics', 'takes', 'riffs', 'chords', 'prep', 'more', 'guide'].indexOf(v) < 0) v = 'chart';
+    if (['chart', 'lyrics', 'takes', 'riffs', 'chords', 'caged', 'prep', 'more', 'guide'].indexOf(v) < 0) v = 'chart';
     if (v !== 'lyrics') { stopScroll(); if (stageOn) setStage(false); }
     if (v === 'riffs') { stopM(); if (window.RiffLab && window.RiffLab.show) window.RiffLab.show(); } else if (window.RiffLab) window.RiffLab.hide();
     document.body.classList.toggle('v-riffs', v === 'riffs');
     document.body.classList.toggle('v-lyrics', v === 'lyrics');
     view = v; store.set('view', v);
     document.querySelectorAll('.vtab').forEach(function (b) { b.setAttribute('aria-selected', b.getAttribute('data-view') === v ? 'true' : 'false'); });
-    ['chart', 'lyrics', 'takes', 'riffs', 'chords', 'prep', 'more', 'guide'].forEach(function (n) { $('view-' + n).hidden = n !== v; });
+    ['chart', 'lyrics', 'takes', 'riffs', 'chords', 'caged', 'prep', 'more', 'guide'].forEach(function (n) { $('view-' + n).hidden = n !== v; });
     $('view-bt').hidden = !(v === 'lyrics' || v === 'takes');
     var top = document.querySelector('.views').offsetTop;
     if (window.scrollY > top) window.scrollTo(0, top);
@@ -2089,6 +2089,7 @@
     if (v === 'prep') renderLog();
     if (v === 'guide') showGuide();
     if (v === 'chords' && window.ChordLib) window.ChordLib.show();
+    if (v === 'caged') { stopM(); if (window.CagedLab) window.CagedLab.show(); } else if (window.CagedLab) window.CagedLab.hide();
   }
   function sizeGuide() {
     var f = $('guideFrame'); if (!f || $('view-guide').hidden) return;
