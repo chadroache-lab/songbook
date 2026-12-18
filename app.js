@@ -355,8 +355,8 @@
       ['Whole song at ' + t[1] + ' BPM', 'Play through without stopping, even after a slip. Rejoin on the next line.'],
       ['Add the vocal', 'Sing and play at ' + t[1] + ' BPM. If the words and your hand fight, speak the words in rhythm first.'],
       ['Climb to ' + song.bpm + ' BPM', 'Raise the tempo 4 BPM at a time, after two clean run-throughs in a row.'],
-      ['Record a take and listen back', 'Use the Play tab. Listen for rushing, dropped chords and where your voice strains.'],
-      ['Play with a backing track', 'Load a karaoke or instrumental version on the Play tab. Start it at 0.85× speed, then work up to full speed.'],
+      ['Record a take and listen back', 'Use Record a take in the Prep tab. Listen for rushing, dropped chords and where your voice strains.'],
+      ['Play with a backing track', 'Load a karaoke or instrumental version in the Backing track card. Start it at 0.85× speed, then work up to full speed.'],
       ['Perform it standing up', 'Stand, wear the strap, use Stage view for the lyrics, and play it top to bottom.'],
       ['Three clean run-throughs', 'Do this the day before. Then stop practicing the song and rest your hands.']
     ];
@@ -1601,7 +1601,7 @@
     return lines;
   }
   function tmTip(res) {
-    if (res.flagged.length) return 'Work on the red bars: loop them with the speed ladder in the Play tab, starting slow.';
+    if (res.flagged.length) return 'Work on the red bars: loop them with the speed ladder in the Backing track card, starting slow.';
     if (Math.abs(res.drift) >= 3) return 'Practise with the metronome at the target tempo and keep it steady to the last bar.';
     if (res.sd > 30) return 'Slow it down a notch, count out loud, and aim for an even strum.';
     return 'Nice and even. Try the next speed up, or play it against the backing track.';
@@ -1920,7 +1920,7 @@
       paUiStart(list, stage);
       p.seek(whole ? 0 : Math.max(0, tk.t0 - 4)); p.play();
       clearInterval(tk.iv); tk.iv = setInterval(tkTick, 80);
-    }).catch(function () { if (fail) fail(); else toast('The track could not be loaded. Open the Play tab to check it.'); });
+    }).catch(function () { if (fail) fail(); else toast('The track could not be loaded. Check the Backing track card.'); });
   }
   function tkTick() {
     var p = player(); if (!p) { tkEnd(false); return; }
@@ -1976,7 +1976,7 @@
       p.seek(whole ? 0 : (typeof ex === 'number' ? Math.max(0, ex - 3) : p.time()));
       var r = parseFloat($('mkRate').value) || 1; p.rate(r); store.set(btKey('rate'), r); $('btRate').value = String(r);
       p.play(); $('markView').hidden = false; document.body.classList.add('pa-staged'); wakeOn(); mkPaint(); $('mkPlay').textContent = 'Pause';
-    }).catch(function () { toast('The track could not be loaded. Open the Play tab to check it.'); });
+    }).catch(function () { toast('The track could not be loaded. Check the Backing track card.'); });
   }
   function mkTap() {
     if (!mk.on) return;
@@ -2152,7 +2152,7 @@
     changes: { label: 'Chord change drill', min: 3, act: 'changes', need: 1, text: 'Drill the changes from this song on the Chart tab and beat your best.' },
     fret:    { label: 'Fretboard drill', min: 2, act: 'trainer', need: 8, text: 'Answer eight notes in the fretboard trainer on the Riffs tab.' },
     along:   { label: 'Play along with the song', min: 3, act: 'along', need: 1, text: 'Play the whole chart with the play-along on the Chart tab.' },
-    take:    { label: 'Record a take', min: 2, act: 'take', need: 1, text: 'Record yourself on the Play tab, then listen back or check the timing.' },
+    take:    { label: 'Record a take', min: 2, act: 'take', need: 1, text: 'Record yourself in the Prep tab, then listen back or check the timing.' },
     chord:   { label: 'Check a chord', min: 1, act: 'chord', need: 1, text: 'Strum a chord and use the Check button under its diagram on the Chart tab.' }
   };
   function planToday() {
