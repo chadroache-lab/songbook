@@ -300,5 +300,39 @@ window.SONGBOOK_SONGS = [
         { t: 'Guitar Alliance chart', u: 'https://guitaralliance.net/cant-you-see-marshall-tucker-band', d: 'A beginner chart with a simple strum.' },
         { t: 'Wikipedia', u: 'https://en.wikipedia.org/wiki/Can%27t_You_See_(The_Marshall_Tucker_Band_song)', d: 'The story of the song and its versions.' }] }
     ]
+  },
+  {
+    id: 'honeysuckle-blue', short: 'Honeysuckle Blue', title: 'Honeysuckle Blue', artist: "Drivin' N' Cryin'", year: 1989,
+    writers: 'Kevin Kinney',
+    key: 9, bpm: 82, time: '4/4', tuning: 'Standard', alt: 'No capo. Built on A, G, D, with E in the verse', lyricsKey: 9,
+    sections: [
+      { name: 'Intro riff', note: 'The main riff: A, G, D, A, played twice. This riff comes back between every section.', lines: [['I', 'bVII', 'IV', 'I'], ['I', 'bVII', 'IV', 'I']] },
+      { name: 'Verse 1', note: 'Four stanzas on the same pattern: A, E, then G to D, then back to A. Count it by ear against the record.', lines: [['I'], ['V'], ['bVII', 'IV'], ['I'], ['I'], ['V'], ['bVII', 'IV'], ['I'], ['I'], ['V'], ['bVII', 'IV'], ['I'], ['I'], ['V'], ['bVII', 'IV'], ['I']] },
+      { name: 'Riff', note: 'The riff again, once.', lines: [['I', 'bVII', 'IV', 'I']] },
+      { name: 'Solo', note: 'A, E, G, D, A, four times through.', lines: [['I', 'V', 'bVII', 'IV', 'I'], ['I', 'V', 'bVII', 'IV', 'I'], ['I', 'V', 'bVII', 'IV', 'I'], ['I', 'V', 'bVII', 'IV', 'I']] },
+      { name: 'Riff 2', note: 'The riff again, once.', lines: [['I', 'bVII', 'IV', 'I']] },
+      { name: 'Verse 2', note: 'Same pattern as Verse 1.', lines: [['I'], ['V'], ['bVII', 'IV'], ['I'], ['I'], ['V'], ['bVII', 'IV'], ['I'], ['I'], ['V'], ['bVII', 'IV'], ['I'], ['I'], ['V'], ['bVII', 'IV'], ['I']] },
+      { name: 'Riff 3', note: 'The riff again, once.', lines: [['I', 'bVII', 'IV', 'I']] },
+      { name: 'Bridge', note: 'Two chords a line: A G, then D A, over and over.', lines: [['I', 'bVII'], ['IV', 'I'], ['I', 'bVII'], ['IV', 'I'], ['I', 'bVII'], ['IV', 'I'], ['I', 'bVII'], ['IV', 'I']] }
+    ],
+    chartNote: "Built from the Recifra chart, which is the only free page I found with the sections marked: the riff is A G D A, the verse runs A, E, G D, A, the solo is A E G D A four times and the bridge swaps A G with D A. It is a rough guide. The Chordu chart disagrees with it in places, for example it opens with a different chord block and puts the E on a different verse line, and its key note says A minor (written by machine), but the riff points to A major. The tempo (about 82 BPM) comes from Chordu. The time signature, the number of stanzas in each verse and the repeat counts are not stated on any page, so listen to the record and edit the repeats. One chord is shown per bar, which may not match every bar of the record.",
+    patNote: 'The riff is the song. Learn A, G, D, A as the riff before you worry about the strumming. Two of the charts show riff tabs: the Acordesweb tab and the Recifra tab.',
+    lyricsUrl: 'https://recifra.com/drivin-n-cryin/honeysuckle-blue',
+    lyricsHelp: 'The charts I found are written in A with no capo. Paste one and set "Chart written in" to A.',
+    links: [
+      { h: 'The record', items: [
+        { t: "Drivin' N' Cryin', Honeysuckle Blue", u: 'https://www.youtube.com/results?search_query=Drivin+N+Cryin+Honeysuckle+Blue', d: 'The version to learn from. From the album Mystery Road.' },
+        { t: 'Live versions', u: 'https://www.youtube.com/results?search_query=Drivin+N+Cryin+Honeysuckle+Blue+live' }] },
+      { h: 'Backing tracks', items: [
+        { t: 'Karaoke version', u: 'https://www.youtube.com/results?search_query=Honeysuckle+Blue+Drivin+N+Cryin+karaoke' },
+        { t: 'Backing track', u: 'https://www.youtube.com/results?search_query=Honeysuckle+Blue+Drivin+N+Cryin+backing+track', d: 'Check the key in the title before you practice.' }] },
+      { h: 'Lessons', items: [
+        { t: 'Guitar lessons on YouTube', u: 'https://www.youtube.com/results?search_query=Honeysuckle+Blue+Drivin+N+Cryin+guitar+lesson' },
+        { t: 'Riff tab (Acordesweb)', u: 'https://acordesweb.com/cancion/drivin-n-cryin/honeysuckle-blue', d: 'The main riff written as a tab.' }] },
+      { h: 'Charts', items: [
+        { t: 'Recifra chart', u: 'https://recifra.com/drivin-n-cryin/honeysuckle-blue', d: 'Sections marked, with a riff tab. Key of A.' },
+        { t: 'Chordu chart', u: 'https://chordu.com/chords-tabs-drivin-n-cryin-honeysuckle-blue-id_h_3CvrKWQe0', d: 'Chords scroll in time with a video. About 82 BPM. Differs from the Recifra chart in places.' },
+        { t: 'Ultimate Guitar chords', u: 'https://es.ultimate-guitar.com/tab/drivin-n-cryin/honeysuckle-blue-chords-14577', d: 'Rated beginner level. No capo. Read the comments for fixes.' }] }
+    ]
   }
 ];
