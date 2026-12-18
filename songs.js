@@ -369,4 +369,40 @@ window.SONGBOOK_SONGS = [
         { t: 'Wikipedia', u: 'https://en.wikipedia.org/wiki/Stairway_to_Heaven', d: 'The story of the song and its sections with timings.' }] }
     ]
   }
+
+  ,{
+    id: 'free-bird', short: 'Free Bird', title: 'Free Bird', artist: 'Lynyrd Skynyrd', year: 1973,
+    writers: 'Allen Collins, Ronnie Van Zant',
+    key: 7, bpm: 60, time: '4/4', tuning: 'Standard', alt: 'No capo. Slow ballad in G, then a fast jam on G, Bb and C',
+    lyricsKey: 7,
+    sections: [
+      { name: 'Intro', note: 'The slow opening. Hold the Em for two beats, as the lesson on Chordu counts it.', lines: [['I', 'V', 'vi', 'vi'], ['bVII', 'IV', 'I', 'V']] },
+      { name: 'Verse 1', note: 'The same chords as the intro under the singing.', lines: [['I', 'V', 'vi', 'vi'], ['bVII', 'IV', 'I', 'V'], ['I', 'V', 'vi', 'vi'], ['bVII', 'IV', 'I', 'V']] },
+      { name: 'Pre-chorus', note: 'F, C, G, D, as the Chordu lesson gives it.', lines: [['bVII', 'IV', 'I', 'V']] },
+      { name: 'Chorus', note: 'Built on F, C and D with a Bb in it. The sources are unclear here, so check by ear.', lines: [['bVII', 'IV', 'V', 'V'], ['bIII', 'IV', 'I', 'I']] },
+      { name: 'Verse 2', note: 'Same pattern as Verse 1.', lines: [['I', 'V', 'vi', 'vi'], ['bVII', 'IV', 'I', 'V'], ['I', 'V', 'vi', 'vi'], ['bVII', 'IV', 'I', 'V']] },
+      { name: 'Pre-chorus 2', note: 'As before.', lines: [['bVII', 'IV', 'I', 'V']] },
+      { name: 'Chorus 2', note: 'The record plays this one longer, with higher notes at the end.', lines: [['bVII', 'IV', 'V', 'V'], ['bIII', 'IV', 'I', 'I']] },
+      { name: 'Solo', note: 'The tempo jumps. G, Bb, C in strong power chords. The guitars play many bars of licks over it. Loop it as long as the record does.', lines: [['I', 'bIII', 'IV', 'I'], ['I', 'bIII', 'IV', 'I'], ['I', 'bIII', 'IV', 'I'], ['I', 'bIII', 'IV', 'I'], ['I', 'bIII', 'IV', 'I'], ['I', 'bIII', 'IV', 'I'], ['I', 'bIII', 'IV', 'I'], ['I', 'bIII', 'IV', 'I']] },
+      { name: 'Outro', note: 'The same G, Bb, C pattern again, faster and louder, then the fast licks to the finish.', lines: [['I', 'bIII', 'IV', 'I'], ['I', 'bIII', 'IV', 'I'], ['I', 'bIII', 'IV', 'I'], ['I', 'bIII', 'IV', 'I']] }
+    ],
+    chartNote: "A rough outline, not a checked chart. The pages I could read were thin: the Chordu lesson (an auto-transcribed video, so partly garbled) gives G, D, Em, F, C for the slow part, F, C, G, D for the pre-chorus, and G, Bb, C power chords for the solo and outro. Musicnotes lists the published key as G. The chorus chords are the least certain part, and the verse chords may use a different bass note (D over F sharp is common) that this app shows as plain D. The tempo is a problem: the sheet music marks about 60 BPM for the ballad, while chord sites list about 148 for the whole record, which is the fast ending, so the 60 here is only a start. The record runs over nine minutes live and about nine on the album, and the solo's bar count is a guess. Use Mark the chords on the Chart tab with your own copy of the record, and trust your ear over this chart. One chord is shown per bar.",
+    patNote: 'The slow part is picked and strummed gently. The ending is fast, hard down strokes on power chords. Learn the slow part first.',
+    lyricsUrl: 'https://tabs.ultimate-guitar.com/tab/lynyrd-skynyrd/free-bird-chords-48057',
+    lyricsHelp: 'Charts of this song are usually written in G with no capo. Paste one and set "Chart written in" to G.',
+    links: [
+      { h: 'The record', items: [
+        { t: 'Lynyrd Skynyrd, Free Bird', u: 'https://www.youtube.com/results?search_query=Lynyrd+Skynyrd+Free+Bird', d: 'From the 1973 album Pronounced Leh-nerd Skin-nerd.' },
+        { t: 'Live versions', u: 'https://www.youtube.com/results?search_query=Lynyrd+Skynyrd+Free+Bird+live' }] },
+      { h: 'Backing tracks', items: [
+        { t: 'Karaoke version', u: 'https://www.youtube.com/results?search_query=Free+Bird+Lynyrd+Skynyrd+karaoke' },
+        { t: 'Backing track', u: 'https://www.youtube.com/results?search_query=Free+Bird+Lynyrd+Skynyrd+backing+track' }] },
+      { h: 'Lessons', items: [
+        { t: 'Guitar lesson (Chordu)', u: 'https://chordu.com/chords-tabs-lynyrd-skynyrd-free-bird-guitar-lesson-guitar-chords-strumming-pattern-outro-and-more--id_voKpeiC3s8c', d: 'Chords, strumming and the outro.' },
+        { t: 'Guitar lessons on YouTube', u: 'https://www.youtube.com/results?search_query=Free+Bird+Lynyrd+Skynyrd+guitar+lesson' }] },
+      { h: 'Charts', items: [
+        { t: 'Tabs by section (chords-and-tabs)', u: 'https://www.chords-and-tabs.net/song/name/lynyrd-skynyrd-free-bird-28', d: 'Intro, verse and solo riffs with bar counts.' },
+        { t: 'Wikipedia', u: 'https://en.wikipedia.org/wiki/Free_Bird', d: 'The story of the song.' }] }
+    ]
+  }
 ];
