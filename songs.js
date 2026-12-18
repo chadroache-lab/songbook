@@ -335,4 +335,38 @@ window.SONGBOOK_SONGS = [
         { t: 'Ultimate Guitar chords', u: 'https://es.ultimate-guitar.com/tab/drivin-n-cryin/honeysuckle-blue-chords-14577', d: 'Rated beginner level. No capo. Read the comments for fixes.' }] }
     ]
   }
+
+  ,{
+    id: 'stairway', short: 'Stairway', title: 'Stairway to Heaven', artist: 'Led Zeppelin', year: 1971,
+    writers: 'Jimmy Page, Robert Plant',
+    key: 9, minor: true, bpm: 72, time: '4/4', tuning: 'Standard', alt: 'No capo. Starts slow in A minor and speeds up',
+    lyricsKey: 9,
+    sections: [
+      { name: 'Intro', note: 'The famous fingerpicked climb. Each chord has a note walking down inside it. Here: Am, then C over the G#, C, D, F, G, Am, and again.', lines: [['i', 'bIII', 'bIII', 'IV', 'bVImaj7', 'bVII', 'i'], ['i', 'bIII', 'i', 'IV', 'bVImaj7', 'bVII', 'i']] },
+      { name: 'Intro, part 2', note: 'The second half of the intro, where the flutes come in on the record.', lines: [['bIII', 'IV', 'bVImaj7', 'bVImaj7', 'iv', 'i'], ['bVII', 'bIII', 'bVII', 'bVII', 'IV', 'IV'], ['bIII', 'bIII', 'bIII', 'bIII', 'bVII', 'IV'], ['IV', 'IV', 'bVImaj7', 'bVImaj7', 'ii', 'i'], ['bVII', 'bIII', 'IV', 'bVImaj7']] },
+      { name: 'Verse', note: 'The intro pattern under the singing, then a second part that walks up to the chorus.', lines: [['i', 'bIII', 'bIII', 'IV', 'bVImaj7', 'bVII'], ['i', 'bIII', 'bIII', 'IV', 'bVImaj7', 'bVII'], ['i', 'i', 'bIII', 'IV', 'bVImaj7', 'i', 'i', 'bIII'], ['bVII', 'bVII', 'IV', 'bIII', 'IV', 'bVImaj7', 'i', 'i'], ['bIII', 'IV', 'bVImaj7']] },
+      { name: 'Chorus', note: 'Strum it open. The tempo has started to pick up here.', lines: [['i7', 'v', 'IV', 'i7', 'v', 'IV', 'IV', 'IV'], ['i7', 'v', 'IV', 'i7', 'v', 'IV', 'IV', 'IV']] },
+      { name: 'Chorus lead-out', note: 'The bridge that leads to the solo. The Bm chord is shown as plain ii.', lines: [['bIII', 'bVII', 'i', 'ii', 'bIII', 'bVII', 'bVI', 'i7', 'ii'], ['bIII', 'bVII', 'i', 'ii', 'bIII', 'bVII', 'bVI', 'i7', 'ii']] },
+      { name: 'Solo', note: 'Fast now. Am, G, F, over and over while the guitar solo plays. Loop it as many times as the record does.', lines: [['i', 'bVII', 'bVImaj7'], ['i', 'bVII', 'bVImaj7'], ['i', 'bVII', 'bVImaj7'], ['i', 'bVII', 'bVImaj7'], ['i', 'bVII', 'bVImaj7'], ['i', 'bVII', 'bVImaj7'], ['i', 'bVII', 'bVImaj7'], ['i', 'bVII', 'bVImaj7'], ['i', 'bVII', 'bVImaj7'], ['i', 'bVII', 'bVImaj7']] },
+      { name: 'Final section', note: 'Hard rock. Am, G, F, G again and again, then the close.', lines: [['i', 'bVII', 'bVI', 'bVII'], ['i', 'bVII', 'bVI', 'bVII'], ['i', 'bVII', 'bVI', 'bVII'], ['i', 'bVII', 'bVI', 'bVII'], ['i', 'bVII', 'bVI', 'bVII'], ['i', 'bVII', 'bVI', 'bVII'], ['i', 'bVII', 'bVI', 'bVII'], ['i', 'bVII', 'bVImaj7', 'i7', 'i', 'bVII', 'bVImaj7']] }
+    ],
+    chartNote: "This is a simplified outline built from the Hooktheory chord data and the Wikipedia timings, not a note-for-note chart. Inverted chords (like C over G sharp, or D over F sharp) are written as the plain chord, so the bass walk-down is not shown. Hooktheory calls the key A minor with many parts in A Dorian. The song is not in a steady tempo: it starts around 72 BPM, speeds up at the chorus, and the solo and the final part run much faster, so the tempo setting is only a start. The order and the number of times each part repeats are not checked against the record (it runs about 8 minutes). The tuning and capo are not stated in the sources. If you have the recording, use Mark the chords on the Chart tab so the play along follows the real track. One chord is shown per bar.",
+    patNote: 'The intro is fingerpicked, with a four-note pattern climbing and falling in each chord. Learn it slowly, then speed it up. Keep it quiet until the chorus. From the solo on, switch to strumming.',
+    lyricsUrl: 'https://tabs.ultimate-guitar.com/tab/led-zeppelin/stairway-to-heaven-chords-79020',
+    lyricsHelp: 'Charts of this song are written in A minor with no capo. Paste one and set "Chart written in" to A.',
+    links: [
+      { h: 'The record', items: [
+        { t: 'Led Zeppelin, Stairway to Heaven', u: 'https://www.youtube.com/results?search_query=Led+Zeppelin+Stairway+to+Heaven', d: 'From Led Zeppelin IV, 1971.' },
+        { t: 'Live versions', u: 'https://www.youtube.com/results?search_query=Led+Zeppelin+Stairway+to+Heaven+live' }] },
+      { h: 'Backing tracks', items: [
+        { t: 'Karaoke version', u: 'https://www.youtube.com/results?search_query=Stairway+to+Heaven+karaoke' },
+        { t: 'Backing track', u: 'https://www.youtube.com/results?search_query=Stairway+to+Heaven+backing+track' }] },
+      { h: 'Lessons', items: [
+        { t: 'Guitar lessons on YouTube', u: 'https://www.youtube.com/results?search_query=Stairway+to+Heaven+guitar+lesson' },
+        { t: 'Intro fingerpicking lesson', u: 'https://www.youtube.com/results?search_query=Stairway+to+Heaven+intro+fingerpicking+lesson' }] },
+      { h: 'Charts', items: [
+        { t: 'Hooktheory analysis', u: 'https://www.hooktheory.com/theorytab/view/led-zeppelin/stairway-to-heaven', d: 'The chord data this outline is based on.' },
+        { t: 'Wikipedia', u: 'https://en.wikipedia.org/wiki/Stairway_to_Heaven', d: 'The story of the song and its sections with timings.' }] }
+    ]
+  }
 ];
