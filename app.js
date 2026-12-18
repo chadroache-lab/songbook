@@ -1,7 +1,7 @@
 /* Open Mic Songbook app. Everything the person adds (lyrics, ticks, settings, recordings) stays on this device. */
 (function () {
   'use strict';
-  var APP_VERSION = '1.20.2';
+  var APP_VERSION = '1.20.3';
 
   /* ---------- small helpers ---------- */
   function $(id) { return document.getElementById(id); }
@@ -2311,6 +2311,8 @@
     else return;
     saveSet(set);
   });
+  /* a mouse wheel scrolls the song bar sideways when it is not wrapped (narrow windows and phones) */
+  $('songTabs').addEventListener('wheel', function (e) { var t = $('songTabs'); if (t.scrollWidth > t.clientWidth && Math.abs(e.deltaY) > Math.abs(e.deltaX)) { t.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
   $('songTabs').addEventListener('click', function (e) {
     var b = e.target.closest('.tab'); if (!b) return;
     setSong(SONGS[parseInt(b.getAttribute('data-i'), 10)].id);
