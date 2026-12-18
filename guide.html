@@ -168,7 +168,7 @@ a{color:var(--keys);font-weight:600}
 .term p{font-size:.95rem}
 .term .eg{font-family:var(--mono);font-size:.82rem;color:var(--muted)}
 /* app guide */
-.tabbar{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:6px}
+.tabbar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:6px}
 .tabbar a{text-decoration:none;color:var(--fg);text-align:center;padding:10px 2px;border-radius:10px;font-weight:600;font-size:.85rem;background:var(--surface2)}
 .tabbar a:hover{background:var(--keys-soft)}
 .todo{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);cursor:pointer;min-height:48px}
@@ -277,6 +277,11 @@ body::before{display:none}
     <tr><td>Find the key of a record</td><td><b>Chart</b> → Find my key → Listen for the key</td></tr>
     <tr><td>Memorize the words</td><td><b>Lyrics</b> → Memorize, Follow line</td></tr>
     <tr><td>Jam to a band sound</td><td><b>Chart</b> or <b>Lyrics</b> → Backing track</td></tr>
+    <tr><td>Have Play along follow my own recording</td><td><b>Chart</b> → Follow your own recording → Mark the chords</td></tr>
+    <tr><td>Show big chords and lyrics on stage</td><td><b>Chart</b> → Stage view, or <b>Lyrics</b> → Stage view</td></tr>
+    <tr><td>Put tonight's songs in order</td><td><b>Prep</b> → Set list</td></tr>
+    <tr><td>Paste a tab and follow it on the neck</td><td><b>Riffs</b> → My tab</td></tr>
+    <tr><td>See the five CAGED shapes</td><td><b>Chords</b> → CAGED shapes</td></tr>
     <tr><td>Hear how steady I am</td><td><b>Prep</b> → Record a take → timing report</td></tr>
     <tr><td>Make up a riff</td><td><b>Riffs</b> → Riff Lab</td></tr>
     <tr><td>Tune the guitar</td><td><b>Riffs</b> → Tuner</td></tr>
@@ -290,13 +295,13 @@ body::before{display:none}
   <h3>What is in each tab</h3>
   <div class="grid">
     <div class="card sec-c"><h3>Chart</h3><p class="muted small">Learn the song.</p>
-      <ul class="tight small"><li><b>Song tabs, Key, Capo</b>. Pick a song, change the key, add a capo.</li><li><b>Find my key</b>. Fit the song to your voice, or listen to a record.</li><li><b>Song map</b>. Sections and chords as chips.</li><li><b>Play along</b>. Walks the chords while you play. The mic can check them.</li><li><b>Strumming</b>, <b>Chord shapes</b>, <b>Chord change drill</b>, <b>Metronome</b>.</li></ul></div>
+      <ul class="tight small"><li><b>Song tabs, Key, Capo</b>. Pick a song, change the key, add a capo.</li><li><b>Find my key</b>. Fit the song to your voice, or listen to a record.</li><li><b>Song map</b>. Sections and chords as chips.</li><li><b>Backing track</b>. Add your own audio file or a YouTube link for this song. Slow it down and loop the hard part.</li><li><b>Play along</b>. Walks the chords one per bar, from the top or any section. <b>Stage view</b> makes it full screen with big chords and your lyrics.</li><li><b>Follow your own recording</b>. Tap once per chord while your track plays. Play along and Stage view then follow the real recording at its real speed.</li><li><b>Chord shapes</b>. Save a favourite shape for each song.</li><li><b>Strumming</b>, <b>Chord change drill</b> and <b>Metronome</b> fold away. Tap one to open it. It stays open or closed the way you left it.</li></ul></div>
     <div class="card sec-k"><h3>Lyrics</h3><p class="muted small">Sing the song.</p>
-      <ul class="tight small"><li>Words with chords above them.</li><li>Auto-scroll at your pace.</li><li><b>Memorize</b> hides words a bit at a time.</li><li><b>Follow line</b> dims everything except where you are.</li></ul></div>
+      <ul class="tight small"><li>Words with chords above them.</li><li>Auto-scroll at your pace.</li><li><b>Memorize</b> hides words a bit at a time.</li><li><b>Follow line</b> dims everything except where you are.</li><li><b>Wait</b> starts the scroll after the intro, so you press start and the words arrive on time.</li><li><b>Stage view</b> opens the same full-screen Stage as Chart.</li></ul></div>
     <div class="card sec-n"><h3>Riffs</h3><p class="muted small">Invent. This is the Riff Lab.</p>
-      <ul class="tight small"><li><b>Tuner</b> and <b>Fretboard trainer</b> (mic-checked).</li><li>Pick a <b>progression</b> and key. 25 to choose from, plus your own.</li><li>The <b>fretboard lights up</b>. Switch to chord tones only.</li><li><b>Your riff</b>: a 16-step grid. Count-in, capo, loop a bar, tap tempo, chord sounds.</li></ul></div>
+      <ul class="tight small"><li><b>Tuner</b> and <b>Fretboard trainer</b> (mic-checked).</li><li>Pick a <b>progression</b> and key. 25 to choose from, plus your own.</li><li>The <b>fretboard lights up</b>. Switch to chord tones only.</li><li><b>Your riff</b>: a 16-step grid. Count-in, capo, loop a bar, tap tempo, chord sounds.</li><li><b>My tab</b> (at the bottom): paste a tab for a song and follow it on a moving fretboard.</li></ul></div>
     <div class="card sec-k"><h3>Chords</h3><p class="muted small">Find any chord.</p>
-      <ul class="tight small"><li><b>CAGED shapes</b> are the second button at the top.</li><li><b>Find a chord</b>. 17 types on all 12 roots, including power chords, 7ths and add9.</li><li>Every shape from open to the 12th fret, with a <b>whole-neck map</b>.</li><li><b>Chords of a key</b> shows all seven on the neck. Slash chords and tricks too.</li></ul></div>
+      <ul class="tight small"><li><b>CAGED shapes</b> are the second button at the top. Pick a chord and see its five shapes on the neck.</li><li><b>Find a chord</b>. 17 types on all 12 roots, including power chords, 7ths and add9.</li><li>Every shape from open to the 12th fret, with a <b>whole-neck map</b>.</li><li><b>Chords of a key</b> shows all seven on the neck. Slash chords and tricks too.</li></ul></div>
     <div class="card sec-r"><h3>Prep</h3><p class="muted small">Build the habit.</p>
       <ul class="tight small"><li><b>Set list</b>. Your songs in tonight's order.</li><li><b>Practice log</b>. Streak, minutes, ten-week calendar, timer.</li><li><b>Record a take</b>. Then open the timing report: tempo drift and rushed bars.</li><li><b>Practice plan</b>. Four things, about nine minutes, picked from what you skipped longest.</li><li><b>Listen &amp; links</b> and <b>Open mic night</b>.</li></ul></div>
     <div class="card"><h3>More</h3><p class="muted small">Songs and settings.</p>
@@ -351,7 +356,7 @@ body::before{display:none}
     <div class="step r"><div class="rail"><div class="dot">7</div><div class="line"></div></div>
       <div class="card"><span class="label">Rhythm</span><h3>Give it a pulse</h3>
         <div class="chips"><span class="chip r">beat</span><span class="chip r">bar = 4 beats</span><span class="chip r">strum pattern</span></div>
-        <p class="app-line"><b>In the app:</b> Chart → Metronome, Strumming. Play → Backing track.</p></div></div>
+        <p class="app-line"><b>In the app:</b> Chart → Metronome, Strumming, Backing track.</p></div></div>
     <div class="step k"><div class="rail"><div class="dot">8</div><div class="line"></div></div>
       <div class="card"><span class="label">Song</span><h3>Chords + rhythm + a tune on top</h3>
         <p class="muted small">The tune and your riffs are made of the notes of the key, steered by the chord that is playing.</p>
@@ -852,7 +857,10 @@ var W=[
 ['Take','g','One recording of your playing. Record a take in the Prep tab.'],
 ['Chart','g','The song\'s chords, laid out by section. The Chart tab.'],
 ['Song map','g','The app\'s overview of a song\'s sections and chords as chips.'],
-['Backing track','g','Chords, bass and drums the app plays so you can play over them.'],
+['Backing track','g','Your own audio file or YouTube link for a song, which the app plays so you can play over it.'],
+['Stage view','g','A full-screen view with big chords, beat dots and your lyrics, for playing from a distance.'],
+['Chord marks','g','The times you tap during your track, one per chord, so Play along follows the real recording.'],
+['Set list','g','The songs you will play, in order. Find it in the Prep tab.'],
 ['Play along','g','The app walks through the chords in time while you play.'],
 ['Chord change drill','g','A timed game: switch between two chords as many times as you can.'],
 ['Vocal range','g','From your lowest to your highest comfortable singing note. Find my key fits a song to it.']
@@ -871,7 +879,7 @@ function renderWords(){
 }
 
 /* ---------- App tab checklist ---------- */
-var TODOS=['Chart: pick a song and read its Song map.','Chart: change the Key, then add a Capo. Watch the chord shapes change.','Chart: start the Metronome at a slow speed.','Riffs: open Tuner and tune the guitar.','Riffs: choose a progression, press play, watch the fretboard light up.','Riffs: switch to chord tones only and play along.','Prep: look at today\'s Practice plan and tick one item.'];
+var TODOS=['Chart: pick a song and read its Song map.','Chart: change the Key, then add a Capo. Watch the chord shapes change.','Chart: open Metronome and start it at a slow speed.','Riffs: open Tuner and tune the guitar.','Riffs: choose a progression, press play, watch the fretboard light up.','Riffs: switch to chord tones only and play along.','Prep: look at today\'s Practice plan and tick one item.'];
 function store(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||'[]');localStorage.setItem(k,JSON.stringify(v));}catch(e){return [];}}
 function renderTodos(){
   var done=store('fg-todos'),host=$('todos');host.innerHTML='';
