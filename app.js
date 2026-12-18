@@ -1,7 +1,7 @@
 /* Open Mic Songbook app. Everything the person adds (lyrics, ticks, settings, recordings) stays on this device. */
 (function () {
   'use strict';
-  var APP_VERSION = '1.20.1';
+  var APP_VERSION = '1.20.2';
 
   /* ---------- small helpers ---------- */
   function $(id) { return document.getElementById(id); }
@@ -2211,6 +2211,12 @@
     var id = b.getAttribute('data-go'), t = { tune: ['riffs', 'rl-tuner'], fret: ['riffs', 'rl-trainer'], changes: ['chart', 'cdSection'], along: ['chart', 'paSection'], take: ['prep', 'recBtn'], chord: ['chart', 'shapeGrid'] }[id];
     setView(t[0]);
     setTimeout(function () { var el = $(t[1]); if (el) { if (el.tagName === 'DETAILS') el.open = true; el.scrollIntoView({ block: 'start' }); window.scrollBy(0, -70); } }, 80);
+  });
+
+  /* folded Chart sections remember whether you left them open */
+  document.querySelectorAll('details.fold').forEach(function (d) {
+    d.open = !!store.get('fold:' + d.id, false);
+    d.addEventListener('toggle', function () { store.set('fold:' + d.id, d.open); });
   });
 
   /* ---------- views and song switching ---------- */

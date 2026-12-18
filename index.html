@@ -568,6 +568,8 @@ body.v-lyrics #view-bt section{padding-top:8px}
 .mk-tap:active{filter:brightness(.88)}
 .mk-rate{display:inline-flex;align-items:center;gap:6px;font-size:.9rem}
 .chmode{padding:14px 16px 0}
+.fold .vf-body>.panel{border:0;background:none;padding:0;box-shadow:none}
+.fold .vf-body>.sub:first-child{margin-top:0}
 /* Play along stage view */
 #paStageView{position:fixed;inset:0;z-index:60;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;gap:8px;padding:calc(10px + env(safe-area-inset-top,0px)) 12px calc(10px + env(safe-area-inset-bottom,0px))}
 #paStageView[hidden]{display:none}
@@ -876,14 +878,6 @@ body.v-riffs .dock{display:none}
     </div>
   </section>
   <section class="block">
-    <h2>Strumming</h2>
-    <p class="sub">Press play on the metronome and the grid lights up in time.</p>
-    <div class="tabs" role="tablist" id="patTabs"></div>
-    <div class="grid8" id="patGrid" aria-label="Eight-step strum pattern"></div>
-    <p class="how" id="patHow"></p>
-    <p class="fine" id="patLegend"></p>
-  </section>
-  <section class="block">
     <h2>Chord shapes</h2>
     <p class="sub" id="shapesSub"></p>
     <div class="shapes" id="shapeGrid"></div>
@@ -894,8 +888,22 @@ body.v-riffs .dock{display:none}
       <p class="fine">The checker hears which notes are ringing, not which string they came from, so it points to the strings that should make each missing note. It works best with a quiet room and the phone close to the guitar.</p>
     </div>
   </section>
-  <section class="block" id="cdSection">
-    <h2>Chord change drill</h2>
+  <section class="block">
+    <details class="panel vfbox fold" id="strumSec">
+      <summary><span class="vf-sum">Strumming</span><span class="vf-hint">Patterns that light up with the metronome</span></summary>
+      <div class="vf-body">
+    <p class="sub">Press play on the metronome and the grid lights up in time.</p>
+    <div class="tabs" role="tablist" id="patTabs"></div>
+    <div class="grid8" id="patGrid" aria-label="Eight-step strum pattern"></div>
+    <p class="how" id="patHow"></p>
+    <p class="fine" id="patLegend"></p>
+      </div>
+    </details>
+  </section>
+  <section class="block">
+    <details class="panel vfbox fold" id="cdSection">
+      <summary><span class="vf-sum">Chord change drill</span><span class="vf-hint">Practise switching between two chords</span></summary>
+      <div class="vf-body">
     <p class="sub">Switch between two chords as many times as you can. Tap the big button each time you land a clean change, and try to beat your best.</p>
     <div class="panel">
       <div class="cd-pairs" id="cdPairs" aria-label="Chord changes in this song"></div>
@@ -917,10 +925,14 @@ body.v-riffs .dock{display:none}
       <p class="cd-res" id="cdRes" role="status" aria-live="polite"></p>
       <p class="fine" id="cdBest"></p>
     </div>
+      </div>
+    </details>
   </section>
 
   <section class="block">
-    <h2>Metronome</h2>
+    <details class="panel vfbox fold" id="metroSec">
+      <summary><span class="vf-sum">Metronome</span><span class="vf-hint">Tempo, presets and the click</span></summary>
+      <div class="vf-body">
     <p class="sub" id="metroSub"></p>
     <div class="panel">
       <div class="bpmbig"><span id="bpmBig">80</span><small>BPM</small></div>
@@ -934,6 +946,8 @@ body.v-riffs .dock{display:none}
       <label class="chk" for="subOn"><input type="checkbox" id="subOn"> Also click the "and" between beats</label>
       <p class="fine">No sound on an iPhone? Turn off silent mode with the switch or Action button and turn the volume up.</p>
     </div>
+      </div>
+    </details>
   </section>
 </div>
 
