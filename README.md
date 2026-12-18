@@ -13,6 +13,7 @@ For each song it shows:
 - **Prep:** a **practice log** (streak, minutes, a plan for today and a ten-week calendar), a practice plan, listening links and open mic checklists.
 - **One Stage view:** the same full-screen Stage (big chords, beat dots, your lyrics) starts from Chart or from the Lyrics tab's Stage view button.
 - **Folded sections:** on Chart, Strumming, Chord change drill and Metronome fold away until you open them, and remember how you left them.
+- **Look:** soft surfaces with shadows instead of outlines, a pill tab bar, and a floating metronome dock, in the app's rain blue and amber.
 - **Tabs:** Chart, Lyrics, Riffs, Chords, Prep, More, Guide. The Backing track card shows on Chart, Lyrics and Prep (above Record a take). My tab is in Riffs. Record a take and the Set list are in Prep.
 - **Follow your own recording:** in the Chart tab, add an audio file (or YouTube link) in the Backing track card, press **Mark the chords**, and tap once as each chord starts. The marks are saved on your device (and in your backup). After that, with **Use my track** ticked, **Play along** and **Stage view** follow the real recording at its real speed. Audio files stay on your device and are never uploaded.
 - **Set list:** in the Prep tab, put your songs in the order you will play them. They show first, numbered, in the song bar, and a Previous / Next bar sits under the song name. When a song finishes in Stage view it shows a **Play next song** button, or rolls on by itself with **Auto-play next**.
