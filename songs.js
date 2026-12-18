@@ -268,5 +268,37 @@ window.SONGBOOK_SONGS = [
         { t: 'Hooktheory TheoryTab', u: 'https://hooktheory.com/theorytab/view/passenger/let-her-go', d: 'Chords and melody synced to the song. Key of G.' },
         { t: 'Heartwood Guitar chart', u: 'https://heartwoodguitar.com/chords/passenger-let-her-go', d: 'Capo 7, key-of-C shapes.' }] }
     ]
+  },
+  {
+    id: 'cant-you-see', short: "Can't You See", title: "Can't You See", artist: 'The Marshall Tucker Band', year: 1973,
+    writers: 'Toy Caldwell',
+    key: 2, bpm: 112, time: '4/4', tuning: 'Standard', alt: 'No capo. D, C (or Csus2), G, D', lyricsKey: 2,
+    sections: [
+      { name: 'Intro', note: 'The original opens with a flute. On guitar, play the loop once, quietly.', lines: [['I', 'bVII', 'IV', 'I']] },
+      { name: 'Verse 1', note: 'One four-bar loop: D, C, G, D, a bar each. Keep it light and let the 16th-note strum breathe.', lines: [['I', 'bVII', 'IV', 'I'], ['I', 'bVII', 'IV', 'I']] },
+      { name: 'Verse 2', note: 'Same loop again. Add a little more push in the strum.', lines: [['I', 'bVII', 'IV', 'I'], ['I', 'bVII', 'IV', 'I']] },
+      { name: 'Solo', note: 'The whole song stays on this loop, so the solo sits on it too. Repeat as long as the band wants.', lines: [['I', 'bVII', 'IV', 'I'], ['I', 'bVII', 'IV', 'I'], ['I', 'bVII', 'IV', 'I'], ['I', 'bVII', 'IV', 'I']] },
+      { name: 'Verse 3', note: 'Pull it back down, then build.', lines: [['I', 'bVII', 'IV', 'I'], ['I', 'bVII', 'IV', 'I']] },
+      { name: 'Outro', note: 'Loop it and fade, or finish on D and let it ring. The record ends with the flute.', lines: [['I', 'bVII', 'IV', 'I'], ['I', 'bVII', 'IV', 'I']] }
+    ],
+    chartNote: "The whole song is one four-bar loop, one bar per chord: D, C, G, D. In numbers that is I, bVII, IV, I. Charts disagree on the second chord: Ultimate Guitar and Guitar Alliance write C, and Jon MacLennan's lesson writes Csus2 (an easier shape that rings open). Either fits. The tempo is an estimate (Chordu lists about 112 BPM for the record), so use tap tempo against the record. The section order and the number of loops in each section are a typical layout, not checked against the record, which runs about 6 minutes on the album and about 3:20 on the single. Add or remove repeats to fit your arrangement. One chord is shown per bar.",
+    patNote: "Jon MacLennan's lesson describes a 16th-note feel in 4/4: three eighth-note down strums, then two sixteenths (down, up). Guitar Alliance suggests plain eighth notes to start and adding to the pattern later.",
+    lyricsUrl: 'https://tabs.ultimate-guitar.com/tab/the-marshall-tucker-band/cant-you-see-chords-144303',
+    lyricsHelp: 'Ultimate Guitar writes this chart in D with no capo. Paste it and set "Chart written in" to D.',
+    links: [
+      { h: 'The record', items: [
+        { t: "Marshall Tucker Band, Can't You See", u: 'https://www.youtube.com/results?search_query=Marshall+Tucker+Band+Can%27t+You+See', d: 'The version to learn from. The 1973 studio recording opens with a flute.' },
+        { t: 'Live versions', u: 'https://www.youtube.com/results?search_query=Marshall+Tucker+Band+Can%27t+You+See+live' }] },
+      { h: 'Backing tracks', items: [
+        { t: 'Karaoke version', u: 'https://www.youtube.com/results?search_query=Can%27t+You+See+Marshall+Tucker+karaoke' },
+        { t: 'Backing track', u: 'https://www.youtube.com/results?search_query=Can%27t+You+See+Marshall+Tucker+backing+track', d: 'Check the key in the title before you practice.' }] },
+      { h: 'Lessons', items: [
+        { t: 'Jon MacLennan lesson', u: 'https://jonmaclennan.com/blog/can%27t-you-see-guitar-lesson', d: 'The chords, the 16th-note strum and the solo.' },
+        { t: 'Guitar lessons on YouTube', u: 'https://www.youtube.com/results?search_query=Can%27t+You+See+Marshall+Tucker+guitar+lesson' }] },
+      { h: 'Charts', items: [
+        { t: 'Ultimate Guitar chords', u: 'https://tabs.ultimate-guitar.com/tab/the-marshall-tucker-band/cant-you-see-chords-144303', d: 'D, C, G. No capo. Read the comments for fixes.' },
+        { t: 'Guitar Alliance chart', u: 'https://guitaralliance.net/cant-you-see-marshall-tucker-band', d: 'A beginner chart with a simple strum.' },
+        { t: 'Wikipedia', u: 'https://en.wikipedia.org/wiki/Can%27t_You_See_(The_Marshall_Tucker_Band_song)', d: 'The story of the song and its versions.' }] }
+    ]
   }
 ];
