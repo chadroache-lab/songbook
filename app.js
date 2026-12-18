@@ -1,7 +1,7 @@
 /* Open Mic Songbook app. Everything the person adds (lyrics, ticks, settings, recordings) stays on this device. */
 (function () {
   'use strict';
-  var APP_VERSION = '1.19.1';
+  var APP_VERSION = '1.20.0';
 
   /* ---------- small helpers ---------- */
   function $(id) { return document.getElementById(id); }
@@ -1555,7 +1555,7 @@
       ckShow(name, exp, null, 'The microphone is blocked. Allow microphone access for this app in your browser or system settings, then try again.', 'bad');
     });
   }
-  $('shapeGrid').addEventListener('click', function (e) { var m = e.target.closest('[data-more]'); if (m && window.ChordLib) { setView('chords'); window.ChordLib.open(m.getAttribute('data-more')); return; } var b = e.target.closest('.ckbtn'); if (b) ckRun(b.getAttribute('data-n')); });
+  $('shapeGrid').addEventListener('click', function (e) { var m = e.target.closest('[data-more]'); if (m && window.ChordLib) { chMode = 'find'; setView('chords'); window.ChordLib.open(m.getAttribute('data-more')); return; } var b = e.target.closest('.ckbtn'); if (b) ckRun(b.getAttribute('data-n')); });
   $('ckClose').addEventListener('click', function () { ckEnd(); $('ckPanel').hidden = true; });
 
 
@@ -2216,34 +2216,50 @@
   });
   $('plPlan').addEventListener('click', function (e) {
     var b = e.target.closest('button[data-go]'); if (!b) return;
-    var id = b.getAttribute('data-go'), t = { tune: ['riffs', 'rl-tuner'], fret: ['riffs', 'rl-trainer'], changes: ['chart', 'cdSection'], along: ['chart', 'paSection'], take: ['takes', 'recBtn'], chord: ['chart', 'shapeGrid'] }[id];
+    var id = b.getAttribute('data-go'), t = { tune: ['riffs', 'rl-tuner'], fret: ['riffs', 'rl-trainer'], changes: ['chart', 'cdSection'], along: ['chart', 'paSection'], take: ['prep', 'recBtn'], chord: ['chart', 'shapeGrid'] }[id];
     setView(t[0]);
     setTimeout(function () { var el = $(t[1]); if (el) { if (el.tagName === 'DETAILS') el.open = true; el.scrollIntoView({ block: 'start' }); window.scrollBy(0, -70); } }, 80);
   });
 
   /* ---------- views and song switching ---------- */
   var view = store.get('view', 'chart');
+  /* where the Backing track card sits: above Play along on Chart, above the words on Lyrics, above Record a take on Prep */
+  function btPlace(v) {
+    var bt$ = $('view-bt'), at = v === 'chart' ? $('paSection') : v === 'prep' ? $('recSection') : $('view-lyrics');
+    if (!at) return;
+    if (at.previousElementSibling !== bt$) at.parentNode.insertBefore(bt$, at);
+  }
+  var chMode = 'find';
+  function chSetMode(m) {
+    chMode = m === 'caged' ? 'caged' : 'find';
+    $('chFind').hidden = chMode !== 'find'; $('chCaged').hidden = chMode !== 'caged';
+    document.querySelectorAll('#chModeTabs .tab').forEach(function (b) { b.setAttribute('aria-selected', b.getAttribute('data-m') === chMode ? 'true' : 'false'); });
+    if (view === 'chords' && chMode === 'caged') { stopM(); if (window.CagedLab) window.CagedLab.show(); }
+    else { if (window.CagedLab) window.CagedLab.hide(); if (view === 'chords' && window.ChordLib) window.ChordLib.show(); }
+  }
+  $('chModeTabs').addEventListener('click', function (e) { var b = e.target.closest('.tab'); if (b) chSetMode(b.getAttribute('data-m')); });
   function setView(v) {
-    if (['chart', 'lyrics', 'takes', 'riffs', 'chords', 'caged', 'prep', 'more', 'guide'].indexOf(v) < 0) v = 'chart';
+    if (v === 'takes') v = 'prep';
+    if (v === 'caged') { v = 'chords'; chMode = 'caged'; }
+    if (['chart', 'lyrics', 'riffs', 'chords', 'prep', 'more', 'guide'].indexOf(v) < 0) v = 'chart';
     if (v !== 'lyrics') { stopScroll(); if (stageOn) setStage(false); }
     if (v === 'riffs') { stopM(); if (window.RiffLab && window.RiffLab.show) window.RiffLab.show(); } else if (window.RiffLab) window.RiffLab.hide();
     document.body.classList.toggle('v-riffs', v === 'riffs');
     document.body.classList.toggle('v-lyrics', v === 'lyrics');
     view = v; store.set('view', v);
     document.querySelectorAll('.vtab').forEach(function (b) { b.setAttribute('aria-selected', b.getAttribute('data-view') === v ? 'true' : 'false'); });
-    ['chart', 'lyrics', 'takes', 'riffs', 'chords', 'caged', 'prep', 'more', 'guide'].forEach(function (n) { $('view-' + n).hidden = n !== v; });
-    $('view-bt').hidden = !(v === 'lyrics' || v === 'takes');
+    ['chart', 'lyrics', 'riffs', 'chords', 'prep', 'more', 'guide'].forEach(function (n) { $('view-' + n).hidden = n !== v; });
+    $('view-bt').hidden = !(v === 'chart' || v === 'lyrics' || v === 'prep'); btPlace(v);
     var top = document.querySelector('.views').offsetTop;
     if (window.scrollY > top) window.scrollTo(0, top);
     if (v === 'lyrics') renderLyricsView();
-    if (v === 'takes') renderTakes();
-    if ((v === 'lyrics' || v === 'takes') && bt.song !== song.id) btLoad();
-    if (v === 'more') { renderAdmin(); renderSetAdmin(); renderStorage(); }
-    if (v === 'prep') renderLog();
+    if (v === 'prep') renderTakes();
+    if ((v === 'chart' || v === 'lyrics' || v === 'prep') && bt.song !== song.id) btLoad();
+    if (v === 'more') { renderAdmin(); renderStorage(); }
+    if (v === 'prep') { renderLog(); renderSetAdmin(); }
     if (v === 'guide') showGuide();
-    if (v === 'chords' && window.ChordLib) window.ChordLib.show();
     if (v === 'chart') paTrackInfo();
-    if (v === 'caged') { stopM(); if (window.CagedLab) window.CagedLab.show(); } else if (window.CagedLab) window.CagedLab.hide();
+    if (v === 'chords') chSetMode(chMode); else if (window.CagedLab) window.CagedLab.hide();
   }
   function sizeGuide() {
     var f = $('guideFrame'); if (!f || $('view-guide').hidden) return;
@@ -2275,8 +2291,8 @@
     if (view === 'lyrics') renderLyricsView();
     if (bt.song && bt.song !== song.id && !recording) { btUnload(); bt.song = null; }
     if (window.FollowAlong) window.FollowAlong.songChanged(song);
-    if (view === 'takes') renderTakes();
-    if ((view === 'takes' || view === 'lyrics') && bt.song !== song.id && !recording) btLoad();
+    if (view === 'prep') renderTakes();
+    if ((view === 'chart' || view === 'prep' || view === 'lyrics') && bt.song !== song.id && !recording) btLoad();
     setTakeStatus(recording ? 'Still recording the take you started on another song.' : '');
   }
 
