@@ -563,6 +563,17 @@ body.stage .lyr-mem{display:none!important}
 .set-chips{display:flex;flex-wrap:wrap;gap:6px}
 .st-tools2{display:flex}.st-tools2 .btn{flex:1;min-height:52px;font-size:1.05rem}
 .st-tools2[hidden]{display:none}
+
+/* follow your own recording */
+.pa-track{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
+.pa-track h3{margin:0 0 4px;font-family:var(--display);font-size:1.1rem}
+#markView{position:fixed;inset:0;z-index:61;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;gap:10px;padding:calc(10px + env(safe-area-inset-top,0px)) 12px calc(10px + env(safe-area-inset-bottom,0px))}
+#markView[hidden]{display:none}
+.mk-help{margin:0;color:var(--muted);font-size:.9rem}
+.mk-small{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.mk-tap{flex:1;min-height:140px;border:0;border-radius:18px;background:var(--amber);color:var(--on-amber);font:700 2.4rem var(--mono);letter-spacing:.08em;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.mk-tap:active{filter:brightness(.88)}
+.mk-rate{display:inline-flex;align-items:center;gap:6px;font-size:.9rem}
 /* Play along stage view */
 #paStageView{position:fixed;inset:0;z-index:60;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;gap:8px;padding:calc(10px + env(safe-area-inset-top,0px)) 12px calc(10px + env(safe-area-inset-bottom,0px))}
 #paStageView[hidden]{display:none}
@@ -858,6 +869,17 @@ body.v-riffs .dock{display:none}
           <div class="pa-now"><div class="pa-name" id="paName">–</div><div class="pa-svg" id="paSvg"></div></div>
           <div class="pa-next"><small>Next</small><div class="pa-nname" id="paNextName">–</div><div class="pa-svg" id="paNextSvg"></div></div>
         </div>
+      </div>
+      <div class="pa-track" id="paTrackBox">
+        <h3>Follow your own recording</h3>
+        <p class="sub" id="paTrackInfo"></p>
+        <div class="row">
+          <button class="btn" id="paMark" type="button" disabled>Mark the chords</button>
+          <button class="btn primary" id="paTrackGo" type="button" disabled>Play along with my track</button>
+          <button class="btn" id="paTrackStage" type="button" disabled>Stage view with my track</button>
+          <button class="btn sm" id="paMarkClear" type="button" hidden>Clear marks</button>
+        </div>
+        <p class="fine">Mark once: the track plays and you tap each time a chord changes. After that, Play along and Stage view follow the real recording, whatever its tempo. It uses the Start from and Loop choices above. Speed follows the track's speed in the Play tab.</p>
       </div>
       <p class="fine" id="paNote"></p>
     </div>
@@ -1377,6 +1399,14 @@ body.v-riffs .dock{display:none}
 <div class="toast" id="toast" role="status" hidden></div>
 
 
+<div id="markView" hidden role="dialog" aria-label="Mark the chords">
+  <div class="st-top"><div class="st-sec"><b id="mkSec"></b><span id="mkCount"></span></div><button class="btn primary st-stop" id="mkDone" type="button">Done</button></div>
+  <p class="mk-help">The track is playing. Tap the big button the moment each chord starts. Skip a chord that is not in the recording.</p>
+  <div class="st-chords"><div class="st-now"><small class="mk-small">Tap for</small><div class="st-name" id="mkName">–</div></div><div class="st-next"><small>Then</small><div class="st-nname" id="mkNext">–</div></div></div>
+  <button class="mk-tap" id="mkTap" type="button">TAP</button>
+  <div class="st-tools"><button class="btn" id="mkUndo" type="button">Undo</button><button class="btn" id="mkSkip" type="button">Skip chord</button><button class="btn" id="mkPlay" type="button">Pause</button>
+    <label class="mk-rate">Speed <select id="mkRate"><option value="0.7">70%</option><option value="0.85">85%</option><option value="1" selected>100%</option></select></label></div>
+</div>
 <div id="paStageView" hidden role="dialog" aria-label="Stage view">
   <div class="st-top"><div class="st-sec"><b id="stSec"></b><span id="stBar"></span></div><button class="btn primary st-stop" id="stStop" type="button">Stop</button></div>
   <div class="pa-meter"><i id="stFill"></i></div>

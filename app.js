@@ -1,7 +1,7 @@
 /* Open Mic Songbook app. Everything the person adds (lyrics, ticks, settings, recordings) stays on this device. */
 (function () {
   'use strict';
-  var APP_VERSION = '1.18.3';
+  var APP_VERSION = '1.19.0';
 
   /* ---------- small helpers ---------- */
   function $(id) { return document.getElementById(id); }
@@ -1782,8 +1782,9 @@
     clearTimeout(st.auto);
     var nx = setNeighbour(1); if (!nx) return;
     st.keep = false;
+    var wasTrack = pa.lastTrack;
     setSong(nx.id); $('paLoop').checked = false; $('paFrom').value = 'all'; paLoopLabel();
-    paStart(true);
+    if (wasTrack && marksGet().length) tkStart(true, function () { paStart(true); }); else paStart(true);
   }
   function stShowView() {
     st.keep = false; clearTimeout(st.auto); $('stNextRow').hidden = true;
@@ -1826,9 +1827,22 @@
     (song.sections || []).forEach(function (s, si) { (s.lines || []).forEach(function (l) { l.forEach(function (d) { out.push({ deg: d, si: si, g: g++ }); }); }); });
     return out;
   }
-  function paStop() { if (window.RiffLab && window.RiffLab.stopConduct) window.RiffLab.stopConduct(); }
+  function paStop() { if (pa.track) { tkEnd(false); return; } if (window.RiffLab && window.RiffLab.stopConduct) window.RiffLab.stopConduct(); }
+  /* the song finished (or was stopped): shared by the app's own backing and by following your track */
+  function paEnd(finished) {
+    var nx = setNeighbour(1); st.keep = !!(st.on && finished && nx); pa.lastTrack = !!pa.track; pa.track = false; pa.on = false; paPaint();
+    if (st.keep) stDone(nx);
+    if (finished && window.OSBLog) window.OSBLog.act('along');
+  }
+  function paUiStart(list, stage) {
+    pa.on = true; paPaint();
+    if (stage) { stShowView(); $('stSec').textContent = (song.sections[list[0].si] || {}).name || ''; $('stBar').textContent = 'Count-in'; $('stName').textContent = '…'; $('stNext').textContent = paShape(list[0].deg).name; $('stFill').style.width = '0'; st.barAt = 0; }
+    $('paSec').textContent = ''; $('paBar').textContent = 'Count-in'; $('paName').textContent = '…'; $('paSvg').innerHTML = '';
+    var first = paShape(list[0].deg); $('paNextName').textContent = first.name; $('paNextSvg').innerHTML = first.svg; $('paFill').style.width = '0';
+  }
   function paPaint() {
-    $('paGo').textContent = pa.on ? 'Stop' : 'Play along';
+    $('paGo').textContent = pa.on && !pa.track ? 'Stop' : 'Play along';
+    $('paTrackGo').textContent = pa.on && pa.track ? 'Stop' : 'Play along with my track';
     $('paStage').hidden = !pa.on;
     if (!pa.on && st.on && !st.keep) stHide();
     if (!pa.on) { var n = document.querySelector('#songMap .chip.now'); if (n) n.classList.remove('now'); }
@@ -1838,7 +1852,7 @@
     var ok = !!(window.RiffLab && window.RiffLab.conduct && (song.sections || []).length);
     $('paGo').disabled = !ok;
     $('paNote').textContent = ok ? '' : 'This song has no chord chart yet, so there is nothing to play along with.';
-    pa.on = false; paPaint(); paLoopLabel();
+    pa.on = false; pa.track = false; paPaint(); paLoopLabel(); paTrackInfo();
   }
   function paShape(deg) {
     var name = chordFromDeg(deg, shapeKey()), d = svgFor(name);
@@ -1863,18 +1877,157 @@
     if (!list.length) return;
     pa.list = list; pa.loop = loop;
     var f = parseFloat($('paSpeed').value) || 1;
-    pa.on = true; pa.bpm = Math.round(song.bpm * f); paPaint();
-    if (stage) { stShowView(); $('stSec').textContent = (song.sections[list[0].si] || {}).name || ''; $('stBar').textContent = 'Count-in'; $('stName').textContent = '…'; $('stNext').textContent = paShape(list[0].deg).name; $('stFill').style.width = '0'; st.barAt = 0; }
-    $('paSec').textContent = ''; $('paBar').textContent = 'Count-in'; $('paName').textContent = '…'; $('paSvg').innerHTML = '';
-    var first = paShape(list[0].deg); $('paNextName').textContent = first.name; $('paNextSvg').innerHTML = first.svg; $('paFill').style.width = '0';
+    pa.track = false; pa.bpm = Math.round(song.bpm * f); paUiStart(list, stage);
     var started = window.RiffLab.conduct({
       degs: list.map(function (b) { return b.deg; }), bpm: Math.round(song.bpm * f), time: song.time, key: state.key, loop: loop,
       onCount: function (n, of) { $('paBar').textContent = 'Count-in ' + n + ' of ' + of; if (st.on) $('stBar').textContent = 'Count-in ' + n + ' of ' + of; },
       onBar: function (i) { paShow(i % list.length); },
-      onEnd: function (finished) { var nx = setNeighbour(1); st.keep = !!(st.on && finished && nx); pa.on = false; paPaint(); if (st.keep) stDone(nx); if (finished && window.OSBLog) window.OSBLog.act('along'); }
+      onEnd: paEnd
     });
     if (!started) { pa.on = false; paPaint(); }
   }
+  /* ---------- follow your own recording: tap once per chord change, then Play along follows the track ---------- */
+  var LAG = 0.12; /* people tap a little after they hear the change, so marks are pulled back by this many seconds */
+  function marksGet() { var m = store.get(sk('marks'), []); return Array.isArray(m) ? m : []; }
+  function marksSave(m) { store.set(sk('marks'), m); paTrackInfo(); }
+  function marksCount() { return marksGet().filter(function (x) { return typeof x === 'number'; }).length; }
+  function paTrackInfo() {
+    if (!song) return;
+    var id = song.id, src = store.get(btKey('src'), 'file'), n = paBars().length, have = marksCount();
+    function paint(name) {
+      if (id !== song.id) return;
+      $('paTrackInfo').textContent = name ? 'Track: ' + name + '. ' + (have ? have + ' of ' + n + ' chords marked.' : 'No chord marks yet.') : 'No backing track for this song yet. Add an audio file or a YouTube link under Backing track in the Play tab, then come back.';
+      $('paMark').disabled = !name || !n; $('paTrackGo').disabled = !name || !have; $('paTrackStage').disabled = !name || !have;
+      $('paMarkClear').hidden = !have;
+    }
+    if (src === 'yt') paint(store.get(btKey('yt'), '') ? 'YouTube video' : null);
+    else getTrack(id).then(function (t) { paint(t ? t.name : null); }).catch(function () { paint(null); });
+  }
+  function btEnsure() {
+    return new Promise(function (res, rej) {
+      if (bt.song === song.id && player()) { res(player()); return; }
+      var id = song.id; btLoad(); var n = 0;
+      var iv = setInterval(function () {
+        var p = player();
+        if (bt.song !== id || song.id !== id) { clearInterval(iv); rej(new Error('song')); }
+        else if (p) { clearInterval(iv); res(p); }
+        else if (++n > 66) { clearInterval(iv); rej(new Error('timeout')); }
+      }, 150);
+    });
+  }
+  function trackRate() { return parseFloat($('btRate').value) || 1; }
+  var tk = { iv: 0, last: -1, t0: 0, endT: 0, started: false, since: 0, marks: [] };
+  function tkStart(stage, fail) {
+    var marks = marksGet(), all = paBars(), whole = $('paFrom').value === 'all', si = whole ? 0 : parseInt($('paFrom').value, 10) || 0, loop = $('paLoop').checked;
+    var list = (whole ? all : all.filter(function (b) { return loop ? b.si === si : b.si >= si; })).filter(function (b) { return typeof marks[b.g] === 'number'; });
+    if (!list.length) { if (fail) fail(); else toast('Mark the chords first.'); return; }
+    stopM(); stopScroll();
+    btEnsure().then(function (p) {
+      pa.list = list; pa.loop = loop; pa.track = true; pa.bpm = 0;
+      tk.marks = marks; tk.last = -1; tk.started = false; tk.since = Date.now(); tk.t0 = marks[list[0].g];
+      var lastG = list[list.length - 1].g, nextMark = null, g;
+      for (g = lastG + 1; g < marks.length; g++) if (typeof marks[g] === 'number') { nextMark = marks[g]; break; }
+      tk.endT = loop && nextMark != null ? nextMark : 1e9;
+      paUiStart(list, stage);
+      p.seek(whole ? 0 : Math.max(0, tk.t0 - 4)); p.play();
+      clearInterval(tk.iv); tk.iv = setInterval(tkTick, 80);
+    }).catch(function () { if (fail) fail(); else toast('The track could not be loaded. Open the Play tab to check it.'); });
+  }
+  function tkTick() {
+    var p = player(); if (!p) { tkEnd(false); return; }
+    var t = p.time(), n = pa.list.length, j = -1, k;
+    for (k = n - 1; k >= 0; k--) if (tk.marks[pa.list[k].g] <= t) { j = k; break; }
+    if (p.playing()) tk.started = true;
+    if (j !== tk.last) {
+      tk.last = j;
+      if (j >= 0) {
+        var cur = pa.list[j], nx = pa.list[j + 1], dt = nx ? tk.marks[nx.g] - tk.marks[cur.g] : (j > 0 ? tk.marks[cur.g] - tk.marks[pa.list[j - 1].g] : 2);
+        dt = Math.max(0.3, Math.min(12, dt)); st.beatMs = dt / trackRate() * 1000 / st.bars;
+        pa.bpm = 60 * st.bars / (dt / trackRate());
+        paShow(j);
+      }
+    }
+    if (j < 0) {
+      var left = Math.max(0, Math.ceil((tk.t0 - t) / trackRate()));
+      var txt = left > 0 ? 'Starts in ' + left + 's' : '…';
+      $('paBar').textContent = txt; if (st.on) $('stBar').textContent = txt;
+    }
+    if (pa.loop && t >= tk.endT) { p.seek(Math.max(0, tk.t0 - 0.05)); tk.last = -1; return; }
+    if (!pa.loop && tk.started && !p.playing() && Date.now() - tk.since > 2000) tkEnd(true);
+  }
+  function tkEnd(finished) {
+    clearInterval(tk.iv); tk.iv = 0;
+    var p = player(); if (p) { try { p.pause(); } catch (e) {} }
+    paEnd(finished);
+  }
+  $('paTrackGo').addEventListener('click', function () { if (pa.on) { paStop(); return; } tkStart(false); });
+  $('paTrackStage').addEventListener('click', function () { if (pa.on) { if (!st.on) stShowView(); return; } tkStart(true); });
+  $('paMarkClear').addEventListener('click', function () { store.del(sk('marks')); paTrackInfo(); toast('Chord marks cleared for this song.'); });
+
+  /* marking: the chart's chords are shown one at a time; tap as each one starts in the recording */
+  var mk = { on: false, list: [], k: 0, marks: [], last: 0 };
+  function mkPaint() {
+    var cur = mk.list[mk.k], nx = mk.list[mk.k + 1];
+    $('mkSec').textContent = (song.sections[cur.si] || {}).name || '';
+    $('mkCount').textContent = 'Chord ' + (mk.k + 1) + ' of ' + mk.list.length;
+    $('mkName').textContent = paShape(cur.deg).name; $('mkNext').textContent = nx ? paShape(nx.deg).name : 'End';
+    $('mkUndo').disabled = mk.k === 0;
+  }
+  function mkStart() {
+    var all = paBars(), whole = $('paFrom').value === 'all', si = whole ? 0 : parseInt($('paFrom').value, 10) || 0;
+    var list = whole ? all : all.filter(function (b) { return b.si >= si; });
+    if (!list.length) return;
+    stopM(); stopScroll();
+    btEnsure().then(function (p) {
+      mk.on = true; mk.list = list; mk.k = 0; mk.marks = marksGet().slice(); mk.last = 0;
+      var ex = mk.marks[list[0].g];
+      p.seek(whole ? 0 : (typeof ex === 'number' ? Math.max(0, ex - 3) : p.time()));
+      var r = parseFloat($('mkRate').value) || 1; p.rate(r); store.set(btKey('rate'), r); $('btRate').value = String(r);
+      p.play(); $('markView').hidden = false; document.body.classList.add('pa-staged'); wakeOn(); mkPaint(); $('mkPlay').textContent = 'Pause';
+    }).catch(function () { toast('The track could not be loaded. Open the Play tab to check it.'); });
+  }
+  function mkTap() {
+    if (!mk.on) return;
+    var p = player(); if (!p) return;
+    var t = Math.max(0, p.time() - LAG * trackRate()), prev = mk.k > 0 ? mk.marks[mk.list[mk.k - 1].g] : -1;
+    if (typeof prev === 'number' && t <= prev + 0.15) return;
+    mk.marks[mk.list[mk.k].g] = t; mk.k++;
+    if (mk.k >= mk.list.length) { mkFinish(); return; }
+    mkPaint();
+  }
+  function mkSkip() {
+    if (!mk.on) return;
+    mk.marks[mk.list[mk.k].g] = null; mk.k++;
+    if (mk.k >= mk.list.length) { mkFinish(); return; }
+    mkPaint();
+  }
+  function mkUndo() {
+    if (!mk.on || mk.k === 0) return;
+    mk.k--; var g = mk.list[mk.k].g, prevT = null, q;
+    mk.marks[g] = null;
+    for (q = mk.k - 1; q >= 0; q--) if (typeof mk.marks[mk.list[q].g] === 'number') { prevT = mk.marks[mk.list[q].g]; break; }
+    var p = player(); if (p && prevT != null) p.seek(Math.max(0, prevT - 1));
+    mkPaint();
+  }
+  function mkFinish() {
+    var p = player(); if (p) { try { p.pause(); } catch (e) {} }
+    var m = mk.marks, lastT = -1, g, doneG = mk.k > 0 ? mk.list[mk.k - 1].g : -1;
+    mk.list.slice(0, mk.k).forEach(function (b) { if (typeof m[b.g] === 'number' && m[b.g] > lastT) lastT = m[b.g]; });
+    /* old marks after the part just redone are dropped if they now come out of order */
+    for (g = doneG + 1; g < m.length; g++) if (typeof m[g] === 'number' && m[g] <= lastT) m[g] = null;
+    var out = []; for (g = 0; g < paBars().length; g++) out.push(typeof m[g] === 'number' ? Math.round(m[g] * 100) / 100 : null);
+    marksSave(out);
+    mk.on = false; $('markView').hidden = true; document.body.classList.remove('pa-staged'); wakeOff();
+    toast(marksCount() + ' of ' + out.length + ' chords marked.');
+  }
+  $('mkTap').addEventListener('pointerdown', function (e) { e.preventDefault(); mkTap(); });
+  $('mkUndo').addEventListener('click', mkUndo);
+  $('mkSkip').addEventListener('click', mkSkip);
+  $('mkDone').addEventListener('click', mkFinish);
+  $('mkPlay').addEventListener('click', function () { var p = player(); if (!p) return; if (p.playing()) { p.pause(); this.textContent = 'Play'; } else { p.play(); this.textContent = 'Pause'; } });
+  $('mkRate').addEventListener('change', function () { var p = player(), r = parseFloat(this.value) || 1; if (p) p.rate(r); store.set(btKey('rate'), r); $('btRate').value = String(r); });
+  $('paMark').addEventListener('click', mkStart);
+  document.addEventListener('keydown', function (e) { if (mk.on && (e.key === ' ' || e.key === 'Enter') && e.target.tagName !== 'SELECT') { e.preventDefault(); mkTap(); } });
   $('paGo').addEventListener('click', function () { pa.on ? paStop() : paStart(false); });
   $('paStageBtn').addEventListener('click', function () { if (pa.on) { if (!st.on) stShowView(); } else paStart(true); });
   $('stStop').addEventListener('click', function () { if (pa.on) paStop(); else stHide(); });
@@ -2089,6 +2242,7 @@
     if (v === 'prep') renderLog();
     if (v === 'guide') showGuide();
     if (v === 'chords' && window.ChordLib) window.ChordLib.show();
+    if (v === 'chart') paTrackInfo();
     if (v === 'caged') { stopM(); if (window.CagedLab) window.CagedLab.show(); } else if (window.CagedLab) window.CagedLab.hide();
   }
   function sizeGuide() {
