@@ -233,5 +233,40 @@ window.SONGBOOK_SONGS = [
         { t: 'GuitarTwitt chart (capo 2)', u: 'https://guitartwitt.com/hotel-california-chords-guitar-eagles', d: 'Am-shape chords with a strum pattern.' },
         { t: 'Ultimate Guitar chords', u: 'https://tabs.ultimate-guitar.com/tab/eagles/hotel-california-chords-1092238', d: 'Open Bm-key chart. Read the comments for fixes.' }] }
     ]
+  },
+  {
+    id: 'let-her-go', short: 'Let Her Go', title: 'Let Her Go', artist: 'Passenger', year: 2012,
+    writers: 'Mike Rosenberg',
+    key: 7, bpm: 75, time: '4/4', tuning: 'Standard', alt: 'Capo 7, C shapes (Am, F, G, Em)', lyricsKey: 0,
+    sections: [
+      { name: 'Intro', note: 'The same four chords twice. Keep it gentle: many players pick it.', lines: [['IV', 'V', 'vi', 'V'], ['IV', 'V', 'vi', 'V']] },
+      { name: 'Verse 1', note: 'Start soft. The line that ends on the sus chord is the one to lean into.', lines: [['vi', 'IV', 'V', 'iii'], ['vi', 'IV', 'V', 'Vsus4', 'V'], ['vi', 'IV', 'V', 'iii'], ['vi', 'IV', 'V', 'Vsus4', 'V']] },
+      { name: 'Chorus', note: 'Opens up. The V chord sits on the sus for a beat each time.', lines: [['V', 'Vsus4', 'V', 'IV', 'I'], ['V', 'vi', 'IV', 'I'], ['V', 'Vsus4', 'V', 'IV', 'I'], ['V', 'vi', 'IV', 'I'], ['V', 'Vsus4', 'V']] },
+      { name: 'Verse 2', note: 'Same chords as Verse 1, a little more weight.', lines: [['vi', 'IV', 'V', 'iii'], ['vi', 'IV', 'V', 'Vsus4', 'V'], ['vi', 'IV', 'V', 'iii'], ['vi', 'IV', 'V', 'Vsus4', 'V']] },
+      { name: 'Chorus 2', note: 'Same as the first chorus.', lines: [['V', 'Vsus4', 'V', 'IV', 'I'], ['V', 'vi', 'IV', 'I'], ['V', 'Vsus4', 'V', 'IV', 'I'], ['V', 'vi', 'IV', 'I'], ['V', 'Vsus4', 'V']] },
+      { name: 'Verse 3', note: 'Pull it back down, then build.', lines: [['vi', 'IV', 'V', 'iii'], ['vi', 'IV', 'V', 'Vsus4', 'V'], ['vi', 'IV', 'V', 'iii'], ['vi', 'IV', 'V', 'Vsus4', 'V']] },
+      { name: 'Final chorus', note: 'Biggest one. Finish on the home chord and let it ring.', lines: [['V', 'Vsus4', 'V', 'IV', 'I'], ['V', 'vi', 'IV', 'I'], ['V', 'Vsus4', 'V', 'IV', 'I'], ['V', 'vi', 'IV', 'I']] }
+    ],
+    chartNote: 'The chords come from the Hooktheory transcription (key of G major, four beats a bar, about 75 BPM): the intro is IV V vi V, the verse is vi IV V iii then vi IV V Vsus4 V, and the chorus is V Vsus4 V IV I then V vi IV I. The order of verses and choruses is a typical layout and is not checked against the record, so listen once and add or remove repeats. With a capo on 7 the shapes are Am, F, G, Em and C, G, Gsus4, and the Chart tab shows them when you set the capo to 7. One chord is shown per bar, which may not match every bar of the record.',
+    patNote: 'Andy Guitar teaches a separate fingerstyle intro, so try picking the intro and then strumming from the first verse.',
+    lyricsUrl: 'https://tabs.ultimate-guitar.com/tab/passenger/let-her-go-chords-1137467',
+    lyricsHelp: 'Most charts for this song say Capo 7 and use Am, F, C and G. Paste one of those and set "Chart written in" to C. If a chart uses Em, C, G and D with no capo, set it to G.',
+    links: [
+      { h: 'The record', items: [
+        { t: 'Passenger, Let Her Go (YouTube)', u: 'https://youtu.be/RBumgq5yVrA', d: 'The version to learn from.' },
+        { t: 'Live versions', u: 'https://www.youtube.com/results?search_query=Passenger+Let+Her+Go+live+acoustic', d: 'Hear how he plays it solo.' }] },
+      { h: 'Backing tracks', items: [
+        { t: 'Karaoke version', u: 'https://www.youtube.com/results?search_query=Let+Her+Go+Passenger+karaoke', d: 'Vocals removed, so you can sing over it.' },
+        { t: 'Backing track', u: 'https://www.youtube.com/results?search_query=Let+Her+Go+Passenger+backing+track', d: 'Check the key in the title before you practice.' },
+        { t: 'Instrumental', u: 'https://www.youtube.com/results?search_query=Let+Her+Go+Passenger+instrumental' }] },
+      { h: 'Lessons', items: [
+        { t: 'Andy Guitar lesson', u: 'https://www.andyguitar.co.uk/videos/let-her-go-by-passenger', d: 'Chords and strumming, with a separate fingerstyle intro.' },
+        { t: 'Guitar lessons on YouTube', u: 'https://www.youtube.com/results?search_query=Let+Her+Go+Passenger+guitar+lesson' },
+        { t: 'Strumming pattern videos', u: 'https://www.youtube.com/results?search_query=Let+Her+Go+Passenger+strumming+pattern' }] },
+      { h: 'Charts', items: [
+        { t: 'Ultimate Guitar chords', u: 'https://tabs.ultimate-guitar.com/tab/passenger/let-her-go-chords-1137467', d: 'Read the comments for fixes and check the capo note.' },
+        { t: 'Hooktheory TheoryTab', u: 'https://hooktheory.com/theorytab/view/passenger/let-her-go', d: 'Chords and melody synced to the song. Key of G.' },
+        { t: 'Heartwood Guitar chart', u: 'https://heartwoodguitar.com/chords/passenger-let-her-go', d: 'Capo 7, key-of-C shapes.' }] }
+    ]
   }
 ];
