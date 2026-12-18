@@ -305,13 +305,7 @@ body.v-lyrics #view-bt .sub,body.v-lyrics #view-bt h2,body.v-lyrics #view-bt .bt
 body.v-lyrics #view-bt.loaded #btSetup{display:none}
 body.v-lyrics #view-bt .ytbox{max-width:260px;margin-left:0}
 body.v-lyrics #view-bt section{padding-top:8px}
-body.stage #view-bt{position:fixed;left:-9999px;top:0;width:320px;height:180px;overflow:hidden}
 /* stage mode */
-body.stage header.top,body.stage .views,body.stage .lyr-bar,body.stage .lyr-meta,body.stage .dock{display:none!important}
-body.stage main{padding-top:calc(12px + env(safe-area-inset-top,0px))}
-body.stage .sheet{border:0;background:transparent;padding-inline:0}
-.stagebar{position:fixed;z-index:30;right:max(12px,env(safe-area-inset-right,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));display:flex;gap:8px}
-.stagebar .btn{box-shadow:0 2px 10px rgba(0,0,0,.18)}
 
 /* takes */
 .recbox{display:grid;gap:14px}
@@ -401,7 +395,6 @@ body.stage .sheet{border:0;background:transparent;padding-inline:0}
 .sheet.mem .mw.h{color:transparent;border-bottom:2px dotted var(--muted);cursor:pointer}
 .sheet.mem.memhint .mw.h::first-letter{color:var(--ink)}
 .sheet.mem .ln.rev .mw.h{color:inherit;border-bottom-color:transparent}
-body.stage .lyr-mem{display:none!important}
 
 
 
@@ -574,6 +567,9 @@ body.stage .lyr-mem{display:none!important}
 .mk-tap{flex:1;min-height:140px;border:0;border-radius:18px;background:var(--amber);color:var(--on-amber);font:700 2.4rem var(--mono);letter-spacing:.08em;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .mk-tap:active{filter:brightness(.88)}
 .mk-rate{display:inline-flex;align-items:center;gap:6px;font-size:.9rem}
+.chmode{padding:14px 16px 0}
+.fold .vf-body>.panel{border:0;background:none;padding:0;box-shadow:none}
+.fold .vf-body>.sub:first-child{margin-top:0}
 /* Play along stage view */
 #paStageView{position:fixed;inset:0;z-index:60;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;gap:8px;padding:calc(10px + env(safe-area-inset-top,0px)) 12px calc(10px + env(safe-area-inset-bottom,0px))}
 #paStageView[hidden]{display:none}
@@ -778,11 +774,9 @@ body.v-riffs .dock{display:none}
 <nav class="views gut" aria-label="Views"><div class="in" role="tablist">
   <button class="vtab" role="tab" type="button" data-view="chart" aria-selected="true">Chart</button>
   <button class="vtab" role="tab" type="button" data-view="lyrics" aria-selected="false">Lyrics</button>
-  <button class="vtab" role="tab" type="button" data-view="takes" aria-selected="false">Play<span class="rec-dot" id="recDot" hidden></span></button>
-  <button class="vtab" role="tab" type="button" data-view="riffs" aria-selected="false">Riffs</button>
+    <button class="vtab" role="tab" type="button" data-view="riffs" aria-selected="false">Riffs</button>
   <button class="vtab" role="tab" type="button" data-view="chords" aria-selected="false">Chords</button>
-  <button class="vtab" role="tab" type="button" data-view="caged" aria-selected="false">CAGED</button>
-  <button class="vtab" role="tab" type="button" data-view="prep" aria-selected="false">Prep</button>
+    <button class="vtab" role="tab" type="button" data-view="prep" aria-selected="false">Prep<span class="rec-dot" id="recDot" hidden></span></button>
   <button class="vtab" role="tab" type="button" data-view="more" aria-selected="false">More</button>
   <button class="vtab" role="tab" type="button" data-view="guide" aria-selected="false">Guide</button>
 </div></nav>
@@ -875,22 +869,13 @@ body.v-riffs .dock{display:none}
         <p class="sub" id="paTrackInfo"></p>
         <div class="row">
           <button class="btn" id="paMark" type="button" disabled>Mark the chords</button>
-          <button class="btn primary" id="paTrackGo" type="button" disabled>Play along with my track</button>
-          <button class="btn" id="paTrackStage" type="button" disabled>Stage view with my track</button>
+          <label class="chk" for="paUseTrack" style="min-height:0"><input type="checkbox" id="paUseTrack" checked disabled> Use my track for Play along and Stage view</label>
           <button class="btn sm" id="paMarkClear" type="button" hidden>Clear marks</button>
         </div>
-        <p class="fine">Mark once: the track plays and you tap each time a chord changes. After that, Play along and Stage view follow the real recording, whatever its tempo. It uses the Start from and Loop choices above. Speed follows the track's speed in the Play tab.</p>
+        <p class="fine">Mark once: the track plays and you tap each time a chord changes. After that, Play along and Stage view follow the real recording, whatever its tempo. It uses the Start from and Loop choices above. Speed follows the track's speed in the Backing track card.</p>
       </div>
       <p class="fine" id="paNote"></p>
     </div>
-  </section>
-  <section class="block">
-    <h2>Strumming</h2>
-    <p class="sub">Press play on the metronome and the grid lights up in time.</p>
-    <div class="tabs" role="tablist" id="patTabs"></div>
-    <div class="grid8" id="patGrid" aria-label="Eight-step strum pattern"></div>
-    <p class="how" id="patHow"></p>
-    <p class="fine" id="patLegend"></p>
   </section>
   <section class="block">
     <h2>Chord shapes</h2>
@@ -903,8 +888,22 @@ body.v-riffs .dock{display:none}
       <p class="fine">The checker hears which notes are ringing, not which string they came from, so it points to the strings that should make each missing note. It works best with a quiet room and the phone close to the guitar.</p>
     </div>
   </section>
-  <section class="block" id="cdSection">
-    <h2>Chord change drill</h2>
+  <section class="block">
+    <details class="panel vfbox fold" id="strumSec">
+      <summary><span class="vf-sum">Strumming</span><span class="vf-hint">Patterns that light up with the metronome</span></summary>
+      <div class="vf-body">
+    <p class="sub">Press play on the metronome and the grid lights up in time.</p>
+    <div class="tabs" role="tablist" id="patTabs"></div>
+    <div class="grid8" id="patGrid" aria-label="Eight-step strum pattern"></div>
+    <p class="how" id="patHow"></p>
+    <p class="fine" id="patLegend"></p>
+      </div>
+    </details>
+  </section>
+  <section class="block">
+    <details class="panel vfbox fold" id="cdSection">
+      <summary><span class="vf-sum">Chord change drill</span><span class="vf-hint">Practise switching between two chords</span></summary>
+      <div class="vf-body">
     <p class="sub">Switch between two chords as many times as you can. Tap the big button each time you land a clean change, and try to beat your best.</p>
     <div class="panel">
       <div class="cd-pairs" id="cdPairs" aria-label="Chord changes in this song"></div>
@@ -926,10 +925,14 @@ body.v-riffs .dock{display:none}
       <p class="cd-res" id="cdRes" role="status" aria-live="polite"></p>
       <p class="fine" id="cdBest"></p>
     </div>
+      </div>
+    </details>
   </section>
 
   <section class="block">
-    <h2>Metronome</h2>
+    <details class="panel vfbox fold" id="metroSec">
+      <summary><span class="vf-sum">Metronome</span><span class="vf-hint">Tempo, presets and the click</span></summary>
+      <div class="vf-body">
     <p class="sub" id="metroSub"></p>
     <div class="panel">
       <div class="bpmbig"><span id="bpmBig">80</span><small>BPM</small></div>
@@ -943,6 +946,8 @@ body.v-riffs .dock{display:none}
       <label class="chk" for="subOn"><input type="checkbox" id="subOn"> Also click the "and" between beats</label>
       <p class="fine">No sound on an iPhone? Turn off silent mode with the switch or Action button and turn the volume up.</p>
     </div>
+      </div>
+    </details>
   </section>
 </div>
 
@@ -1021,7 +1026,7 @@ body.v-riffs .dock{display:none}
       <span class="grow"></span>
       <label class="chk" for="scrollWithTrack" style="min-height:0"><input type="checkbox" id="scrollWithTrack" checked> Start track too</label>
       <button class="btn sm" id="followBtn" type="button" aria-pressed="false">Follow line</button>
-      <button class="btn sm" id="stageBtn" type="button">Stage view</button>
+      <button class="btn sm" id="stageBtn" type="button" title="Big chords and your lyrics, following the song">Stage view</button>
       <button class="btn sm" id="editBtn" type="button">Edit</button>
     </div>
     <div class="lyr-mem" id="lyrMem" role="group" aria-label="Memorize the words">
@@ -1058,44 +1063,6 @@ body.v-riffs .dock{display:none}
 </div>
 
 <!-- TAKES -->
-<div id="view-takes" hidden>
-  <section class="block" style="padding-top:16px">
-    <h2>My tab</h2>
-    <p class="sub">Paste a tab for this song and follow it on a moving fretboard. Each line must start with its string name (e|, B|, G|, D|, A|, E|). It stays on this phone and is never uploaded.</p>
-    <div class="panel fa-card">
-      <textarea id="fa-tabtext" spellcheck="false" aria-label="Tab for this song" placeholder="e|-----------------|&#10;B|-----3-----5-----|&#10;G|---------4-------|&#10;D|-----------------|&#10;A|-----------------|&#10;E|-----------------|"></textarea>
-      <div class="row" style="margin-top:10px;align-items:flex-end">
-        <label class="f" for="fa-per">Dashes per beat<select id="fa-per"><option value="2">2 (tight)</option><option value="3">3</option><option value="4">4 (usual)</option><option value="6">6</option><option value="8">8 (wide)</option></select></label>
-        <label class="f" for="fa-bpm">Tempo (BPM)<input type="number" id="fa-bpm" min="30" max="240" inputmode="numeric" style="width:6em"></label>
-        <button type="button" class="btn primary" id="fa-tabgo" disabled>Follow along</button>
-      </div>
-      <p class="fine" id="fa-tabinfo"></p>
-      <p class="fine">Tabs don't store rhythm exactly, so timing comes from the spacing. If notes come too fast, raise Dashes per beat.</p>
-    </div>
-  </section>
-  <section class="block">
-    <h2>Record a take</h2>
-    <div class="panel recbox">
-      <div class="recrow">
-        <button class="recbtn" id="recBtn" type="button" aria-label="Start recording"><i></i></button>
-        <div class="rectime" id="recTime">0:00</div>
-        <div class="meterbar" aria-hidden="true"><i id="recLevel"></i></div>
-      </div>
-      <input type="text" id="takeNote" maxlength="200" placeholder="Note for this take, e.g. 80 BPM, rushed the bridge" aria-label="Note for this take">
-      <label class="chk" for="countIn"><input type="checkbox" id="countIn" checked> Count me in (four clicks at the song tempo)</label>
-      <p class="status" id="takeStatus" role="status"></p>
-      <p class="fine" style="margin:0">Prop the phone a few feet away, mic pointed at the guitar. When a backing track starts with the take, the count-in is skipped; the track's intro counts you in. The mic records whatever the speaker plays, so turn the track down if it drowns you out.</p>
-    </div>
-    <div class="row" style="margin-top:12px;align-items:center">
-      <span class="btn filepick">Add a recording file<input type="file" id="takeFile" accept="audio/*,video/*" aria-label="Choose a recording to add"></span>
-      <span class="fine" style="margin:0">For memos you recorded somewhere else.</span>
-    </div>
-    <p class="empty" id="takesEmpty" style="margin-top:14px"></p>
-    <div class="take-list" id="takeList"></div>
-    <p class="fine" id="takeMeter"></p>
-  </section>
-</div>
-
 <!-- RIFFS -->
 <div id="view-riffs" hidden>
   <section class="block" style="padding-top:16px">
@@ -1262,19 +1229,31 @@ body.v-riffs .dock{display:none}
     </div>
     <p class="fine">A good way to practise: load a recipe, land on the ringed notes when the chord changes, then change one thing (the last note, the position, the key).</p>
   </section>
+  <section class="block" id="myTabSection">
+    <h2>My tab</h2>
+    <p class="sub">Paste a tab for this song and follow it on a moving fretboard. Each line must start with its string name (e|, B|, G|, D|, A|, E|). It stays on this phone and is never uploaded.</p>
+    <div class="panel fa-card">
+      <textarea id="fa-tabtext" spellcheck="false" aria-label="Tab for this song" placeholder="e|-----------------|&#10;B|-----3-----5-----|&#10;G|---------4-------|&#10;D|-----------------|&#10;A|-----------------|&#10;E|-----------------|"></textarea>
+      <div class="row" style="margin-top:10px;align-items:flex-end">
+        <label class="f" for="fa-per">Dashes per beat<select id="fa-per"><option value="2">2 (tight)</option><option value="3">3</option><option value="4">4 (usual)</option><option value="6">6</option><option value="8">8 (wide)</option></select></label>
+        <label class="f" for="fa-bpm">Tempo (BPM)<input type="number" id="fa-bpm" min="30" max="240" inputmode="numeric" style="width:6em"></label>
+        <button type="button" class="btn primary" id="fa-tabgo" disabled>Follow along</button>
+      </div>
+      <p class="fine" id="fa-tabinfo"></p>
+      <p class="fine">Tabs don't store rhythm exactly, so timing comes from the spacing. If notes come too fast, raise Dashes per beat.</p>
+    </div>
+  </section>
 </div>
 
 <!-- PREP -->
 <div id="view-chords" hidden>
-  <section class="block" style="padding-top:16px">
+  <div class="chmode"><div class="tabs" role="tablist" id="chModeTabs" aria-label="Chords or CAGED"><button class="tab" type="button" role="tab" data-m="find" aria-selected="true">Chord finder</button><button class="tab" type="button" role="tab" data-m="caged" aria-selected="false">CAGED shapes</button></div></div>
+  <section class="block" id="chFind" style="padding-top:12px">
     <h2>Chord finder</h2>
     <p class="sub">Pick any chord to see every way to play it, and where it sits on the whole neck. Or pick a key to see all its chords.</p>
     <div id="cf-root"></div>
   </section>
-</div>
-
-<div id="view-caged" hidden>
-  <section class="block" style="padding-top:16px">
+  <section class="block" id="chCaged" style="padding-top:12px" hidden>
     <h2>CAGED</h2>
     <p class="sub">Every major and minor chord can be played as five shapes, named after the open chords C, A, G, E and D. Learn where they sit and the whole neck turns into five linked zones.</p>
     <div id="cg-root"></div>
@@ -1282,7 +1261,12 @@ body.v-riffs .dock{display:none}
 </div>
 
 <div id="view-prep" hidden>
-  <section class="block" style="padding-top:16px">
+    <section class="block" style="padding-top:16px">
+    <h2>Set list</h2>
+    <p class="sub">The songs you will play tonight, in order. They show first, numbered, in the song bar at the top. A bar under the song name has Previous and Next buttons, and Stage view can roll into the next song when one finishes.</p>
+    <div class="panel" id="setAdmin"></div>
+  </section>
+<section class="block" style="padding-top:16px">
     <h2>Practice log</h2>
     <p class="sub">Your streak, a plan for today and a timer. It builds itself from what you practise in the app, and stays on this device.</p>
     <div class="panel">
@@ -1305,7 +1289,28 @@ body.v-riffs .dock{display:none}
     <div class="panel" id="planList"></div>
     <p style="margin:10px 0 0"><button class="btn sm" id="planReset" type="button">Clear all ticks</button></p>
   </section>
-  <section class="block">
+    <section class="block" id="recSection">
+    <h2>Record a take</h2>
+    <div class="panel recbox">
+      <div class="recrow">
+        <button class="recbtn" id="recBtn" type="button" aria-label="Start recording"><i></i></button>
+        <div class="rectime" id="recTime">0:00</div>
+        <div class="meterbar" aria-hidden="true"><i id="recLevel"></i></div>
+      </div>
+      <input type="text" id="takeNote" maxlength="200" placeholder="Note for this take, e.g. 80 BPM, rushed the bridge" aria-label="Note for this take">
+      <label class="chk" for="countIn"><input type="checkbox" id="countIn" checked> Count me in (four clicks at the song tempo)</label>
+      <p class="status" id="takeStatus" role="status"></p>
+      <p class="fine" style="margin:0">Prop the phone a few feet away, mic pointed at the guitar. When a backing track starts with the take, the count-in is skipped; the track's intro counts you in. The mic records whatever the speaker plays, so turn the track down if it drowns you out.</p>
+    </div>
+    <div class="row" style="margin-top:12px;align-items:center">
+      <span class="btn filepick">Add a recording file<input type="file" id="takeFile" accept="audio/*,video/*" aria-label="Choose a recording to add"></span>
+      <span class="fine" style="margin:0">For memos you recorded somewhere else.</span>
+    </div>
+    <p class="empty" id="takesEmpty" style="margin-top:14px"></p>
+    <div class="take-list" id="takeList"></div>
+    <p class="fine" id="takeMeter"></p>
+  </section>
+<section class="block">
     <h2>Listen &amp; links</h2>
     <p class="sub">These open in your browser. Searches go to YouTube.</p>
     <div class="links" id="linkGrid"></div>
@@ -1328,11 +1333,6 @@ body.v-riffs .dock{display:none}
 
 <!-- MORE -->
 <div id="view-more" hidden>
-  <section class="block" style="padding-top:16px">
-    <h2>Set list</h2>
-    <p class="sub">The songs you will play tonight, in order. They show first, numbered, in the song bar at the top. A bar under the song name has Previous and Next buttons, and Stage view can roll into the next song when one finishes.</p>
-    <div class="panel" id="setAdmin"></div>
-  </section>
   <section class="block" style="padding-top:16px">
     <h2>Songs</h2>
     <p class="sub">Built-in songs come with the app and update when it updates. You can also add a song from a song file.</p>
@@ -1381,10 +1381,6 @@ body.v-riffs .dock{display:none}
 
 </div></main>
 
-<div class="stagebar" id="stageBar" hidden>
-  <button class="btn primary" id="stageScroll" type="button">Auto-scroll</button>
-  <button class="btn" id="stageExit" type="button">Exit</button>
-</div>
 
 <div class="dock" role="region" aria-label="Metronome">
   <div class="in">
