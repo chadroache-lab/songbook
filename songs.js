@@ -405,4 +405,38 @@ window.SONGBOOK_SONGS = [
         { t: 'Wikipedia', u: 'https://en.wikipedia.org/wiki/Free_Bird', d: 'The story of the song.' }] }
     ]
   }
+
+  ,{
+    id: 'hallelujah-cohen', short: 'Hallelujah (Cohen)', title: 'Hallelujah', artist: 'Leonard Cohen', year: 1984,
+    writers: 'Leonard Cohen',
+    key: 0, bpm: 168, time: '6/8', tuning: 'Standard', alt: 'No capo. Built on C, Am, F, G (and E7 in the verse)', lyricsKey: 0,
+    sections: [
+      { name: 'Verse 1', note: 'The "secret chord" verse. Four plain chords, then the climb up to the turn at the end.', lines: [['I', 'vi', 'I', 'vi'], ['IV', 'V', 'I', 'V'], ['I', 'IV', 'V'], ['vi', 'IV'], ['V', 'III7', 'vi']] },
+      { name: 'Chorus', note: 'Sung on one word. F and Am first, then it settles back to C.', lines: [['IV', 'vi', 'IV', 'I'], ['V', 'I', 'V', 'I']] },
+      { name: 'Verse 2', note: 'Same chords as Verse 1.', lines: [['I', 'vi', 'I', 'vi'], ['IV', 'V', 'I', 'V'], ['I', 'IV', 'V'], ['vi', 'IV'], ['V', 'III7', 'vi']] },
+      { name: 'Chorus 2', note: 'As before.', lines: [['IV', 'vi', 'IV', 'I'], ['V', 'I', 'V', 'I']] },
+      { name: 'Verse 3', note: 'Same chords again. Many singers add or drop verses, so follow your own arrangement.', lines: [['I', 'vi', 'I', 'vi'], ['IV', 'V', 'I', 'V'], ['I', 'IV', 'V'], ['vi', 'IV'], ['V', 'III7', 'vi']] },
+      { name: 'Chorus 3', note: 'As before. The record repeats the last chorus.', lines: [['IV', 'vi', 'IV', 'I'], ['V', 'I', 'V', 'I']] },
+      { name: 'Outro', note: 'Land on C and let it ring.', lines: [['I']] }
+    ],
+    chartNote: "Built from the Hooktheory analysis, the Musicnotes and Chordu charts, and Classic FM's note on the verse, which all agree the song is in C major and uses C, Am, F and G. The E7 near the end of the verse is common in charts but none of the pages I could read confirm it, so try it with and without. The chorus F, Am, F, C, G, C pattern is the most common version. The time signature is 6/8 (a slow, rocking feel), but the tempo is uncertain: Hooktheory lists about 168 for Cohen's version counted in eighth notes, while Buckley's recording is counted at about 67 to 71 in dotted quarters, and Klangio puts Buckley's record in C sharp. I set 168 here, so use tap tempo against the record. One chord is shown per bar, and the number of verses and choruses differs from singer to singer.",
+    patNote: 'A slow rocking pattern in 6/8: count 1 2 3 4 5 6 with strong beats on 1 and 4. Arpeggiate it or strum down on 1 and 4 with softer up strokes between.',
+    lyricsUrl: 'https://chordu.com/chords-tabs-hallelujah-leonard-cohen-jeff-buckley-easy-guitar-lesson-no-capo--id_eFLJUspLfnk',
+    lyricsHelp: 'The easy lesson on Chordu is written in C with no capo. Paste your own chart and set "Chart written in" to C.',
+    links: [
+      { h: 'The record', items: [
+        { t: 'Leonard Cohen, Hallelujah', u: 'https://www.youtube.com/results?search_query=Leonard+Cohen+Hallelujah', d: 'The original, from Various Positions (1984).' },
+        { t: 'Jeff Buckley, Hallelujah', u: 'https://www.youtube.com/results?search_query=Jeff+Buckley+Hallelujah', d: 'The best-known cover, from Grace (1994).' }] },
+      { h: 'Backing tracks', items: [
+        { t: 'Karaoke version', u: 'https://www.youtube.com/results?search_query=Hallelujah+Leonard+Cohen+karaoke' },
+        { t: 'Backing track in C', u: 'https://www.youtube.com/results?search_query=Hallelujah+backing+track+in+C', d: 'Check the key in the title before you practice.' }] },
+      { h: 'Lessons', items: [
+        { t: 'Easy lesson, no capo (Chordu)', u: 'https://chordu.com/chords-tabs-hallelujah-leonard-cohen-jeff-buckley-easy-guitar-lesson-no-capo--id_eFLJUspLfnk', d: 'The chords in time with a video.' },
+        { t: 'Guitar lessons on YouTube', u: 'https://www.youtube.com/results?search_query=Hallelujah+Leonard+Cohen+guitar+lesson' }] },
+      { h: 'Charts', items: [
+        { t: 'Hooktheory analysis', u: 'https://www.hooktheory.com/theorytab/view/leonard-cohen/hallelujah', d: 'Chords and tempo for Cohen\'s version.' },
+        { t: 'Musicnotes chord chart', u: 'https://www.musicnotes.com/l/TBTqW' },
+        { t: 'Wikipedia', u: 'https://en.wikipedia.org/wiki/Hallelujah_(Leonard_Cohen_song)', d: 'The story of the song and its many covers.' }] }
+    ]
+  }
 ];
