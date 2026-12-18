@@ -1,7 +1,7 @@
 /* Open Mic Songbook app. Everything the person adds (lyrics, ticks, settings, recordings) stays on this device. */
 (function () {
   'use strict';
-  var APP_VERSION = '1.20.0';
+  var APP_VERSION = '1.20.1';
 
   /* ---------- small helpers ---------- */
   function $(id) { return document.getElementById(id); }
@@ -560,7 +560,7 @@
   $('memHint').addEventListener('change', function () { mem.hint = this.checked; store.set('memHint', mem.hint); var s = $('sheet'); if (s) s.classList.toggle('memhint', mem.hint); });
   $('memShuffle').addEventListener('click', function () { mem.seed++; renderLyricsView(); });
   $('lyrRead').addEventListener('click', function (e) {
-    if (stageOn || !mem.level) return;
+    if (!mem.level) return;
     var ln = e.target.closest('.ln');
     if (ln && !ln.classList.contains('head') && !ln.classList.contains('cline')) ln.classList.toggle('rev');
   });
@@ -571,12 +571,12 @@
   function pps() { var v = parseInt($('scrollSpeed').value, 10) || 3; return 4 + (v - 1) * 6; }
   function atBottom() { return window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2; }
   function wakeOn() { try { if (navigator.wakeLock && !wake) navigator.wakeLock.request('screen').then(function (w) { wake = w; w.addEventListener('release', function () { wake = null; }); }).catch(function () {}); } catch (e) {} }
-  function wakeOff() { if (stageOn || playing || recording || (window.__paStage && window.__paStage())) return; try { if (wake) { wake.release(); wake = null; } } catch (e) {} }
+  function wakeOff() { if (playing || recording || (window.__paStage && window.__paStage())) return; try { if (wake) { wake.release(); wake = null; } } catch (e) {} }
   function paintScroll() {
     var both = !!player() && $('scrollWithTrack').checked;
     var left = scrolling ? Math.ceil((swait - performance.now()) / 1000) : 0;
     var t = scrolling ? (left > 0 ? 'Starts in ' + left + 's' : 'Pause') : (both ? 'Play + scroll' : 'Auto-scroll');
-    $('scrollBtn').textContent = t; $('stageScroll').textContent = t;
+    $('scrollBtn').textContent = t;
     $('scrollBtn').setAttribute('aria-pressed', scrolling ? 'true' : 'false');
   }
   var swait = 0, swaitShown = -1;
@@ -621,16 +621,6 @@
       p.play();
     }
   }
-  var stageOn = false;
-  function setStage(on) {
-    if (on && !$('sheet')) { toast('Add lyrics first: tap Edit and paste them.'); return; }
-    stageOn = on;
-    document.body.classList.toggle('stage', on);
-    $('stageBar').hidden = !on;
-    if (on) { lyrSize = Math.max(lyrSize, 22); applyFont(); wakeOn(); window.scrollTo(0, 0); }
-    else { stopScroll(); wakeOff(); }
-  }
-
   /* ---------- audio ---------- */
   var ctx = null;
   function getCtx() {
@@ -1841,8 +1831,7 @@
     var first = paShape(list[0].deg); $('paNextName').textContent = first.name; $('paNextSvg').innerHTML = first.svg; $('paFill').style.width = '0';
   }
   function paPaint() {
-    $('paGo').textContent = pa.on && !pa.track ? 'Stop' : 'Play along';
-    $('paTrackGo').textContent = pa.on && pa.track ? 'Stop' : 'Play along with my track';
+    $('paGo').textContent = pa.on ? 'Stop' : 'Play along';
     $('paStage').hidden = !pa.on;
     if (!pa.on && st.on && !st.keep) stHide();
     if (!pa.on) { var n = document.querySelector('#songMap .chip.now'); if (n) n.classList.remove('now'); }
@@ -1896,8 +1885,8 @@
     var id = song.id, src = store.get(btKey('src'), 'file'), n = paBars().length, have = marksCount();
     function paint(name) {
       if (id !== song.id) return;
-      $('paTrackInfo').textContent = name ? 'Track: ' + name + '. ' + (have ? have + ' of ' + n + ' chords marked.' : 'No chord marks yet.') : 'No backing track for this song yet. Add an audio file or a YouTube link under Backing track in the Play tab, then come back.';
-      $('paMark').disabled = !name || !n; $('paTrackGo').disabled = !name || !have; $('paTrackStage').disabled = !name || !have;
+      $('paTrackInfo').textContent = name ? 'Track: ' + name + '. ' + (have ? have + ' of ' + n + ' chords marked.' : 'No chord marks yet.') : 'No backing track for this song yet. Add an audio file or a YouTube link in the Backing track card above.';
+      $('paMark').disabled = !name || !n; $('paUseTrack').disabled = !name || !have; $('paUseTrack').checked = store.get(sk('usetrack'), true);
       $('paMarkClear').hidden = !have;
     }
     if (src === 'yt') paint(store.get(btKey('yt'), '') ? 'YouTube video' : null);
@@ -1960,8 +1949,11 @@
     var p = player(); if (p) { try { p.pause(); } catch (e) {} }
     paEnd(finished);
   }
-  $('paTrackGo').addEventListener('click', function () { if (pa.on) { paStop(); return; } tkStart(false); });
-  $('paTrackStage').addEventListener('click', function () { if (pa.on) { if (!st.on) stShowView(); return; } tkStart(true); });
+  $('paUseTrack').addEventListener('change', function () { store.set(sk('usetrack'), this.checked); });
+  /* one way in: follow your own track when it is marked and ticked, otherwise the app's own backing */
+  function paBegin(stage) {
+    if (!$('paUseTrack').disabled && $('paUseTrack').checked) tkStart(stage, function () { paStart(stage); }); else paStart(stage);
+  }
   $('paMarkClear').addEventListener('click', function () { store.del(sk('marks')); paTrackInfo(); toast('Chord marks cleared for this song.'); });
 
   /* marking: the chart's chords are shown one at a time; tap as each one starts in the recording */
@@ -2028,8 +2020,8 @@
   $('mkRate').addEventListener('change', function () { var p = player(), r = parseFloat(this.value) || 1; if (p) p.rate(r); store.set(btKey('rate'), r); $('btRate').value = String(r); });
   $('paMark').addEventListener('click', mkStart);
   document.addEventListener('keydown', function (e) { if (mk.on && (e.key === ' ' || e.key === 'Enter') && e.target.tagName !== 'SELECT') { e.preventDefault(); mkTap(); } });
-  $('paGo').addEventListener('click', function () { pa.on ? paStop() : paStart(false); });
-  $('paStageBtn').addEventListener('click', function () { if (pa.on) { if (!st.on) stShowView(); } else paStart(true); });
+  $('paGo').addEventListener('click', function () { pa.on ? paStop() : paBegin(false); });
+  $('paStageBtn').addEventListener('click', function () { if (pa.on) { if (!st.on) stShowView(); } else paBegin(true); });
   $('stStop').addEventListener('click', function () { if (pa.on) paStop(); else stHide(); });
   $('stNextSong').addEventListener('click', stGoNext);
   $('stAuto').addEventListener('click', function () { st.autoNext = !st.autoNext; store.set('stAuto', st.autoNext); $('stAuto').setAttribute('aria-pressed', st.autoNext ? 'true' : 'false'); if (!st.autoNext) clearTimeout(st.auto); else if (st.keep && setNeighbour(1)) st.auto = setTimeout(stGoNext, 3000); });
@@ -2242,7 +2234,7 @@
     if (v === 'takes') v = 'prep';
     if (v === 'caged') { v = 'chords'; chMode = 'caged'; }
     if (['chart', 'lyrics', 'riffs', 'chords', 'prep', 'more', 'guide'].indexOf(v) < 0) v = 'chart';
-    if (v !== 'lyrics') { stopScroll(); if (stageOn) setStage(false); }
+    if (v !== 'lyrics') stopScroll();
     if (v === 'riffs') { stopM(); if (window.RiffLab && window.RiffLab.show) window.RiffLab.show(); } else if (window.RiffLab) window.RiffLab.hide();
     document.body.classList.toggle('v-riffs', v === 'riffs');
     document.body.classList.toggle('v-lyrics', v === 'lyrics');
@@ -2378,12 +2370,9 @@
   $('scrollSpeed').value = String(store.get('scrollSpeed', 3));
   $('scrollSpeed').addEventListener('input', function () { store.set('scrollSpeed', parseInt(this.value, 10)); });
   $('scrollBtn').addEventListener('click', toggleScroll);
-  $('stageScroll').addEventListener('click', toggleScroll);
   $('scrollWithTrack').checked = store.get('scrollWithTrack', '1') !== '0';
   $('scrollWithTrack').addEventListener('change', function () { store.set('scrollWithTrack', this.checked ? '1' : '0'); paintScroll(); });
-  $('stageBtn').addEventListener('click', function () { setStage(true); });
-  $('stageExit').addEventListener('click', function () { setStage(false); });
-  $('lyrRead').addEventListener('click', function (e) { if (stageOn && !e.target.closest('a')) toggleScroll(); });
+  $('stageBtn').addEventListener('click', function () { if (pa.on) { if (!st.on) stShowView(); return; } $('paFrom').value = 'all'; $('paLoop').checked = false; paLoopLabel(); paBegin(true); });
   window.addEventListener('wheel', function () { if (scrolling) stopScroll(); }, { passive: true });
   window.addEventListener('touchmove', function () { if (scrolling) stopScroll(); }, { passive: true });
 
@@ -2495,7 +2484,7 @@
 
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) { stopM(); stopScroll(); if (ck.on) ckEnd(); if (cd.on) cdEnd(false); if (kd.on) kdEnd(); if (vf.cap) vfEnd(false); if (recording) stopRec(); var bp = player(); if (bp && bt.kind === 'file') bp.pause(); }
-    else if (stageOn || scrolling) wakeOn();
+    else if (scrolling) wakeOn();
   });
 
   /* ---------- install hint and offline ---------- */

@@ -305,13 +305,7 @@ body.v-lyrics #view-bt .sub,body.v-lyrics #view-bt h2,body.v-lyrics #view-bt .bt
 body.v-lyrics #view-bt.loaded #btSetup{display:none}
 body.v-lyrics #view-bt .ytbox{max-width:260px;margin-left:0}
 body.v-lyrics #view-bt section{padding-top:8px}
-body.stage #view-bt{position:fixed;left:-9999px;top:0;width:320px;height:180px;overflow:hidden}
 /* stage mode */
-body.stage header.top,body.stage .views,body.stage .lyr-bar,body.stage .lyr-meta,body.stage .dock{display:none!important}
-body.stage main{padding-top:calc(12px + env(safe-area-inset-top,0px))}
-body.stage .sheet{border:0;background:transparent;padding-inline:0}
-.stagebar{position:fixed;z-index:30;right:max(12px,env(safe-area-inset-right,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));display:flex;gap:8px}
-.stagebar .btn{box-shadow:0 2px 10px rgba(0,0,0,.18)}
 
 /* takes */
 .recbox{display:grid;gap:14px}
@@ -401,7 +395,6 @@ body.stage .sheet{border:0;background:transparent;padding-inline:0}
 .sheet.mem .mw.h{color:transparent;border-bottom:2px dotted var(--muted);cursor:pointer}
 .sheet.mem.memhint .mw.h::first-letter{color:var(--ink)}
 .sheet.mem .ln.rev .mw.h{color:inherit;border-bottom-color:transparent}
-body.stage .lyr-mem{display:none!important}
 
 
 
@@ -874,8 +867,7 @@ body.v-riffs .dock{display:none}
         <p class="sub" id="paTrackInfo"></p>
         <div class="row">
           <button class="btn" id="paMark" type="button" disabled>Mark the chords</button>
-          <button class="btn primary" id="paTrackGo" type="button" disabled>Play along with my track</button>
-          <button class="btn" id="paTrackStage" type="button" disabled>Stage view with my track</button>
+          <label class="chk" for="paUseTrack" style="min-height:0"><input type="checkbox" id="paUseTrack" checked disabled> Use my track for Play along and Stage view</label>
           <button class="btn sm" id="paMarkClear" type="button" hidden>Clear marks</button>
         </div>
         <p class="fine">Mark once: the track plays and you tap each time a chord changes. After that, Play along and Stage view follow the real recording, whatever its tempo. It uses the Start from and Loop choices above. Speed follows the track's speed in the Play tab.</p>
@@ -1020,7 +1012,7 @@ body.v-riffs .dock{display:none}
       <span class="grow"></span>
       <label class="chk" for="scrollWithTrack" style="min-height:0"><input type="checkbox" id="scrollWithTrack" checked> Start track too</label>
       <button class="btn sm" id="followBtn" type="button" aria-pressed="false">Follow line</button>
-      <button class="btn sm" id="stageBtn" type="button">Stage view</button>
+      <button class="btn sm" id="stageBtn" type="button" title="Big chords and your lyrics, following the song">Stage view</button>
       <button class="btn sm" id="editBtn" type="button">Edit</button>
     </div>
     <div class="lyr-mem" id="lyrMem" role="group" aria-label="Memorize the words">
@@ -1375,10 +1367,6 @@ body.v-riffs .dock{display:none}
 
 </div></main>
 
-<div class="stagebar" id="stageBar" hidden>
-  <button class="btn primary" id="stageScroll" type="button">Auto-scroll</button>
-  <button class="btn" id="stageExit" type="button">Exit</button>
-</div>
 
 <div class="dock" role="region" aria-label="Metronome">
   <div class="in">
