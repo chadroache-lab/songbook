@@ -301,11 +301,76 @@ input[type=range]{width:100%;accent-color:var(--amber);height:34px}
 .lyr-empty{padding:22px 16px;text-align:left}
 .lyr-empty h3{font-size:1.2rem;margin-bottom:6px}
 
-/* backing track shared between Lyrics and Play */
-body.v-lyrics #view-bt .sub,body.v-lyrics #view-bt h2,body.v-lyrics #view-bt .btrec,body.v-lyrics #view-bt .btloop{display:none}
-body.v-lyrics #view-bt.loaded #btSetup{display:none}
-body.v-lyrics #view-bt .ytbox{max-width:260px;margin-left:0}
-body.v-lyrics #view-bt section{padding-top:8px}
+/* Play page: one clock for chords, lyrics and the 3D guitar */
+.pl-head{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,.8fr);gap:12px;align-items:center;background:var(--card);border-radius:18px;padding:14px 16px;box-shadow:var(--shadow, 0 2px 10px rgba(0,0,0,.06))}
+.pl-sec{font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600;min-height:1.2em}
+.pl-name{font-family:var(--display);font-size:clamp(2.6rem,11vw,4.4rem);font-weight:700;line-height:1;color:var(--ink, inherit)}
+.pl-beats{display:flex;gap:6px;margin-top:8px}
+.pl-beats i{width:12px;height:12px;border-radius:50%;background:var(--line, #ccd);transition:background .06s}
+.pl-beats i.one{background:color-mix(in srgb,var(--amber) 45%,transparent)}
+.pl-beats i.on{background:var(--amber)}
+.pl-dia svg{width:92px;height:auto;display:block}
+.pl-next{text-align:right;color:var(--muted)}
+.pl-next small{text-transform:uppercase;letter-spacing:.08em;font-weight:600;font-size:.72rem}
+.pl-nname{font-family:var(--display);font-size:clamp(1.5rem,6vw,2.2rem);font-weight:700;color:var(--rain);line-height:1.1}
+.pl-in{font-size:.85rem;min-height:1.2em}
+.pl-meter{height:5px;border-radius:3px;background:var(--rain-soft);margin:10px 4px;overflow:hidden}
+.pl-meter i{display:block;height:100%;width:0;background:var(--rain);transition:width .2s linear}
+.pl-3d{margin-top:4px}
+.pl-ctrl{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end}
+.pl-stage{margin-top:12px;scroll-margin-top:8px}
+.pl-right{margin-top:12px}
+.pl-right h3{margin:0;font-size:1rem}
+@media (min-width:860px){
+  .pl-stage{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;align-items:start}
+  .pl-right{margin-top:0;position:sticky;top:64px}
+  .pl-right .pl-lyr{max-height:calc(100vh - 150px);min-height:420px}
+  .pl-name{font-size:3.4rem}
+}
+body.v-play .dock{display:none}
+.pl-ctrl .f{display:flex;flex-direction:column;gap:2px;font-size:.8rem;color:var(--muted)}
+.pl-go{min-width:120px;font-size:1.05rem}
+.pl-seekrow{display:flex;gap:10px;align-items:center;margin-top:10px}
+.pl-seekrow input{flex:1}
+.pl-time{font-variant-numeric:tabular-nums;font-size:.85rem;color:var(--muted);min-width:90px;text-align:right}
+.pl-src{margin-top:10px;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
+.pl-src .fine{margin:0;flex:1 1 260px}
+.pl-mode button[disabled]{opacity:.45}
+.pl-lyrhead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.pl-lyrbtns{display:flex;gap:6px}
+.pl-lyr{max-height:52vh;overflow-y:auto;background:var(--card);border-radius:16px;padding:10px 16px 40vh;margin-top:8px;position:relative;scroll-behavior:auto}
+.pl-lyr .sheet{--lyr-size:20px;font-size:var(--lyr-size);border:0;padding:6px 0;background:none}
+.pl-lyr .ln{transition:opacity .2s, background .2s;border-radius:8px;padding:0 6px;margin:0 -6px}
+.pl-lyr.live .ln:not(.head){opacity:.45}
+.pl-lyr.live .ln.now{opacity:1;background:color-mix(in srgb,var(--amber) 16%,transparent)}
+.pl-lyr .ct{border-radius:4px}
+.pl-lyr .ct.on,.pl-lyr .ch.on b{background:var(--amber);color:var(--on-amber);border-radius:4px;padding:0 3px;margin:0 -3px}
+@media (max-width:560px){
+  .pl-head{grid-template-columns:minmax(0,1fr) auto;padding:10px 14px}.pl-dia{display:none}
+  .pl-name{font-size:2.6rem}
+  .pl-ctrl{gap:8px 10px}
+  .pl-go{min-width:100px}
+  .pl-ctrl .pl-go{order:1}.pl-ctrl #plRestart{order:2}.pl-ctrl .pl-loop{order:3}.pl-ctrl .f{order:4}.pl-ctrl .pl-gtr{order:6}
+  .pl-ctrl .f{flex:1 1 38%;font-size:.72rem}
+  .pl-ctrl .f select{width:100%;font-size:.9rem}
+  .pl-stage{margin-top:8px}
+  .pl-meter{margin:6px 4px}
+  .pl-3d{position:relative}
+  .pl-3d .rl-3dbar .fine{display:none}
+  .pl-3d .rl-3dbar{position:absolute;top:6px;right:6px;padding:0}
+  .pl-3d .rl-3dbar .btn{background:color-mix(in srgb,var(--card) 85%,transparent)}
+  body.pl-live .pl-src,body.pl-live .pl-ctrl .pl-gtr{display:none}
+  .pl-right{margin-top:8px}
+  .pl-lyr{max-height:60vh;padding-bottom:30vh}
+}
+/* while a run is going, the setup words step aside */
+body.pl-live .pl-src .fine,body.pl-live .pl-3d .rl-3dbar .fine{display:none}
+body.pl-live .pl-src{margin-top:6px}
+/* backing track card when it sits on the Play page: only the video and the setup */
+body.v-play #view-bt .sub,body.v-play #view-bt h2,body.v-play #view-bt .btrec,body.v-play #view-bt .btloop,body.v-play #view-bt #btTransport{display:none!important}
+body.v-play #view-bt.loaded #btSetup{display:none}
+body.v-play #view-bt .ytbox{max-width:320px;margin-left:0}
+body.v-play #view-bt section{padding-top:4px}
 /* stage mode */
 
 /* takes */
@@ -818,11 +883,11 @@ select,textarea,input[type=text]{border-radius:10px}
 </div></header>
 
 <nav class="views gut" aria-label="Views"><div class="in" role="tablist">
-  <button class="vtab" role="tab" type="button" data-view="chart" aria-selected="true">Chart</button>
-  <button class="vtab" role="tab" type="button" data-view="lyrics" aria-selected="false">Lyrics</button>
+  <button class="vtab" role="tab" type="button" data-view="play" aria-selected="true">Play</button>
+  <button class="vtab" role="tab" type="button" data-view="chart" aria-selected="false">Song</button>
     <button class="vtab" role="tab" type="button" data-view="riffs" aria-selected="false">Riffs</button>
   <button class="vtab" role="tab" type="button" data-view="chords" aria-selected="false">Chords</button>
-    <button class="vtab" role="tab" type="button" data-view="prep" aria-selected="false">Prep<span class="rec-dot" id="recDot" hidden></span></button>
+    <button class="vtab" role="tab" type="button" data-view="prep" aria-selected="false">Practice<span class="rec-dot" id="recDot" hidden></span></button>
   <button class="vtab" role="tab" type="button" data-view="more" aria-selected="false">More</button>
   <button class="vtab" role="tab" type="button" data-view="guide" aria-selected="false">Guide</button>
 </div></nav>
@@ -830,7 +895,63 @@ select,textarea,input[type=text]{border-radius:10px}
 <main class="gut"><div class="wrap">
 
 <!-- CHART -->
-<div id="view-chart">
+<div id="view-play" hidden>
+  <section class="block pl">
+    <div class="pl-ctrl">
+
+      <button class="btn primary pl-go" id="plGo" type="button"><span id="plGoIcon" aria-hidden="true">&#9654;</span> <span id="plGoTxt">Play</span></button>
+      <button class="btn" id="plRestart" type="button">Start over</button>
+      <label class="f" for="plFrom">From<select id="plFrom"></select></label>
+      <label class="chk pl-loop" for="plLoop"><input type="checkbox" id="plLoop"> Loop it</label>
+      <label class="f" for="plSpeed">Speed<select id="plSpeed"></select></label>
+      <label class="chk pl-gtr" for="plGtr"><input type="checkbox" id="plGtr" checked> 3D guitar</label>
+    </div>
+    <div class="pl-seekrow" id="plSeekRow" hidden>
+      <input type="range" id="plSeek" min="0" max="1000" value="0" step="1" aria-label="Position in the song">
+      <span class="pl-time" id="plTime">0:00</span>
+    </div>
+    <div class="pl-src" id="plSrcBox">
+      <div class="rl-seg pl-mode" id="plMode" role="group" aria-label="Play with"><span class="rl-lbl">Play with</span>
+        <button type="button" data-m="track" aria-pressed="false">My track</button>
+        <button type="button" data-m="band" aria-pressed="true">App band</button>
+      </div>
+      <p class="fine" id="plSrc"></p>
+      <button class="btn sm" id="plTime1" type="button" hidden>Time my track to the chords</button>
+    </div>
+    <div class="pl-stage" id="plStage">
+      <div class="pl-left">
+    <div class="pl-head">
+      <div class="pl-now">
+        <div class="pl-sec" id="plSec">Ready</div>
+        <div class="pl-name" id="plName">–</div>
+        <div class="pl-beats" id="plBeats" aria-hidden="true"></div>
+      </div>
+      <div class="pl-dia" id="plSvg" aria-hidden="true"></div>
+      <div class="pl-next"><small>Next</small><div class="pl-nname" id="plNext">–</div><div class="pl-in" id="plIn"></div></div>
+    </div>
+    <div class="pl-meter" aria-hidden="true"><i id="plFill"></i></div>
+    <div class="rl-3d pl-3d" id="pl3d" hidden>
+      <canvas aria-label="3D guitar showing the chord to play now"></canvas>
+      <div class="rl-3dbar"><button class="btn sm" type="button" id="plCamNeck">Follow the chord</button><span class="fine" id="pl3dMsg">The guitar shows the shape to play now and slides to it. Drag to look around.</span></div>
+    </div>
+      </div>
+      <div class="pl-right">
+    <div class="pl-lyrhead">
+      <h3>Lyrics and chords</h3>
+      <div class="pl-lyrbtns">
+        <button class="btn sm" id="plFol" type="button" aria-pressed="true">Following</button>
+        <button class="btn sm" id="plSmall" type="button" aria-label="Smaller text">A&#8722;</button>
+        <button class="btn sm" id="plBig" type="button" aria-label="Bigger text">A+</button>
+      </div>
+    </div>
+    <div class="pl-lyr" id="plLyr"></div>
+      </div>
+    </div>
+    <div id="plBtSlot"></div>
+  </section>
+</div>
+
+<div id="view-chart" hidden>
   <section class="block" style="padding-top:16px">
     <div class="panel">
       <div class="row">
@@ -1058,7 +1179,7 @@ select,textarea,input[type=text]{border-radius:10px}
 
 </div>
 
-<!-- LYRICS -->
+
 <div id="view-lyrics" hidden>
   <section class="block" style="padding-top:16px">
     <div class="lyr-bar">
@@ -1417,7 +1538,7 @@ select,textarea,input[type=text]{border-radius:10px}
           <div id="pcSummary" class="pc-sum"></div>
         </div>
         <p class="status" id="pcStatus" role="status"></p>
-        <p class="fine">The chart stays on this device. It is also saved as the song's lyrics, so you can read it on the Lyrics tab and in Stage view.</p>
+        <p class="fine">The chart stays on this device. It is also saved as the song's lyrics, so you can read it on the Song tab and in Stage view.</p>
       </div>
     </details>
   </section>

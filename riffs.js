@@ -664,7 +664,7 @@ $('tstart').onclick = () => tun.on ? tunerStop() : tunerStart();
 $('tstrings').onclick = e => { const b = e.target.closest('.rl-str'); if (b) refTone(+b.dataset.m); };
 $('tuner').addEventListener('toggle', () => { if (!$('tuner').open) tunerStop(); });
 
-/* ---------- play-along (used by the Chart tab) ---------- */
+/* ---------- play-along (used by the Song and Play tabs) ---------- */
 /* Plays a list of chords, one per bar, at a set tempo and time signature with the song's own strum pattern,
    then puts every Riff Lab setting back. o: {degs:['I','IV',...], bpm, time:'6/8', key, loop, onBar(i), onCount(n), onEnd(finished)} */
 function conduct(o){

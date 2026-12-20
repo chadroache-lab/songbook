@@ -384,7 +384,7 @@
     var F = favApi(); if (!F) return '';
     var all = F.all(), keys = Object.keys(all);
     var h = '<div class="cf-card"><div class="cf-label">Saved for ' + esc(F.song().short) + '</div>';
-    if (!keys.length) return h + '<p class="cf-sub" style="margin:0">Tap ☆ Use in song under any shape. The Chart tab will show that shape for the chord in this song.</p></div>';
+    if (!keys.length) return h + '<p class="cf-sub" style="margin:0">Tap ☆ Use in song under any shape. The Song tab will show that shape for the chord in this song.</p></div>';
     h += '<div class="cf-chips">' + keys.map(function (k) {
       var p = k.split(':'), nm = ROOTS[+p[0]] && QBY[p[1]] ? ROOTS[+p[0]].n + QBY[p[1]].sym : k;
       return '<span class="cf-saved"><button type="button" class="cf-chip" data-open="' + p[0] + ',' + p[1] + '">★ ' + esc(nm) + ' <small>' + all[k].map(function (x) { return x < 0 ? 'x' : x; }).join(' ') + '</small></button><button type="button" class="cf-x" data-unfav="' + esc(k) + '" aria-label="Remove saved ' + esc(nm) + '">×</button></span>';
@@ -435,7 +435,7 @@
       '<li><b>Turn a 7th into a lift.</b> End a phrase on G7 before C, or E7 before Am. The 7th gives that chord a pull toward the next one.</li>' +
       '<li><b>Power chords for loud parts.</b> Two or three strings, no third. Rest the edge of your picking hand on the strings near the bridge for a chunky palm mute.</li>' +
       '<li><b>Learn two barre shapes and you know them all.</b> The E shape and A shape, moved up the neck, play every major and minor chord. The neck chart above shows where each one sits.</li>' +
-      '<li><b>Capo as a shortcut.</b> Keep the easy open shapes and let the capo change the key. The Chart tab turns the capo into chord shapes for you.</li></ul></details>';
+      '<li><b>Capo as a shortcut.</b> Keep the easy open shapes and let the capo change the key. The Song tab turns the capo into chord shapes for you.</li></ul></details>';
     return h;
   }
   function renderKey() {
