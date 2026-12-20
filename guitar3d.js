@@ -28,7 +28,7 @@ function woodTexture(base, grain, w = 512, h = 128, lines = 70, wobble = 3){
   return t;
 }
 
-export function mount(host, svg){
+export function mount(host, svg, opts = {}){
   const canvas = host.querySelector('canvas');
   const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true, powerPreference:'high-performance'});
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -216,8 +216,9 @@ export function mount(host, svg){
   const VIEWS = {neck:{tx:7.9, ty:0, theta:0, phi:.5, r:20}, guitar:{tx:13.5, ty:-1.5, theta:.32, phi:.88, r:50}};
   const halfW = () => Math.atan(Math.tan(camera.fov * Math.PI / 360) * camera.aspect);
   // frets 0 to 15 fill the width on a wide screen; a phone starts on the first 7 frets and slides along
-  const fitNeck = () => { const narrow = canvas.clientWidth < 620, wide = narrow ? 9.6 : 18.5;
-    VIEWS.neck.r = wide / (2 * Math.tan(halfW())) + 2; VIEWS.neck.tx = narrow ? 4.4 : 7.9; };
+  const fitNeck = () => { const narrow = canvas.clientWidth < 620, wide = opts.fit || (narrow ? 9.6 : 18.5);
+    VIEWS.neck.r = wide / (2 * Math.tan(halfW())) + 2; VIEWS.neck.tx = goalX != null ? goalX : narrow || opts.fit ? 4.4 : 7.9; };
+  let goalX = null;   // focus(): the camera glides along the neck to centre a chord
   const cam = {...VIEWS.neck};
   function aimCamera(){
     cam.phi = Math.max(.05, Math.min(1.45, cam.phi)); cam.r = Math.max(5, Math.min(90, cam.r)); cam.tx = Math.max(-6, Math.min(32, cam.tx));
@@ -244,7 +245,7 @@ export function mount(host, svg){
       const [a, b] = [...ptrs.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if (pinch0) cam.r = r0 * pinch0 / d;
       cam.tx -= dx * unit / 2;
     }
-    camNeck = false; aimCamera(); wake();
+    camNeck = false; goalX = null; aimCamera(); wake();
   });
   const up = e => {
     const tap = ptrs.size === 1 && downAt && moved < 8; ptrs.delete(e.pointerId);
@@ -267,6 +268,7 @@ export function mount(host, svg){
   function wake(){ if (!raf && visible) raf = requestAnimationFrame(frame); }
   function frame(now){
     raf = 0; let busy = false;
+    if (goalX != null && Math.abs(cam.tx - goalX) > .01){ cam.tx += (goalX - cam.tx) * .14; aimCamera(); busy = true; }
     strings.forEach(st => {
       if (!st.amp) return;
       const t = (now - st.start) / 1000, a = st.amp * Math.exp(-t * 2.6), pos = st.geo.attributes.position.array, len = L - st.from;
@@ -287,7 +289,7 @@ export function mount(host, svg){
   }
   let camNeck = true;
   function resize(){
-    const w = host.clientWidth, h = Math.round(Math.max(260, Math.min(520, w * .56)));
+    const w = host.clientWidth, h = Math.round(opts.height ? opts.height(w) : Math.max(260, Math.min(520, w * .56)));
     renderer.setSize(w, h, false); canvas.style.width = w + 'px'; canvas.style.height = h + 'px';
     camera.aspect = w / h; camera.updateProjectionMatrix();
     const px = Math.max(17, Math.min(28, w / 34));                // markers keep a steady size on screen
@@ -300,12 +302,17 @@ export function mount(host, svg){
   if ('IntersectionObserver' in window) new IntersectionObserver(es => { visible = es[0].isIntersecting; if (visible) wake(); }).observe(canvas);
 
   const onBoard = e => sync(e.detail), onHit = e => hit(e.detail);
-  document.addEventListener('rl:board', onBoard); document.addEventListener('rl:hit', onHit);
+  if (opts.listen !== false){ document.addEventListener('rl:board', onBoard); document.addEventListener('rl:hit', onHit); }
   resize(); sync();
 
   return {
     sync,
     view(name){ camNeck = name !== 'guitar'; if (camNeck) fitNeck(); Object.assign(cam, VIEWS[name] || VIEWS.neck); aimCamera(); wake(); },
-    setCapo(c){ capoNow = c; sync(); }
+    setCapo(c){ capoNow = c; sync(); },
+    hit,
+    // ring several strings at once, a few milliseconds apart, like a strum
+    strum(list){ list.forEach((d, i) => setTimeout(() => hit(d), i * 18)); },
+    // glide so that frets lo..hi sit in the middle of the view
+    focus(lo, hi){ const x = (noteX(Math.max(0, lo)) + noteX(Math.max(1, hi))) / 2; if (!camNeck) return; goalX = Math.max(opts.fit ? opts.fit / 2 - .8 : 4.4, x); wake(); }
   };
 }
