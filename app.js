@@ -1,7 +1,7 @@
 /* Open Mic Songbook app. Everything the person adds (lyrics, ticks, settings, recordings) stays on this device. */
 (function () {
   'use strict';
-  var APP_VERSION = '1.24.0';
+  var APP_VERSION = '1.25.0';
 
   /* ---------- small helpers ---------- */
   function $(id) { return document.getElementById(id); }
@@ -1881,7 +1881,7 @@
   }
   /* ---------- follow your own recording: tap once per chord change, then Play along follows the track ---------- */
   var LAG = 0.12; /* people tap a little after they hear the change, so marks are pulled back by this many seconds */
-  function marksGet() { var m = store.get(sk('marks'), []); return Array.isArray(m) ? m : []; }
+  function marksGet() { var m = store.get(sk('marks'), []); if (!Array.isArray(m)) return []; return m.length && m.length !== paBars().length ? [] : m; }
   function marksSave(m) { store.set(sk('marks'), m); paTrackInfo(); if (pl) { pl.marks = plTimed(); pl.modeKey = ''; } }
   function marksCount() { return marksGet().filter(function (x) { return typeof x === 'number'; }).length; }
   function paTrackInfo() {
@@ -2035,6 +2035,9 @@
   function bsSections() {
     bs.bars = paBars(); bs.secG = []; bs.lyr = [];
     bs.bars.forEach(function (b) { if (bs.secG[b.si] == null) bs.secG[b.si] = b.g; });
+    /* line up where the singing starts: it is easy to hear, and an intro of a different length then does not matter */
+    bs.startSi = 0;
+    for (var q = 0; q < (song.sections || []).length; q++) if (bs.secG[q] != null && !/intro|solo|instrumental|interlude/i.test(song.sections[q].name)) { bs.startSi = q; break; }
     var text = store.get(sk('lyrics'), ''); if (!text.trim()) return;
     var d = document.createElement('div'); d.innerHTML = sheetHtml(text, 0, shapeKey());
     var lines = [].slice.call(d.children), heads = [], secs = song.sections || [], ptr = 0;
@@ -2120,10 +2123,11 @@
       $('bsLyr').textContent = '';
     } else if (s === 2) {
       $('bsSub').textContent = Math.round(60 / bs.beat) + ' BPM · ' + bs.per + ' beats to a chord';
-      $('bsHelp').textContent = 'The click now follows the beat you tapped. When ' + (bsSecName(0) || 'the song') + ' starts, tap once on the first beat of its first chord. Use Back 10 s if it has already gone by.';
-      $('bsBig').textContent = bs.bars[0] ? paShape(bs.bars[0].deg).name : '–';
-      $('bsNext').textContent = 'first chord';
-      $('bsLyr').textContent = bsSecLine(0) ? bsSecName(0) + ': ' + bsSecLine(0) : '';
+      var s0 = bs.startSi, b0 = bs.bars[bs.secG[s0]];
+      $('bsHelp').textContent = 'The click now follows the beat you tapped. When ' + (bsSecName(s0) || 'the song') + ' starts, tap once on the first beat of its first chord. Use Back 10 s if it has already gone by.';
+      $('bsBig').textContent = b0 ? paShape(b0.deg).name : '–';
+      $('bsNext').textContent = 'first chord of ' + (bsSecName(s0) || 'the song');
+      $('bsLyr').textContent = bsSecLine(s0) ? bsSecName(s0) + ': ' + bsSecLine(s0) : '';
       tap.textContent = 'TAP ON THE 1';
     } else {
       $('bsSub').textContent = 'Listen and check';
@@ -2166,12 +2170,12 @@
       bsTempo(); bs.flash = performance.now(); bsPaint();
     } else if (bs.step === 2) {
       var k = Math.round((t - bs.phase) / bs.beat), one = bs.phase + k * bs.beat;   // snap to the nearest beat of the click
-      bs.anchors = [{ g: 0, t: one }]; bs.off = 0; bsBuild(); bs.sched = -1;
+      bs.anchors = [{ g: bs.secG[bs.startSi] || 0, t: one }]; bs.off = 0; bsBuild(); bs.sched = -1;
       bs.step = 3; bsPaint();
     } else {
       /* a section start: the one whose start, as placed now, is nearest the tap */
       var best = -1, dist = 1e9;
-      bs.secG.forEach(function (g, si) { if (g == null || g === 0) return; var dd = Math.abs(bs.marks[g] - t); if (dd < dist) { dist = dd; best = si; } });
+      bs.secG.forEach(function (g, si) { if (g == null || si <= bs.startSi) return; var dd = Math.abs(bs.marks[g] - t); if (dd < dist) { dist = dd; best = si; } });
       if (best < 0 || dist > bs.beat * bs.per * 4) { toast('Tap right when a new section starts.'); return; }
       var g0 = bs.secG[best];
       bs.anchors = bs.anchors.filter(function (a) { return a.g !== g0; }); bs.anchors.push({ g: g0, t: t - bs.off });
@@ -2589,7 +2593,10 @@
     var m = /^(\d+)\//.exec(song.time || ''); pl.beats = m ? Math.max(1, Math.min(12, +m[1])) : 4;
     $('plBeats').innerHTML = new Array(pl.beats + 1).join('<i></i>');
     var keep = $('plFrom').value;
-    $('plFrom').innerHTML = '<option value="all">The top</option>' + (song.sections || []).map(function (s, i) { return '<option value="' + i + '">' + esc(s.name) + '</option>'; }).join('');
+    var seenN = {}, totN = {}; (song.sections || []).forEach(function (s) { totN[s.name] = (totN[s.name] || 0) + 1; });
+    $('plFrom').innerHTML = '<option value="all">The top</option>' + (song.sections || []).map(function (s, i) {
+      seenN[s.name] = (seenN[s.name] || 0) + 1;   // repeated names (Chorus, Chorus…) are numbered here so each can be picked
+      return '<option value="' + i + '">' + esc(s.name + (totN[s.name] > 1 ? ' ' + seenN[s.name] : '')) + '</option>'; }).join('');
     $('plFrom').value = pl.songId === song.id && keep ? keep : 'all'; pl.songId = song.id;
     pl.marks = plTimed(); pl.mode = plPickMode(); pl.modeKey = '';
     plRenderLyrics(); pl.bar = -2; plShowBar(-1, 0);
