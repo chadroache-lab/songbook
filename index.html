@@ -654,6 +654,11 @@ body.v-riffs .dock{display:none}
 .rl-seg button[aria-pressed="true"]{background:var(--amber);color:var(--on-amber);border-color:var(--amber)}
 .rl-board-wrap{overflow-x:auto;border-radius:8px;-webkit-overflow-scrolling:touch}
 #rl-board{display:block;min-width:760px;width:100%;height:auto}
+.rl-3d{border-radius:12px;overflow:hidden;background:radial-gradient(120% 90% at 50% 20%,var(--rain-soft),transparent 70%)}
+.rl-3d canvas{display:block;width:100%;touch-action:none;cursor:grab}
+.rl-3d canvas:active{cursor:grabbing}
+.rl-3dbar{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding:8px 2px 2px}
+.rl-3dbar .fine{margin:0}
 #rl-board text{font-family:var(--body);user-select:none;-webkit-user-select:none}
 #rl-board .n{cursor:pointer}
 #rl-board .n circle.d{fill:var(--rl-dot);stroke:var(--rl-dot-line);stroke-width:1.5}
@@ -1169,6 +1174,7 @@ select,textarea,input[type=text]{border-radius:10px}
         <div class="rl-field"><label for="rl-ts">Time</label><select id="rl-ts"><option value="4/4">4/4</option><option value="3/4">3/4 (waltz)</option><option value="6/8">6/8</option></select></div>
         <div class="rl-field"><label for="rl-style">Backing style</label><select id="rl-style"></select></div>
         <div class="rl-field"><label for="rl-sound">Chord sound</label><select id="rl-sound"></select></div>
+        <div class="rl-field"><label for="rl-fx">Effects</label><select id="rl-fx"></select></div>
         <div class="rl-field"><span class="rl-lbl">Tempo (BPM)</span>
           <div class="rl-tempo"><input type="range" id="rl-bpm" min="40" max="160" step="1" value="100" aria-label="Riff Lab tempo in beats per minute"><output id="rl-bpmout" for="rl-bpm">100</output><button class="btn sm rl-tap" id="rl-tap" type="button" aria-label="Tap tempo">Tap</button></div>
         </div>
@@ -1218,6 +1224,10 @@ select,textarea,input[type=text]{border-radius:10px}
     <p class="sub">Tap any note to hear it and add it to your riff. Scroll sideways on a phone.</p>
     <div class="panel">
       <div class="rl-opts">
+        <div class="rl-seg" id="rl-dim" role="group" aria-label="Fretboard view"><span class="rl-lbl">View</span>
+          <button type="button" data-d="flat" aria-pressed="true">Flat</button>
+          <button type="button" data-d="3d" aria-pressed="false">3D guitar</button>
+        </div>
         <div class="rl-seg" id="rl-views" role="group" aria-label="What to show"><span class="rl-lbl">Show</span>
           <button type="button" data-v="scale" aria-pressed="true">Scale</button>
           <button type="button" data-v="chord" aria-pressed="false">Chord tones only</button>
@@ -1240,6 +1250,14 @@ select,textarea,input[type=text]{border-radius:10px}
       </div>
       <p class="fine" id="rl-capoinfo" hidden style="margin:0 0 10px"></p>
       <div class="rl-board-wrap"><svg id="rl-board" viewBox="0 0 1000 248" role="img" aria-label="Guitar fretboard showing the selected scale"></svg></div>
+      <div class="rl-3d" id="rl-3d" hidden>
+        <canvas aria-label="3D guitar showing the same notes as the flat fretboard. Use the flat view for a screen reader."></canvas>
+        <div class="rl-3dbar">
+          <button class="btn sm" type="button" data-cam="neck">Neck</button>
+          <button class="btn sm" type="button" data-cam="guitar">Whole guitar</button>
+          <span class="fine" id="rl-3dmsg">Drag sideways to slide along the neck, up and down to tilt. Pinch or scroll to zoom. Tap a note to hear it and add it to your riff.</span>
+        </div>
+      </div>
       <p class="rl-shapeinfo" id="rl-shapeinfo" aria-live="polite"></p>
       <div class="rl-legend">
         <span><i class="r"></i>Root note</span>

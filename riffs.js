@@ -110,7 +110,7 @@ const ROLE = ['R','♭2','2','♭3','3','4','♭5','5','♭6','6','♭7','7'];
 const state = {
   key:9, scale:'minpent', prog:'epic', feel:'straight', bpm:100, pos:0, labels:'names', vol:.7, view:'scale', len:8, bars:1, ts:'4/4', style:'rock', capo:0,
   mix:{drums:true,bass:true,chords:true,riff:true},
-  riff:Array(8).fill(null), cursor:0, sel:0, playing:false, step:-1, showOrder:true, shape:'', countIn:true, sound:'guitar', loop:false, loopDrums:false, loopBar:0
+  riff:Array(8).fill(null), cursor:0, sel:0, playing:false, step:-1, showOrder:true, shape:'', countIn:true, sound:'guitar', fx:'room', loop:false, loopDrums:false, loopBar:0
 };
 
 const TUNINGS = {
@@ -122,6 +122,7 @@ const TUNINGS = {
   openD:{name:'Open D (D A D F♯ A D)', m:[38,45,50,54,57,62]}
 };
 const SOUNDS = {guitar:'Plucked guitar', electric:'Clean electric', pad:'Soft pad', organ:'Organ', keys:'Electric piano'};
+const FX = {dry:'Dry', room:'Room', hall:'Hall', chorus:'Chorus', echo:'Echo', crunch:'Amp crunch', lead:'Lead (crunch + echo)'};
 const tun = {on:false, stream:null, src:null, an:null, buf:null, raf:0, last:0, hist:[], silent:99, cents:0, mode:'guitar', tuning:'std'};
 
 /* ---------- helpers ---------- */
@@ -197,6 +198,7 @@ function paintChord(){
   $('strip').querySelectorAll('.rl-bar').forEach((b, i) => b.classList.toggle('on', i === state.sel));
   $('strip').querySelectorAll('.rl-bar').forEach((b, i) => b.classList.toggle('loop', state.loop && i === state.loopBar));
   if (state.labels === 'role') noteEls.forEach(g => { g.querySelector('text').textContent = ROLE[((+g.dataset.pc - c.root) % 12 + 12) % 12]; });
+  document.dispatchEvent(new CustomEvent('rl:board', {detail:{capo:state.capo}}));
 }
 
 /* ---------- chord shapes up the neck: the five moveable forms of the current chord ---------- */
@@ -237,6 +239,7 @@ function paintHit(){
   if (hitEl) hitEl.classList.remove('hit'); hitEl = null;
   const n = state.playing && state.step >= 0 ? state.riff[state.step] : null;
   if (n && state.mix.riff){ hitEl = noteEls.get(n.s + ',' + n.f) || null; if (hitEl) hitEl.classList.add('hit'); }
+  if (hitEl) document.dispatchEvent(new CustomEvent('rl:hit', {detail:{s:n.s, f:n.f}}));
   $('tab').querySelectorAll('.rl-cell').forEach(c => {
     const st = +c.dataset.step;
     c.classList.toggle('cur', state.playing && st === state.step);
@@ -288,7 +291,7 @@ function loadRecipe(id){
 }
 
 /* ---------- audio ---------- */
-let ctx, master, noise, timer, raf, nextT, barStart, stepI, barI, barN; const queue = [];
+let ctx, master, inst, fxn = null, noise, timer, raf, nextT, barStart, stepI, barI, barN; const queue = [];
 let run = null, chk = null;   // run: stop after a set number of bars; chk: the riff checker session
 const hz = m => 440 * Math.pow(2, (m - 69) / 12);
 function ensureCtx(){
@@ -298,23 +301,92 @@ function ensureCtx(){
     const comp = ctx.createDynamicsCompressor(); master.connect(comp); comp.connect(ctx.destination);
     noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
     const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    buildFx();
   }
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
   if (ctx.state === 'suspended') ctx.resume();
 }
+/* ---------- effects: chords and riff go through inst -> amp -> cab -> dry + chorus + echo + reverb ---------- */
+function impulse(sec, decay){
+  const sr = ctx.sampleRate, n = Math.floor(sr * sec), b = ctx.createBuffer(2, n, sr);
+  for (let c = 0; c < 2; c++){ const d = b.getChannelData(c); let lp = 0;
+    for (let i = 0; i < n; i++){ lp = lp * .55 + (Math.random() * 2 - 1) * .45; d[i] = lp * Math.pow(1 - i / n, decay) * (i < sr * .004 ? i / (sr * .004) : 1); } }
+  return b;
+}
+function driveCurve(k){
+  const n = 1024, c = new Float32Array(n);
+  for (let i = 0; i < n; i++){ const x = i / (n - 1) * 2 - 1; c[i] = Math.tanh(k * x) / Math.tanh(k); }
+  return c;
+}
+function buildFx(){
+  inst = ctx.createGain();
+  const pre = ctx.createGain(), amp = ctx.createWaveShaper(), cab = ctx.createBiquadFilter(), post = ctx.createGain();
+  amp.oversample = '2x'; cab.type = 'lowpass'; cab.Q.value = .7;
+  inst.connect(pre); pre.connect(amp); amp.connect(cab); cab.connect(post);
+  const dry = ctx.createGain(); post.connect(dry); dry.connect(master);
+  // chorus: two short delays swept by slow LFOs, panned apart
+  const cho = ctx.createGain(); cho.gain.value = 0; cho.connect(master);
+  [[.013, .9, -.6], [.019, 1.3, .6]].forEach(([dt, rate, pan]) => {
+    const d = ctx.createDelay(.1), lfo = ctx.createOscillator(), dep = ctx.createGain(), p = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain();
+    d.delayTime.value = dt; lfo.frequency.value = rate; dep.gain.value = .0035; lfo.connect(dep); dep.connect(d.delayTime); lfo.start();
+    if (p.pan) p.pan.value = pan; post.connect(d); d.connect(p); p.connect(cho);
+  });
+  // echo: a dotted-8th delay with feedback through a darkening filter
+  const echo = ctx.createDelay(2), fb = ctx.createGain(), dark = ctx.createBiquadFilter(), echoOut = ctx.createGain();
+  dark.type = 'lowpass'; dark.frequency.value = 2600; fb.gain.value = .32; echoOut.gain.value = 0;
+  post.connect(echo); echo.connect(dark); dark.connect(fb); fb.connect(echo); dark.connect(echoOut); echoOut.connect(master);
+  // reverb: room and hall impulses made from decaying noise
+  const rev = ctx.createConvolver(), revOut = ctx.createGain(); revOut.gain.value = 0;
+  post.connect(rev); rev.connect(revOut); revOut.connect(master);
+  fxn = {pre, amp, cab, post, dry, cho, echo, echoOut, rev, revOut, room:null, hall:null};
+  setFx(state.fx);
+}
+function setFx(name){
+  state.fx = FX[name] ? name : 'room';
+  if (!fxn) return;
+  const n = fxn, t = ctx.currentTime, to = (param, v) => param.setTargetAtTime(v, t, .03);
+  const crunch = state.fx === 'crunch' || state.fx === 'lead';
+  n.amp.curve = crunch ? driveCurve(state.fx === 'lead' ? 9 : 5) : null;
+  to(n.pre.gain, crunch ? 3.2 : 1); to(n.post.gain, crunch ? .32 : 1);
+  to(n.cab.frequency, crunch ? 4200 : 16000);
+  to(n.cho.gain, state.fx === 'chorus' ? .55 : 0);
+  n.echo.delayTime.setValueAtTime(Math.min(1.5, .75 * 60 / state.bpm), t);
+  to(n.echoOut.gain, state.fx === 'echo' ? .42 : state.fx === 'lead' ? .3 : 0);
+  const hall = state.fx === 'hall' || state.fx === 'lead', wet = {dry:0, room:.22, hall:.36, chorus:.16, echo:.12, crunch:.12, lead:.2}[state.fx];
+  if (wet){ const key = hall ? 'hall' : 'room'; if (!n[key]) n[key] = hall ? impulse(2.8, 3.2) : impulse(.9, 4);
+    if (n.rev.buffer !== n[key]) n.rev.buffer = n[key]; }
+  to(n.revOut.gain, wet); to(n.dry.gain, state.fx === 'dry' ? 1 : .9);
+}
+/* plucked string (Karplus-Strong), rendered once per note and kept */
+const ksCache = new Map();
+function ksNote(midi){
+  if (ksCache.has(midi)) return ksCache.get(midi);
+  const sr = ctx.sampleRate, f = hz(midi), N = Math.max(2, Math.floor(sr / f - .5));
+  const t60 = 1.4 + Math.max(0, 88 - midi) / 48 * 3.2, len = Math.floor(sr * Math.min(4.2, t60 * .9));
+  const rho = Math.pow(.001, 1 / (t60 * f)), b = ctx.createBuffer(1, len, sr), d = b.getChannelData(0);
+  let mean = 0, prev = 0;
+  for (let i = 0; i < N && i < len; i++){ prev = prev * .5 + (Math.random() * 2 - 1) * .5; d[i] = prev; mean += prev; }
+  mean /= N; for (let i = 0; i < N && i < len; i++) d[i] -= mean;
+  for (let i = N; i < len; i++) d[i] = rho * .5 * (d[i - N] + (i - N - 1 >= 0 ? d[i - N - 1] : 0));
+  let peak = 0; for (let i = 0; i < N * 4 && i < len; i++) peak = Math.max(peak, Math.abs(d[i]));
+  if (peak) for (let i = 0; i < len; i++) d[i] /= peak;
+  const out = {buf:b, rate:f / (sr / (N + .5))}; ksCache.set(midi, out); return out;
+}
 function pluck(t, midi, dur, vel, bright){
-  const f = hz(midi), g = ctx.createGain(), lp = ctx.createBiquadFilter();
-  lp.type = 'lowpass'; lp.frequency.setValueAtTime(bright, t); lp.frequency.exponentialRampToValueAtTime(350, t + dur);
-  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vel, t + .006); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
-  [1, 1.005].forEach(det => { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f * det; o.connect(lp); o.start(t); o.stop(t + dur + .05); });
-  lp.connect(g); g.connect(master);
+  const k = ksNote(midi), src = ctx.createBufferSource(), g = ctx.createGain(), lp = ctx.createBiquadFilter(), body = ctx.createBiquadFilter();
+  src.buffer = k.buf; src.playbackRate.value = k.rate;
+  lp.type = 'lowpass'; lp.Q.value = .4; lp.frequency.setValueAtTime(Math.min(12000, bright * 2.2), t); lp.frequency.exponentialRampToValueAtTime(Math.max(500, bright * .5), t + Math.max(.2, dur));
+  body.type = 'peaking'; body.frequency.value = 210; body.Q.value = 1.1; body.gain.value = 4;   // a little wooden body resonance
+  g.gain.setValueAtTime(vel * 1.9, t); g.gain.setTargetAtTime(.0001, t + dur, .06);
+  src.connect(lp); lp.connect(body); body.connect(g); g.connect(inst || master);
+  src.start(t); src.stop(t + dur + .5);
 }
 /* chord voices. 'guitar' is the original plucked sound; the others are built from simple oscillators. */
 function chordNote(t, midi, dur, vel, bright = 2000){
   const kind = state.sound;
   if (kind === 'guitar') return pluck(t, midi, dur, vel, bright);
   const f = hz(midi), g = ctx.createGain(), lp = ctx.createBiquadFilter(), end = t + dur;
-  lp.type = 'lowpass'; lp.connect(g); g.connect(master);
+  lp.type = 'lowpass'; lp.connect(g); g.connect(inst || master);
   const osc = (type, freq, to, gain) => {
     const o = ctx.createOscillator(); o.type = type; o.frequency.value = freq; o.start(t); o.stop(end + .9);
     if (gain == null) o.connect(to); else { const x = ctx.createGain(); x.gain.value = gain; o.connect(x); x.connect(to); }
@@ -436,7 +508,7 @@ function tick(){
 }
 function startPlay(){
   tunerStop();
-  ensureCtx(); queue.length = 0; stepI = 0; barI = state.loop ? state.loopBar % prog().ch.length : 0; barN = 0; barStart = ctx.currentTime + .12;
+  ensureCtx(); setFx(state.fx); queue.length = 0; stepI = 0; barI = state.loop ? state.loopBar % prog().ch.length : 0; barN = 0; barStart = ctx.currentTime + .12;
   state.playing = true; state.step = -1;
   if ((state.countIn && !state.loop) || chk || cond){   // one bar of clicks: every beat in 4/4 and 3/4, all six 8ths in 6/8
     const pulse = 60 / state.bpm, six = state.ts === '6/8', n = six ? 6 : TS[state.ts].beats;
@@ -459,7 +531,7 @@ function stopPlay(){
   state.playing = false; clearInterval(timer); cancelAnimationFrame(raf); queue.length = 0; state.step = -1;
   paintPlayLabel(); $('playicon').innerHTML = '&#9654;'; paintHit();
 }
-function audition(s, f){ ensureCtx(); pluck(ctx.currentTime + .01, OPEN[s] + f, .6, .32, 3200); }
+function audition(s, f){ ensureCtx(); pluck(ctx.currentTime + .01, OPEN[s] + f, .9, .32, 3200); document.dispatchEvent(new CustomEvent('rl:hit', {detail:{s, f}})); }
 
 /* ---------- tuner ---------- */
 /* (the trainer and checker below use the same microphone) */
@@ -809,7 +881,7 @@ $('key').value = state.key; $('scale').value = state.scale; $('prog').value = st
 
 const PKEY = 'riff';
 function save(){
-  const o = {key:state.key, scale:state.scale, prog:state.prog, feel:state.feel, bpm:state.bpm, view:state.view, labels:state.labels, riff:state.riff, recipe:state.recipe || null, showOrder:state.showOrder, custom:PROGS.custom.ch, capo:state.capo, tuning:tun.tuning, tmode:tun.mode, shape:state.shape, trn:{mode:trn.mode, ans:trn.ans, strs:trn.strs, maxF:trn.maxF, best:trn.best}, sound:state.sound, countIn:state.countIn, ts:state.ts, style:state.style, bars:state.bars};
+  const o = {key:state.key, scale:state.scale, prog:state.prog, feel:state.feel, bpm:state.bpm, view:state.view, labels:state.labels, riff:state.riff, recipe:state.recipe || null, showOrder:state.showOrder, custom:PROGS.custom.ch, capo:state.capo, tuning:tun.tuning, tmode:tun.mode, shape:state.shape, trn:{mode:trn.mode, ans:trn.ans, strs:trn.strs, maxF:trn.maxF, best:trn.best}, sound:state.sound, fx:state.fx, countIn:state.countIn, ts:state.ts, style:state.style, bars:state.bars};
   try { localStorage.setItem('osb:' + PKEY, JSON.stringify(o)); } catch (e) {}
 }
 function load(){
@@ -826,6 +898,7 @@ function load(){
     if (TS[o.ts]) state.ts = o.ts;
     if (STYLES[o.style] || o.style === 'song') state.style = o.style;
     if (SOUNDS[o.sound]) state.sound = o.sound;
+    if (FX[o.fx]) state.fx = o.fx;
     state.bars = o.bars === 2 || o.len === 16 ? 2 : 1; recalcLen();
     if (['names','ivs','role','none'].includes(o.labels)) state.labels = o.labels;
     if (['', 'E', 'D', 'C', 'A', 'G'].includes(o.shape)) state.shape = o.shape;
@@ -904,6 +977,26 @@ $('views').onclick = e => {
   $('views').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
   if (state.view === 'chord') setLabels('role'); else if (state.labels === 'role') setLabels('names'); else renderFretboard();
 };
+/* 3D guitar view: loads guitar3d.js (and three.js) the first time it is chosen */
+let g3d = null, g3dLoading = null;
+function setDim(d){
+  const want3d = d === '3d';
+  $('dim').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.dataset.d === (want3d ? '3d' : 'flat')));
+  $('3d').hidden = !want3d; $('board').parentElement.hidden = want3d;
+  try { localStorage.setItem('osb:riff3d', want3d ? '1' : '0'); } catch (e) {}
+  if (!want3d || g3d || g3dLoading) return;
+  $('3dmsg').textContent = 'Building the guitar…';
+  g3dLoading = import('./guitar3d.js').then(m => {
+    g3d = m.mount($('3d'), $('board')); g3d.setCapo(state.capo);
+    $('3dmsg').textContent = 'Drag sideways to slide along the neck, up and down to tilt. Pinch or scroll to zoom. Tap a note to hear it and add it to your riff.';
+  }).catch(err => {
+    g3dLoading = null; console.warn('3D guitar', err);
+    $('3dmsg').textContent = 'This device could not draw the 3D guitar, so the flat fretboard is back.';
+    setTimeout(() => setDim('flat'), 2500);
+  });
+}
+$('dim').onclick = e => { const b = e.target.closest('button'); if (b) setDim(b.dataset.d); };
+$('3d').querySelectorAll('[data-cam]').forEach(b => b.onclick = () => g3d && g3d.view(b.dataset.cam));
 $('board').onclick = e => {
   const g = e.target.closest('.n'); if (!g) return;
   const s = +g.dataset.s, f = +g.dataset.f; audition(s, f); state.recipe = null; $('recipe').value = '';
@@ -994,6 +1087,8 @@ function setSongStyle(pat){
 $('style').onchange = e => { state.style = e.target.value; save(); };
 Object.entries(SOUNDS).forEach(([id, n]) => $('sound').add(new Option(n, id)));
 $('sound').onchange = e => { state.sound = e.target.value; save(); previewChord(); };
+Object.entries(FX).forEach(([id, n]) => $('fx').add(new Option(n, id)));
+$('fx').onchange = e => { ensureCtx(); setFx(e.target.value); save(); previewChord(); };
 
 /* build your own progression */
 function chordOpts(c){
@@ -1082,12 +1177,13 @@ $('bpm').value = state.bpm; $('bpmout').textContent = state.bpm;
 $('views').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === state.view));
 $('labels').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.dataset.l === state.labels));
 $('rlen').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', +x.dataset.n === state.bars));
-$('style').value = state.style; $('sound').value = state.sound; paintTs();
+$('style').value = state.style; $('sound').value = state.sound; $('fx').value = state.fx; paintTs();
 $('recipe').value = state.recipe || '';
 $('shapes').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.dataset.f === state.shape));
 paintCapo();
 $('showOrder').checked = state.showOrder; $('countIn').checked = state.countIn;
 refreshAll();
+try { if (localStorage.getItem('osb:riff3d') === '1') setDim('3d'); } catch (e) {}
 if (!had) { state.recipe = 'chug'; $('recipe').value = 'chug'; loadRecipe('chug'); }
 
 
