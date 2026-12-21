@@ -644,7 +644,15 @@ body.v-play #view-bt section{padding-top:4px}
 .bs-dots i.one{box-shadow:inset 0 0 0 3px var(--amber)}
 .bs-dots i.on{background:var(--amber)}
 .bs-lyr{margin:0;text-align:center;font-size:1rem;color:var(--ink);min-height:1.4em}
-.bs-tap{font-size:clamp(1.2rem,5vw,2rem);min-height:120px}
+.bs-tap{flex:none;font-size:clamp(1rem,4vw,1.6rem);min-height:76px}
+.bs-sheet{position:relative;flex:1 1 180px;min-height:160px;overflow-y:auto;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px 12px 30vh}
+.bs-sheet .sheet{border:0;background:none;padding:6px 0;font-size:18px}
+.bs-sheet .ln{border-radius:8px;padding:0 6px;margin:0 -6px;transition:background .2s}
+.bs-sheet .ln.now{background:color-mix(in srgb,var(--amber) 22%,transparent)}
+.bs-src{margin:0;text-align:center}
+#beatView.bs-auto .bs-tap{min-height:48px;font-size:.95rem;background:var(--card);color:var(--ink);border:1px solid var(--line)}
+#beatView .bs-big{font-size:clamp(2.2rem,10vw,3.6rem)}
+#beatView .mk-help{font-size:.85rem}
 .bs-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center}
 .bs-off{font-family:var(--mono);font-size:.85rem;color:var(--muted);min-width:0}
 .chmode{padding:14px 16px 0}
@@ -930,7 +938,7 @@ select,textarea,input[type=text]{border-radius:10px}
         <button type="button" data-m="band" aria-pressed="true">App band</button>
       </div>
       <p class="fine" id="plSrc"></p>
-      <button class="btn sm primary" id="plTime1" type="button" hidden>Sync my track to the beat</button>
+      <button class="btn sm primary" id="plTime1" type="button" hidden>Time my track</button>
       <button class="btn sm" id="plTime2" type="button" hidden>Tap each chord instead</button>
     </div>
     <div class="pl-stage" id="plStage">
@@ -1050,12 +1058,12 @@ select,textarea,input[type=text]{border-radius:10px}
         <h3>Follow your own recording</h3>
         <p class="sub" id="paTrackInfo"></p>
         <div class="row">
-          <button class="btn primary" id="paSync" type="button" disabled>Sync to the beat</button>
+          <button class="btn primary" id="paSync" type="button" disabled>Time my track</button>
           <button class="btn" id="paMark" type="button" disabled>Tap each chord</button>
           <label class="chk" for="paUseTrack" style="min-height:0"><input type="checkbox" id="paUseTrack" checked disabled> Use my track for Play along and Stage view</label>
           <button class="btn sm" id="paMarkClear" type="button" hidden>Clear marks</button>
         </div>
-        <p class="fine">Time it once. <b>Sync to the beat</b> is the easy way: tap along with the beat, tap once where the first chord starts, and the app places every chord, with a click so you can check it. <b>Tap each chord</b> lets you tap every bar yourself, or fix one section (it uses Start from). After that, Play along and Stage view follow the real recording, whatever its tempo. It uses the Start from and Loop choices above. Speed follows the track's speed in the Backing track card.</p>
+        <p class="fine">Time it once. <b>Time my track</b> first looks the song up on LRCLIB, a free service with the time each lyric line is sung, and places every chord for you (only the title and artist are sent). If the song is not there, you tap along with the beat instead. <b>Tap each chord</b> lets you tap every bar yourself, or fix one section (it uses Start from). After that, Play along and Stage view follow the real recording, whatever its tempo. It uses the Start from and Loop choices above. Speed follows the track's speed in the Backing track card.</p>
       </div>
       <p class="fine" id="paNote"></p>
     </div>
@@ -1599,13 +1607,15 @@ select,textarea,input[type=text]{border-radius:10px}
   <div class="st-tools"><button class="btn" id="mkUndo" type="button">Undo</button><button class="btn" id="mkSkip" type="button">Skip chord</button><button class="btn" id="mkPlay" type="button">Pause</button>
     <label class="mk-rate">Speed <select id="mkRate"><option value="0.7">70%</option><option value="0.85">85%</option><option value="1" selected>100%</option></select></label></div>
 </div>
-<div id="beatView" hidden role="dialog" aria-label="Sync my track to the beat">
+<div id="beatView" hidden role="dialog" aria-label="Time my track">
   <div class="st-top"><div class="st-sec"><b id="bsStep">Step 1 of 3</b><span id="bsSub"></span></div>
     <div class="bs-topbtns"><button class="btn" id="bsCancel" type="button">Cancel</button><button class="btn primary" id="bsDone" type="button" hidden>Save</button></div></div>
   <p class="mk-help" id="bsHelp"></p>
   <div class="bs-info"><div class="bs-big" id="bsBig">–</div><div class="bs-next" id="bsNext"></div></div>
   <div class="bs-dots" id="bsDots" aria-hidden="true"></div>
   <p class="bs-lyr" id="bsLyr" aria-live="polite"></p>
+  <div class="bs-sheet" id="bsSheet"></div>
+  <p class="fine bs-src" id="bsSrc" hidden></p>
   <button class="mk-tap bs-tap" id="bsTap" type="button">TAP</button>
   <div class="st-tools bs-tools">
     <button class="btn" id="bsBack" type="button" hidden>Back</button>
@@ -1613,6 +1623,7 @@ select,textarea,input[type=text]{border-radius:10px}
     <button class="btn" id="bsEarly" type="button" hidden aria-label="Move the click earlier">Earlier</button>
     <button class="btn" id="bsLate" type="button" hidden aria-label="Move the click later">Later</button><span class="bs-off" id="bsOff"></span>
     <button class="btn" id="bsUndo" type="button" hidden>Undo line-up</button>
+    <button class="btn" id="bsManual" type="button" hidden>Tap the beat instead</button>
     <button class="btn" id="bsRew" type="button">Back 10 s</button>
     <button class="btn" id="bsPlay" type="button">Pause</button>
     <label class="chk" for="bsClick" style="min-height:0"><input type="checkbox" id="bsClick" checked> Click</label>
