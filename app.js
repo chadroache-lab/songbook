@@ -1,7 +1,7 @@
 /* Open Mic Songbook app. Everything the person adds (lyrics, ticks, settings, recordings) stays on this device. */
 (function () {
   'use strict';
-  var APP_VERSION = '1.26.0';
+  var APP_VERSION = '1.27.0';
 
   /* ---------- small helpers ---------- */
   function $(id) { return document.getElementById(id); }
@@ -2137,9 +2137,9 @@
   }
   /* bar length and bar positions from the line times: the first sung line starts the first sung section,
      the last line falls inside the last sung section, and most lines start on a bar */
-  function lrcFit(L) {
+  function lrcGrid(L) {
     var secs = song.sections || [], sung = [];
-    secs.forEach(function (s, i) { if (bs.secB[i] > 0 && !/intro|solo|instrumental|interlude|outro|break/i.test(s.name)) sung.push(i); });
+    secs.forEach(function (s, i) { if (bs.secB[i] > 0 && !/intro|solo|instrumental|interlude|outro|break|riff/i.test(s.name)) sung.push(i); });
     if (!sung.length || L.length < 4) return null;
     var s0 = sung[0], s1 = sung[sung.length - 1], g0 = bs.secG[s0];
     var hi = bs.secG[s1] + bs.secB[s1] - g0, lo = Math.max(1, bs.secG[s1] - g0);
@@ -2198,6 +2198,11 @@
       Object.keys(acc).forEach(function (kd) { off[kd] = Math.atan2(acc[kd].s, acc[kd].c) / TAU; });
     }
     assign();
+    /* Refuse a fit that only half works, rather than time the song wrongly: the tempo must be near the chart's,
+       and most lines must sit on their bar. A chart that does not follow the recording fails here. */
+    if (Math.abs(Math.log(P / chartP)) > Math.log(1.25)) return null;
+    var good = Q.filter(function (q) { var o = q.kd === K ? 0 : (off[q.kd] || 0), r = q.res - o - drift(q.t); return Math.abs(r - Math.round(r)) < 0.3; }).length;
+    if (good < 0.6 * Q.length) return null;
     /* each section starts where its own lines say, less that early entry, so a band that drifts is followed */
     var A = [];
     secs.forEach(function (sec, si) {
@@ -2207,7 +2212,76 @@
       A.push({ g: gs, t: est.length % 2 ? est[h] : (est[h - 1] + est[h]) / 2 });
     });
     if (!A.length) A.push({ g: g0, t: a });
-    return { P: P, anchors: A, startSi: s0, lineG: Q.map(function (q) { return q.g; }) };
+    return { P: P, anchors: A, startSi: s0, lineG: Q.map(function (q) { return q.g; }), early: function (si) { return kindOf(si) === K ? 0 : (off[kindOf(si)] || 0) * P; } };
+  }
+  /* A second opinion that needs no steady beat: find the line each sung section starts on, so that the gaps between
+     those lines best match the bars between the sections. Slow ballads with loose phrasing and songs that speed up
+     (where the bar grid above can slip a bar or two) are caught here. */
+  function lrcSecs(L) {
+    var secs = song.sections || [], S = [], n = L.length;
+    secs.forEach(function (sc, i) { if (bs.secB[i] > 0 && !/intro|solo|instrumental|interlude|outro|break|riff/i.test(sc.name)) S.push(i); });
+    if (S.length < 2 || n < S.length) return null;
+    var chartP = bs.per * 60 / (song.bpm || 100), best = null;
+    /* bars from one section to another, in the song's own bars: a section marked with its own tempo (a song that
+       speeds up) counts its bars shorter or longer */
+    function span(a, b) { var x = 0; for (var k = a; k < b; k++) x += bs.secB[k] * (song.bpm || 100) / (secs[k].bpm || song.bpm || 100); return x; }
+    for (var P = chartP * 0.8; P <= chartP * 1.25; P *= 1.003) {
+      var cost = [], from = [], s, i, j;
+      cost[0] = []; for (j = 0; j < n; j++) cost[0][j] = 0.3 * j;
+      for (s = 1; s < S.length; s++) {
+        cost[s] = []; from[s] = [];
+        var bars = span(S[s - 1], S[s]), exp = bars * P, tol = P * (1 + 0.04 * bars);
+        for (j = s; j < n; j++) {
+          var b = Infinity, bi = -1;
+          for (i = s - 1; i < j; i++) {
+            if (cost[s - 1][i] === Infinity) continue;
+            var dv = Math.min(2, Math.abs(L[j].t - L[i].t - exp) / tol), c = cost[s - 1][i] + dv * dv;
+            if (c < b) { b = c; bi = i; }
+          }
+          cost[s][j] = b; from[s][j] = bi;
+        }
+        for (j = 0; j < s; j++) cost[s][j] = Infinity;
+      }
+      var last = S.length - 1, bj = -1, bc = Infinity;
+      for (j = 0; j < n; j++) if (cost[last][j] < bc) { bc = cost[last][j]; bj = j; }
+      if (bj < 0) continue;
+      var tot = bc + 3 * Math.abs(Math.log(P / chartP));
+      if (!best || tot < best.tot) {
+        var js = [bj]; for (s = last; s > 0; s--) js.unshift(from[s][js[0]]);
+        best = { tot: tot, P: P, js: js };
+      }
+    }
+    if (!best) return null;
+    var starts = best.js.map(function (j, k) { return { si: S[k], j: j, t: L[j].t }; }), fine = 0;
+    for (var k = 1; k < starts.length; k++) {
+      var bars = span(starts[k - 1].si, starts[k].si);
+      if (Math.abs(starts[k].t - starts[k - 1].t - bars * best.P) < best.P * (1 + 0.04 * bars)) fine++;
+    }
+    return { P: best.P, starts: starts, ok: fine >= 0.7 * (starts.length - 1) };
+  }
+  function lrcFit(L) {
+    var g = lrcGrid(L), d = lrcSecs(L);
+    if (!d) return g;
+    if (!g) {
+      if (!d.ok) return null;
+      return { P: d.P, anchors: d.starts.map(function (x) { return { g: bs.secG[x.si], t: x.t }; }), startSi: d.starts[0].si, lineG: L.map(function () { return null; }) };
+    }
+    /* keep the bar grid's anchor wherever it agrees with the section's first line; where it slipped, trust the line */
+    d.starts.forEach(function (x, k) {
+      var gs = bs.secG[x.si], want = x.t - g.early(x.si), a = null;
+      g.anchors.forEach(function (q) { if (q.g === gs) a = q; });
+      if (a && Math.abs(a.t - want) <= 0.75 * g.P) return;
+      if (a) a.t = want; else g.anchors.push({ g: gs, t: want });
+      var j1 = k + 1 < d.starts.length ? d.starts[k + 1].j : L.length;
+      for (var j = x.j; j < j1; j++) g.lineG[j] = null;
+    });
+    /* when the section starts agree with each other, an anchor in a section nobody sings in can only come from a
+       line the bar grid put in the wrong place */
+    if (d.ok) g.anchors = g.anchors.filter(function (q) { return d.starts.some(function (x) { return bs.secG[x.si] === q.g; }); });
+    g.anchors.sort(function (p, q) { return p.g - q.g; });
+    /* an anchor out of order with its neighbours would fold the timing back on itself */
+    g.anchors = g.anchors.filter(function (q, i, A) { return !i || q.t > A[i - 1].t; });
+    return g;
   }
   /* the lyrics as a sheet with a heading for every section and the chord each line starts on */
   function lrcLyrics() {
@@ -2246,19 +2320,36 @@
     var box = $('bsSheet'), top = Math.max(0, cur.els[0].offsetTop - box.clientHeight * 0.3);
     try { box.scrollTo({ top: top, behavior: 'smooth' }); } catch (e) { box.scrollTop = top; }
   }
+  /* Lines the timing puts where nobody sings (an intro, a solo) or past the end of the chart. A chart that is a
+     shortened summary of the song runs out of bars or pushes lines into its solos, so it shows up here. */
+  function lrcStray(L) {
+    var M = bs.marks, secs = song.sections || [], bar = bs.beat * bs.per, n = 0;
+    L.forEach(function (l) {
+      var g = -1;
+      for (var q = 0; q < M.length; q++) if (M[q] != null && M[q] <= l.t + 0.5 * bar) g = q;
+      var last = M.length - 1;
+      if (g < 0 || l.t > M[last] + 1.5 * bar || /intro|solo|instrumental|interlude|outro|break|riff/i.test(secs[bs.bars[g].si].name)) n++;
+    });
+    return n;
+  }
   function bsAuto(p) {
     bs.step = 0; bsPaint();
     lrcFind(p.dur()).then(function (f) {
       if (!bs.on) return;
-      var fit = f && lrcFit(f.lines);
-      if (!fit) throw new Error('none');
+      if (!f) throw new Error('none');
+      var fit = lrcFit(f.lines);
+      if (!fit) throw new Error('nofit');
       bs.lrc = f; bs.lrcG = fit.lineG; bs.auto = true; bs.beat = fit.P / bs.per; bs.anchors = fit.anchors; bs.startSi = fit.startSi; bs.off = 0;
-      bsBuild(); bs.sheetKey = ''; bsSheet(); bs.sched = -1; bs.step = 3; bsPaint();
+      bsBuild();
+      if (lrcStray(f.lines) > 0.12 * f.lines.length) { bs.auto = false; bs.lrc = null; bs.anchors = []; throw new Error('nofit'); }
+      bs.sheetKey = ''; bsSheet(); bs.sched = -1; bs.step = 3; bsPaint();
       p.seek(Math.max(0, f.lines[0].t - 8)); p.play(); $('bsPlay').textContent = 'Pause';
-    }).catch(function () {
+    }).catch(function (e) {
       if (!bs.on) return;
       bs.auto = false; bs.lrc = null; bs.step = 1; bs.sheetKey = ''; bsSheet(); bsPaint();
-      toast('No timed lyrics were found for this song (or you are offline), so tap the beat instead.');
+      toast(e && e.message === 'nofit'
+        ? 'Timed lyrics were found, but this song\'s chart does not follow that recording closely enough to time it safely, so tap the beat instead.'
+        : 'No timed lyrics were found for this song (or you are offline), so tap the beat instead.');
       p.seek(0); p.play(); $('bsPlay').textContent = 'Pause';
     });
   }
