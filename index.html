@@ -742,6 +742,9 @@ body.v-riffs .dock{display:none}
 .rl-board-wrap{overflow-x:auto;border-radius:8px;-webkit-overflow-scrolling:touch}
 #rl-board{display:block;min-width:760px;width:100%;height:auto}
 .rl-3d{border-radius:12px;overflow:hidden;background:radial-gradient(120% 90% at 50% 20%,var(--rain-soft),transparent 70%)}
+.rl-3d.neon{background:radial-gradient(90% 70% at 62% 45%,#1b1546 0,#0b1026 48%,#05070f 100%);color:#c9d6ea}
+.rl-3d.neon .rl-3dbar{padding:8px 12px 10px}.rl-3d.neon .fine{color:#9fb0c9}
+.rl-3d.neon .btn{background:rgba(255,255,255,.08);color:#e6f1ff;border-color:rgba(140,190,255,.3)}
 .rl-3d canvas{display:block;width:100%;touch-action:none;cursor:grab}
 .rl-3d canvas:active{cursor:grabbing}
 .rl-3dbar{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding:8px 2px 2px}
@@ -889,6 +892,7 @@ select,textarea,input[type=text]{border-radius:10px}
 .dock .in{pointer-events:auto;background:var(--card);border-radius:26px;box-shadow:var(--shadow-up);padding:8px 16px}
 @media (prefers-reduced-motion:no-preference){.vtab,.tab,.btn{transition:background-color .15s,box-shadow .15s}}
 </style>
+<link rel="stylesheet" href="pro.css">
 </head>
 <body>
 
@@ -919,6 +923,12 @@ select,textarea,input[type=text]{border-radius:10px}
 <!-- CHART -->
 <div id="view-play" hidden>
   <section class="block pl">
+    <div class="pl-more" role="group" aria-label="Ways to work on this song">
+      <button class="btn" type="button" id="goLearn">Learn it<small>Broken into small steps</small></button>
+      <button class="btn" type="button" id="goCoach">Coach me<small>Listens, watches, advises</small></button>
+      <button class="btn" type="button" id="goStage">Go on stage<small>Lights, crowd, you</small></button>
+      <button class="btn" type="button" id="goStudio">Studio<small>Record and mix tracks</small></button>
+    </div>
     <div class="pl-ctrl">
 
       <button class="btn primary pl-go" id="plGo" type="button"><span id="plGoIcon" aria-hidden="true">&#9654;</span> <span id="plGoTxt">Play</span></button>
@@ -955,7 +965,7 @@ select,textarea,input[type=text]{border-radius:10px}
     <div class="pl-meter" aria-hidden="true"><i id="plFill"></i></div>
     <div class="rl-3d pl-3d" id="pl3d" hidden>
       <canvas aria-label="3D guitar showing the chord to play now"></canvas>
-      <div class="rl-3dbar"><button class="btn sm" type="button" id="plCamNeck">Follow the chord</button><span class="fine" id="pl3dMsg">The guitar shows the shape to play now and slides to it. Drag to look around.</span></div>
+      <div class="rl-3dbar"><button class="btn sm" type="button" id="plCamNeck">Follow the chord</button><button class="btn sm" type="button" data-skin></button><span class="fine" id="pl3dMsg">The guitar shows the shape to play now and slides to it. Drag to look around.</span></div>
     </div>
       </div>
       <div class="pl-right">
@@ -1399,7 +1409,7 @@ select,textarea,input[type=text]{border-radius:10px}
         <canvas aria-label="3D guitar showing the same notes as the flat fretboard. Use the flat view for a screen reader."></canvas>
         <div class="rl-3dbar">
           <button class="btn sm" type="button" data-cam="neck">Neck</button>
-          <button class="btn sm" type="button" data-cam="guitar">Whole guitar</button>
+          <button class="btn sm" type="button" data-cam="guitar">Whole guitar</button><button class="btn sm" type="button" data-skin></button>
           <span class="fine" id="rl-3dmsg">Drag sideways to slide along the neck, up and down to tilt. Pinch or scroll to zoom. Tap a note to hear it and add it to your riff.</span>
         </div>
       </div>
@@ -1427,6 +1437,7 @@ select,textarea,input[type=text]{border-radius:10px}
         <button class="btn sm" type="button" id="rl-clearStep">Undo last note</button>
         <button class="btn sm" type="button" id="rl-clearAll">Clear all</button>
         <button class="btn sm primary" type="button" id="rl-follow">Follow along</button>
+        <button class="btn sm" type="button" id="rl-learn">Teach me note by note</button>
       </div>
       <div class="rl-check"><button class="btn sm" type="button" id="rl-chkgo">Check my playing</button><span class="fine" id="rl-chkmsg">Plays a click, then listens as you play your riff twice. Headphones keep the clicks out of the microphone.</span></div>
       <label class="chk" for="rl-showOrder"><input type="checkbox" id="rl-showOrder" checked> Show note order on the fretboard (the numbered tags)</label>
@@ -1645,6 +1656,11 @@ select,textarea,input[type=text]{border-radius:10px}
 <script src="chords.js"></script>
 <script src="caged.js"></script>
 <script src="follow.js"></script>
+<script src="pro.js"></script>
+<script src="learn.js"></script>
+<script src="coach.js"></script>
+<script src="stage.js"></script>
+<script src="studio.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

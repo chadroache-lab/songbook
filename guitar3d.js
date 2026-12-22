@@ -1,4 +1,6 @@
 /* Riff Lab 3D guitar: a real-time 3D neck and body that mirrors the flat fretboard.
+   Two looks: "neon" (a futuristic carbon-and-light electric with strings that carry electricity) and
+   "classic" (a wooden dreadnought).
    It reads the notes the flat board draws (#rl-board), so scales, chords, labels, capo and
    chord shapes always match it. Tapping a note in 3D taps the same note on the flat board.
    Loaded only when "3D guitar" is chosen, from vendor/three.module.min.js (works offline). */
@@ -28,6 +30,61 @@ function woodTexture(base, grain, w = 512, h = 128, lines = 70, wobble = 3){
   return t;
 }
 
+/* soft studio reflections for metal and lacquer, drawn once from a few glowing panels */
+export function studioEnv(renderer, neon){
+  const sc = new THREE.Scene(), pm = new THREE.PMREMGenerator(renderer);
+  const box = (c, k, x, y, z, w, h, d) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({color:new THREE.Color(c).multiplyScalar(k)})); m.position.set(x, y, z); sc.add(m); };
+  sc.background = new THREE.Color(neon ? 0x05070d : 0x4a4038);
+  box(neon ? '#9fd8ff' : '#fff1dc', neon ? 5 : 7, 0, 9, 2, 12, .3, 3);
+  box(neon ? '#1fb8ff' : '#ffe0b8', neon ? 6 : 3, -9, 3, 0, .3, 6, 8);
+  box(neon ? '#b04dff' : '#cfe0ff', neon ? 5 : 2.4, 9, 3, 0, .3, 6, 8);
+  box('#ffffff', neon ? 1.2 : 1.5, 0, 2, 10, 8, 3, .3);
+  const t = pm.fromScene(sc, .03).texture; pm.dispose(); return t;
+}
+
+/* A string (or an edge) that carries electricity: a ribbon that always turns to face the camera, with a
+   noisy, forking bright line and a soft glow drawn in its shader. energy 0 = a faint hum, 1 = just struck. */
+const BOLT_V = `
+  attribute float side; uniform float width; varying vec2 vUv;
+  void main(){
+    vec4 p = modelViewMatrix * vec4(position, 1.);
+    vec3 dir = normalize((modelViewMatrix * vec4(1., 0., 0., 0.)).xyz);
+    vec3 off = normalize(cross(dir, normalize(p.xyz)));
+    p.xyz += off * side * width; vUv = vec2(uv.x, side); gl_Position = projectionMatrix * p;
+  }`;
+const BOLT_F = `
+  precision highp float; varying vec2 vUv;
+  uniform float time, energy, seed, len, from; uniform vec3 color;
+  float h(float n){ return fract(sin(n * 127.1 + seed * 311.7) * 43758.5453); }
+  float ns(float x){ float i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); return mix(h(i), h(i + 1.), f) * 2. - 1.; }
+  float bolt(float x, float k, float sp){ float t = floor(time * sp); return ns(x * 1.1 * k + t * 7.3) * .5 + ns(x * 3.7 * k - t * 3.1) * .3 + ns(x * 11. * k + t * 13.) * .2; }
+  void main(){
+    float x = vUv.x * len, live = smoothstep(from - .2, from + .2, x);
+    float e = energy * live, env = sin(3.14159 * clamp((x - from) / max(.1, len - from), 0., 1.));
+    float amp = .04 + e * (.22 + .6 * env);
+    float d1 = abs(vUv.y - bolt(x, 1., 24.) * amp), d2 = abs(vUv.y - bolt(x + 40., 1.6, 31.) * amp * 1.5);
+    float core = .02 / (d1 + .012), fork = e * .012 / (d2 + .014) * step(.35, ns(x * .8 + floor(time * 9.)) * .5 + .5);
+    float halo = exp(-abs(vUv.y) * 4.5) * (.34 + e * .9);
+    float pulse = .72 + .28 * sin(x * 1.3 - time * 5. + seed * 6.);            // current running down the string
+    float edge = 1. - smoothstep(.75, 1., abs(vUv.y));
+    vec3 c = color * (core * (.55 + e * 1.1) + halo) * pulse + vec3(1.) * core * core * (.05 + e * .35) + color * fork;
+    float a = clamp(max(c.r, max(c.g, c.b)), 0., 1.) * edge;
+    gl_FragColor = vec4(c * edge, a);
+  }`;
+function boltStrip(x0, x1, yAt, zAt, segs, color, width, seed){
+  const n = segs + 1, pos = new Float32Array(n * 6), side = new Float32Array(n * 2), uv = new Float32Array(n * 4), idx = [];
+  for (let i = 0; i < n; i++){
+    const u = i / segs, x = x0 + u * (x1 - x0);
+    for (let k = 0; k < 2; k++){ const j = i * 2 + k; pos[j * 3] = x; pos[j * 3 + 1] = yAt(x); pos[j * 3 + 2] = zAt(x); side[j] = k ? 1 : -1; uv[j * 2] = u; uv[j * 2 + 1] = k; }
+    if (i) idx.push(i * 2 - 2, i * 2 - 1, i * 2, i * 2 - 1, i * 2 + 1, i * 2);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('side', new THREE.BufferAttribute(side, 1)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(idx);
+  const m = new THREE.ShaderMaterial({vertexShader:BOLT_V, fragmentShader:BOLT_F, transparent:true, depthWrite:false, side:THREE.DoubleSide, blending:THREE.CustomBlending, blendSrc:THREE.OneFactor, blendDst:THREE.OneMinusSrcAlphaFactor,
+    uniforms:{time:{value:0}, energy:{value:0}, seed:{value:seed}, len:{value:x1 - x0}, from:{value:0}, width:{value:width}, color:{value:new THREE.Color(color)}}});
+  const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 1; return mesh;
+}
+const BOLT_COLORS = ['#ff3d9a', '#b45cff', '#5b7bff', '#18b8ff', '#19f0d0', '#a8ff4a'];
+
 export function mount(host, svg, opts = {}){
   const canvas = host.querySelector('canvas');
   const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true, powerPreference:'high-performance'});
@@ -37,7 +94,7 @@ export function mount(host, svg, opts = {}){
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(32, 2, .1, 400);
-  scene.add(new THREE.HemisphereLight(0xfff3e0, 0x3a2a22, 1.25));
+  const hemi = new THREE.HemisphereLight(0xfff3e0, 0x3a2a22, 1.0); scene.add(hemi);
   const sun = new THREE.DirectionalLight(0xfff0dc, 2.4);
   sun.position.set(6, 22, 14); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
   Object.assign(sun.shadow.camera, {left:-20, right:20, top:12, bottom:-12, near:1, far:60}); sun.shadow.bias = -.0004;
@@ -46,6 +103,8 @@ export function mount(host, svg, opts = {}){
 
   /* ---------- the guitar ---------- */
   const guitar = new THREE.Group(); scene.add(guitar);
+  const wood = new THREE.Group(), neon = new THREE.Group(); guitar.add(wood, neon);   // parts that belong to one look only
+  const calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const rosewood = new THREE.MeshStandardMaterial({map:woodTexture('#3a2318', '#160a05', 1024, 128, 90, 1.5), roughness:.62});
   rosewood.map.repeat.set(1 / 20, 1 / 3);
   const mahog = new THREE.MeshStandardMaterial({map:woodTexture('#7b4a2a', '#3a1d0d', 1024, 128, 80, 2), roughness:.45, metalness:.02});
@@ -62,16 +121,16 @@ export function mount(host, svg, opts = {}){
   const fbEnd = posF(FRETS) + .35, fbShape = new THREE.Shape();
   fbShape.moveTo(-.06, -boardW(0) / 2); fbShape.lineTo(fbEnd, -boardW(fbEnd) / 2); fbShape.lineTo(fbEnd, boardW(fbEnd) / 2); fbShape.lineTo(-.06, boardW(0) / 2); fbShape.closePath();
   const fbGeo = new THREE.ExtrudeGeometry(fbShape, {depth:.24, bevelEnabled:false}); fbGeo.rotateX(-Math.PI / 2); fbGeo.translate(0, -.24, 0);
-  guitar.add(shadowy(new THREE.Mesh(fbGeo, rosewood)));
+  const board = shadowy(new THREE.Mesh(fbGeo, rosewood)); guitar.add(board);
 
   // neck: half-round back under the fretboard, up to where it meets the body
   const joint = posF(14), neckGeo = new THREE.CylinderGeometry(1, 1, 1, 32, 1, false, 0, Math.PI);
   const neck = shadowy(new THREE.Mesh(neckGeo, mahog));
   neck.rotation.z = -Math.PI / 2; neck.scale.set(.85, joint + 1, .93 * W); neck.position.set((joint - 1) / 2, -.24, 0); guitar.add(neck);
-  const heel = shadowy(new THREE.Mesh(new THREE.BoxGeometry(1.6, 2.6, 1.9 * W), mahog)); heel.position.set(joint - .2, -1.5, 0); guitar.add(heel);
+  const heel = shadowy(new THREE.Mesh(new THREE.BoxGeometry(1.6, 2.6, 1.9 * W), mahog)); heel.position.set(joint - .2, -1.5, 0); wood.add(heel);
 
   // headstock, angled back from the nut, with six tuners
-  const head = new THREE.Group(); head.position.set(-.1, -.24, 0); head.rotation.z = .23; guitar.add(head);
+  const head = new THREE.Group(); head.position.set(-.1, -.24, 0); head.rotation.z = .23; wood.add(head);
   const hsShape = new THREE.Shape(); hsShape.moveTo(0, -1.0 * W); hsShape.lineTo(-6.6, -2.1); hsShape.quadraticCurveTo(-7.5, 0, -6.6, 2.1); hsShape.lineTo(0, 1.0 * W); hsShape.closePath();
   const hsGeo = new THREE.ExtrudeGeometry(hsShape, {depth:.55, bevelEnabled:true, bevelSize:.06, bevelThickness:.06, bevelSegments:2});
   hsGeo.rotateX(-Math.PI / 2); hsGeo.translate(0, -.55, 0);
@@ -90,8 +149,8 @@ export function mount(host, svg, opts = {}){
     fr.position.set(x, .035, 0); guitar.add(fr);
   }
   const dotGeo = new THREE.CircleGeometry(.15, 24); dotGeo.rotateX(-Math.PI / 2);
-  [3, 5, 7, 9, 15, 17, 19].forEach(f => { const d = new THREE.Mesh(dotGeo, pearl); d.position.set(noteX(f), .003, 0); guitar.add(d); });
-  [-.7, .7].forEach(z => { const d = new THREE.Mesh(dotGeo, pearl); d.position.set(noteX(12), .003, z); guitar.add(d); });
+  [3, 5, 7, 9, 15, 17, 19].forEach(f => { const d = new THREE.Mesh(dotGeo, pearl); d.position.set(noteX(f), .003, 0); wood.add(d); });
+  [-.7, .7].forEach(z => { const d = new THREE.Mesh(dotGeo, pearl); d.position.set(noteX(12), .003, z); wood.add(d); });
 
   // body: a dreadnought outline with a sound hole, spruce top and mahogany sides
   const bx0 = joint - .7, body = new THREE.Shape(), pts = [
@@ -102,25 +161,25 @@ export function mount(host, svg, opts = {}){
   const holeX = posF(FRETS) + 2.6, holeR = 2.0, hole = new THREE.Path(); hole.absarc(holeX, 0, holeR, 0, Math.PI * 2, true); body.holes.push(hole);
   const depth = 4.1, bodyGeo = new THREE.ExtrudeGeometry(body, {depth, bevelEnabled:true, bevelSize:.12, bevelThickness:.12, bevelSegments:3, curveSegments:48});
   bodyGeo.rotateX(-Math.PI / 2); bodyGeo.translate(0, -.36 - depth, 0);
-  guitar.add(shadowy(new THREE.Mesh(bodyGeo, [spruce, mahog])));
+  wood.add(shadowy(new THREE.Mesh(bodyGeo, [spruce, mahog])));
   const cavity = new THREE.Mesh(new THREE.CylinderGeometry(holeR + .05, holeR + .05, depth - .3, 40, 1, true), new THREE.MeshStandardMaterial({color:0x24180f, roughness:1, side:THREE.BackSide}));
-  cavity.position.set(holeX, -.36 - depth / 2 - .1, 0); guitar.add(cavity);
+  cavity.position.set(holeX, -.36 - depth / 2 - .1, 0); wood.add(cavity);
   const floorIn = new THREE.Mesh(new THREE.CircleGeometry(holeR + .05, 40), new THREE.MeshBasicMaterial({color:0x140c07}));
-  floorIn.rotation.x = -Math.PI / 2; floorIn.position.set(holeX, -.36 - depth + .2, 0); guitar.add(floorIn);
+  floorIn.rotation.x = -Math.PI / 2; floorIn.position.set(holeX, -.36 - depth + .2, 0); wood.add(floorIn);
   const rosette = new THREE.Mesh(new THREE.RingGeometry(holeR + .08, holeR + .45, 64), new THREE.MeshStandardMaterial({color:0x3a2a1c, roughness:.4}));
-  rosette.rotation.x = -Math.PI / 2; rosette.position.set(holeX, -.355 + .13, 0); guitar.add(rosette);
+  rosette.rotation.x = -Math.PI / 2; rosette.position.set(holeX, -.355 + .13, 0); wood.add(rosette);
   const rosette2 = new THREE.Mesh(new THREE.RingGeometry(holeR + .2, holeR + .3, 64), pearl);
-  rosette2.rotation.x = -Math.PI / 2; rosette2.position.set(holeX, -.35 + .131, 0); guitar.add(rosette2);
+  rosette2.rotation.x = -Math.PI / 2; rosette2.position.set(holeX, -.35 + .131, 0); wood.add(rosette2);
 
   // bridge, saddle and pins
   const top = -.36 + .12;
-  const bridge = shadowy(new THREE.Mesh(new THREE.BoxGeometry(1.2, .28, 6.6), ebony)); bridge.position.set(L + .35, top + .14, 0); guitar.add(bridge);
-  const saddle = shadowy(new THREE.Mesh(new THREE.BoxGeometry(.12, .2, span(L) + .6), bone)); saddle.position.set(L, top + .36, 0); guitar.add(saddle);
-  for (let s = 0; s < 6; s++){ const pin = shadowy(new THREE.Mesh(new THREE.CylinderGeometry(.09, .09, .14, 14), bone)); pin.position.set(L + .6, top + .32, strZ(s, L)); guitar.add(pin); }
+  const bridge = shadowy(new THREE.Mesh(new THREE.BoxGeometry(1.2, .28, 6.6), ebony)); bridge.position.set(L + .35, top + .14, 0); wood.add(bridge);
+  const saddle = shadowy(new THREE.Mesh(new THREE.BoxGeometry(.12, .2, span(L) + .6), bone)); saddle.position.set(L, top + .36, 0); wood.add(saddle);
+  for (let s = 0; s < 6; s++){ const pin = shadowy(new THREE.Mesh(new THREE.CylinderGeometry(.09, .09, .14, 14), bone)); pin.position.set(L + .6, top + .32, strZ(s, L)); wood.add(pin); }
 
   // strings: wound bronze for the low four, plain steel for the top two; they can vibrate
   const bronze = new THREE.MeshStandardMaterial({color:0xc9a06a, metalness:.9, roughness:.35});
-  const strings = [];
+  const strings = [], bolts = [], halos = [], poles = [];
   for (let s = 0; s < 6; s++){
     const r = [.032, .027, .022, .018, .012, .010][s], x0 = -.6, x1 = L + .55, segs = 96;
     const geo = new THREE.CylinderGeometry(r, r, 1, 6, segs, true); geo.rotateZ(-Math.PI / 2); geo.translate(.5, 0, 0);
@@ -134,6 +193,70 @@ export function mount(host, svg, opts = {}){
     }
     geo.attributes.position.needsUpdate = true; geo.computeVertexNormals();
     strings.push({mesh, geo, path:pos.slice(), x0, x1, amp:0, start:0, from:0});
+  }
+
+  buildNeon();
+  /* ---------- the futuristic look: a carved carbon body with light in its seams, no headstock, lit frets ---------- */
+  function carbonTexture(){
+    const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
+    for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++){ const k = (x + y) % 4 < 2; g.fillStyle = k ? '#1c2536' : '#33405a'; g.fillRect(x * 8, y * 8, 8, 8); g.fillStyle = 'rgba(255,255,255,.035)'; g.fillRect(x * 8, y * 8 + (k ? 0 : 4), 8, 2); }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1.4, 1.4); t.anisotropy = 8; return t;
+  }
+  function buildNeon(){
+    const carbon = new THREE.MeshPhysicalMaterial({map:carbonTexture(), color:0xffffff, metalness:.55, roughness:.32, clearcoat:1, clearcoatRoughness:.12});
+    const alloy = new THREE.MeshStandardMaterial({color:0x8792a6, metalness:1, roughness:.22});
+    const dark = new THREE.MeshStandardMaterial({color:0x0a0d14, metalness:.8, roughness:.35});
+    const glow = c => new THREE.MeshBasicMaterial({color:new THREE.Color(c), toneMapped:false});
+    // body: two swept horns, a cut waist and a split tail
+    const b = joint - 1.2, P = [[b, 1.5], [b - 2.6, 4.7], [b - 1.9, 5.5], [b + 2.6, 4.75], [b + 5.6, 3.9], [b + 9.6, 5.6], [b + 14.6, 6.9], [b + 15.4, 6.2], [b + 12.9, 1.3], [b + 13.2, 0],
+      [b + 12.9, -1.3], [b + 14.2, -5.6], [b + 13.2, -6.2], [b + 8.8, -5.1], [b + 5.2, -3.7], [b + 2.4, -4.3], [b - 1.2, -4.7], [b - 1.5, -4.0], [b, -1.5]];
+    const sh = new THREE.Shape(); P.forEach((p, i) => i ? sh.lineTo(p[0], p[1]) : sh.moveTo(p[0], p[1])); sh.closePath();
+    [[[b + 8.4, 4.1], [b + 12.9, 5.5], [b + 11.3, 2.9]], [[b + 8.2, -3.8], [b + 12.4, -4.9], [b + 11.1, -2.8]]].forEach(tri => {
+      const h = new THREE.Path(); tri.forEach((p, i) => i ? h.lineTo(p[0], p[1]) : h.moveTo(p[0], p[1])); h.closePath(); sh.holes.push(h); });
+    const geo = new THREE.ExtrudeGeometry(sh, {depth:1.25, bevelEnabled:true, bevelSize:.3, bevelThickness:.28, bevelSegments:4}); geo.rotateX(-Math.PI / 2); geo.translate(0, -1.95, 0);
+    neon.add(shadowy(new THREE.Mesh(geo, [carbon, alloy])));
+    // light running in the seams: a tube just under the top edge, with a wide soft glow round it
+    const seam = (pts, c, y, k = 1) => {
+      const path = new THREE.CurvePath(), v = pts.map(p => new THREE.Vector3(p[0], y, -p[1]));
+      v.forEach((q, i) => path.add(new THREE.LineCurve3(q, v[(i + 1) % v.length])));
+      neon.add(new THREE.Mesh(new THREE.TubeGeometry(path, pts.length * 10, .045 * k, 6, true), glow(c)));
+      const halo = new THREE.Mesh(new THREE.TubeGeometry(path, pts.length * 10, .17 * k, 8, true), new THREE.MeshBasicMaterial({color:c, transparent:true, opacity:.24, blending:THREE.AdditiveBlending, depthWrite:false, toneMapped:false}));
+      neon.add(halo); halos.push(halo);
+    };
+    const inset = P.map(([x, z]) => [b + 6.6 + (x - b - 6.6) * .9, z * .87]);
+    seam(inset, '#18d0ff', -.39); seam([[b + 8.4, 4.1], [b + 12.9, 5.5], [b + 11.3, 2.9]], '#ff3d9a', -.6, .9); seam([[b + 8.2, -3.8], [b + 12.4, -4.9], [b + 11.1, -2.8]], '#ff3d9a', -.6, .9);
+    // pickups with glowing poles, a slab bridge, and two dials
+    [posF(FRETS) + 1.25, L - 1.9].forEach((x, i) => {
+      const pk = shadowy(new THREE.Mesh(new THREE.BoxGeometry(1.05, .32, 4.2), dark)); pk.position.set(x, -.22, 0); neon.add(pk);
+      for (let s = 0; s < 6; s++){ const d = new THREE.Mesh(new THREE.CylinderGeometry(.1, .1, .05, 14), glow(BOLT_COLORS[s])); d.position.set(x, -.04, strZ(s, x)); neon.add(d); poles.push(d); d.userData.s = s; }
+    });
+    const br = shadowy(new THREE.Mesh(new THREE.BoxGeometry(1.7, .5, 4.5), alloy)); br.position.set(L + .5, -.1, 0); neon.add(br);
+    for (let s = 0; s < 6; s++){ const sd = shadowy(new THREE.Mesh(new THREE.BoxGeometry(.7, .22, .42), dark)); sd.position.set(L + .1, .2, strZ(s, L)); neon.add(sd); }
+    [[L + 1.2, 3.6], [L - 1.1, 3.9]].forEach(([x, z]) => { const k = shadowy(new THREE.Mesh(new THREE.CylinderGeometry(.42, .48, .42, 28), alloy)); k.position.set(x, -.22, z); neon.add(k);
+      const r = new THREE.Mesh(new THREE.TorusGeometry(.56, .035, 8, 40), glow('#18d0ff')); r.rotation.x = Math.PI / 2; r.position.set(x, -.38, z); neon.add(r); });
+    // headless neck end: a machined block that clamps the strings
+    const hb = shadowy(new THREE.Mesh(new THREE.BoxGeometry(1.5, .75, boardW(0) + .25), alloy)); hb.position.set(-.98, -.42, 0); neon.add(hb);
+    const hl = new THREE.Mesh(new THREE.BoxGeometry(.06, .06, boardW(0) + .27), glow('#ff3d9a')); hl.position.set(-1.45, -.03, 0); neon.add(hl);
+    // lit inlays and side rails along the fretboard
+    const bar = (f, c, z, w) => { const m = new THREE.Mesh(new THREE.BoxGeometry(.12, .012, w), glow(c)); m.position.set(noteX(f), .006, z); neon.add(m); };
+    [3, 5, 7, 9, 15, 17, 19].forEach(f => bar(f, '#18d0ff', 0, .85)); bar(12, '#ff3d9a', -.62, .8); bar(12, '#ff3d9a', .62, .8);
+    [-1, 1].forEach(k => { const a = new THREE.Vector3(-.06, -.12, k * boardW(0) / 2), e = new THREE.Vector3(fbEnd, -.12, k * boardW(fbEnd) / 2), c = new THREE.LineCurve3(a, e);
+      neon.add(new THREE.Mesh(new THREE.TubeGeometry(c, 2, .03, 6), glow('#7a5cff'))); });
+    // electricity on every string
+    for (let s = 0; s < 6; s++){ const m = boltStrip(-.3, L, x => strY(x), x => strZ(s, Math.max(0, x)), 40, BOLT_COLORS[s], .42, s + 1); neon.add(m); bolts.push(m); }
+  }
+  let skinNow = '';
+  const envs = {}, fbDark = new THREE.MeshPhysicalMaterial({color:0x0b0e15, metalness:.3, roughness:.3, clearcoat:.8, clearcoatRoughness:.25});
+  const neckDark = new THREE.MeshStandardMaterial({color:0x232a38, metalness:.9, roughness:.3}), steel = new THREE.MeshStandardMaterial({color:0xdfe8f5, metalness:1, roughness:.15});
+  function setSkin(name){
+    const n = name !== 'classic'; name = n ? 'neon' : 'classic'; if (name === skinNow) return; skinNow = name;
+    wood.visible = !n; neon.visible = n;
+    board.material = n ? fbDark : rosewood; neck.material = n ? neckDark : mahog;
+    strings.forEach((st, s) => { st.mesh.material = n ? steel : s < 4 ? bronze : nickel; st.mesh.castShadow = !n; });
+    scene.environment = envs[name] || (envs[name] = studioEnv(renderer, n)); scene.environmentIntensity = n ? 1.5 : .45;
+    hemi.intensity = n ? .35 : 1.0; hemi.color.set(n ? 0x9cc8ff : 0xfff3e0); hemi.groundColor.set(n ? 0x24123c : 0x3a2a22);
+    sun.intensity = n ? 1.1 : 2.2; sun.color.set(n ? 0xcfe4ff : 0xfff0dc); rim.intensity = n ? 2.2 : .7; rim.color.set(n ? 0xb04dff : 0xbfd8ff);
+    floor.visible = !n; host.classList.toggle('neon', n); texCache.clear(); sync();
   }
 
   // capo bar (shown when the capo is on)
@@ -152,8 +275,9 @@ export function mount(host, svg, opts = {}){
   function markerTex(kind, label, ring){
     const key = kind + '|' + label + '|' + ring; if (texCache.has(key)) return texCache.get(key);
     const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
-    const fill = {root:'#e29a24', note:'#f6efdf', shape:'#2f6489', shapeRoot:'#1d3f57', mute:'rgba(0,0,0,0)'}[kind];
-    const ink = {root:'#1d1100', note:'#2a2118', shape:'#ffffff', shapeRoot:'#ffd38a', mute:'#e8e2d6'}[kind];
+    const N = skinNow === 'neon';
+    const fill = (N ? {root:'#ffb02e', note:'#e9f7ff', shape:'#0c6f9c', shapeRoot:'#0a3f5e', mute:'rgba(0,0,0,0)'} : {root:'#e29a24', note:'#f6efdf', shape:'#2f6489', shapeRoot:'#1d3f57', mute:'rgba(0,0,0,0)'})[kind];
+    const ink = (N ? {root:'#1d1100', note:'#06202e', shape:'#ffffff', shapeRoot:'#ffd38a', mute:'#ff7ab8'} : {root:'#1d1100', note:'#2a2118', shape:'#ffffff', shapeRoot:'#ffd38a', mute:'#e8e2d6'})[kind];
     if (ring){ g.beginPath(); g.arc(64, 64, 58, 0, Math.PI * 2); g.fillStyle = '#1fb8cc'; g.fill(); }
     if (kind !== 'mute'){
       g.beginPath(); g.arc(64, 64, ring ? 46 : 54, 0, Math.PI * 2); g.fillStyle = fill; g.fill();
@@ -208,7 +332,7 @@ export function mount(host, svg, opts = {}){
   /* ---------- hits: pulse the marker and set the string ringing ---------- */
   function hit(d){
     const sp = live.get(d.s + ',' + d.f); if (sp) sp.userData.pulse = 1;
-    const st = strings[d.s]; if (st){ st.amp = .09; st.start = performance.now(); st.from = d.f > 0 ? posF(d.f) : -.1; }
+    const st = strings[d.s]; if (st){ st.amp = .09; st.start = performance.now(); st.from = d.f > 0 ? posF(d.f) : -.1; if (bolts[d.s]) bolts[d.s].material.uniforms.from.value = st.from + .3; }
     wake();
   }
 
@@ -264,8 +388,8 @@ export function mount(host, svg, opts = {}){
   }
 
   /* ---------- drawing: only while something moves ---------- */
-  let raf = 0, visible = true;
-  function wake(){ if (!raf && visible) raf = requestAnimationFrame(frame); }
+  let raf = 0, visible = true, lastDraw = 0;
+  function wake(){ if (!raf && visible && !paused) raf = requestAnimationFrame(frame); }
   function frame(now){
     raf = 0; let busy = false;
     if (goalX != null && Math.abs(cam.tx - goalX) > .01){ cam.tx += (goalX - cam.tx) * .14; aimCamera(); busy = true; }
@@ -284,10 +408,17 @@ export function mount(host, svg, opts = {}){
       const u = m.userData; if (!u.pulse) return;
       u.pulse = Math.max(0, u.pulse - .05); m.scale.setScalar(pxScale * zoomK * u.base * (1 + .6 * u.pulse)); if (u.pulse) busy = true;
     });
-    renderer.render(scene, camera);
+    if (skinNow === 'neon'){
+      // the current never quite stops: a quiet hum at half the frame rate, full speed while a string rings
+      bolts.forEach((m, s) => { const st = strings[s], t = st.amp ? (now - st.start) / 1000 : 9; m.material.uniforms.width.value = .42 * Math.max(1, Math.min(2.2, cam.r / 22)); m.material.uniforms.time.value = calm ? 1 : now / 1000 % 600; m.material.uniforms.energy.value = calm ? 0 : Math.max(.13 + .05 * Math.sin(now / 700 + s * 2), Math.exp(-t * 1.1)); });
+      poles.forEach(d => { const e = bolts[d.userData.s].material.uniforms.energy.value; d.scale.setScalar(1 + e * .5); });
+      const br = calm ? .24 : .2 + .06 * Math.sin(now / 900); halos.forEach(h => { h.material.opacity = br; });
+      if (!calm && !busy){ if (now - lastDraw < 30){ wake(); return; } busy = true; }
+    }
+    lastDraw = now; renderer.render(scene, camera);
     if (busy) wake();
   }
-  let camNeck = true;
+  let camNeck = true, paused = false;
   function resize(){
     const w = host.clientWidth, h = Math.round(opts.height ? opts.height(w) : Math.max(260, Math.min(520, w * .56)));
     renderer.setSize(w, h, false); canvas.style.width = w + 'px'; canvas.style.height = h + 'px';
@@ -303,10 +434,12 @@ export function mount(host, svg, opts = {}){
 
   const onBoard = e => sync(e.detail), onHit = e => hit(e.detail);
   if (opts.listen !== false){ document.addEventListener('rl:board', onBoard); document.addEventListener('rl:hit', onHit); }
-  resize(); sync();
+  resize(); setSkin(opts.skin || (() => { try { return JSON.parse(localStorage.getItem('osb:skin') || '"neon"'); } catch (e) { return 'neon'; } })());
+  const onSkin = e => { if (!opts.skin) setSkin(e.detail); }; document.addEventListener('osb:skin', onSkin);
 
   return {
-    sync,
+    sync, skin:setSkin, resize,
+    pause(p){ paused = p; if (!p) wake(); },
     view(name){ camNeck = name !== 'guitar'; if (camNeck) fitNeck(); Object.assign(cam, VIEWS[name] || VIEWS.neck); aimCamera(); wake(); },
     setCapo(c){ capoNow = c; sync(); },
     hit,
