@@ -1,7 +1,7 @@
 /* Open Mic Songbook app. Everything the person adds (lyrics, ticks, settings, recordings) stays on this device. */
 (function () {
   'use strict';
-  var APP_VERSION = '1.27.0';
+  var APP_VERSION = '1.28.0';
 
   /* ---------- small helpers ---------- */
   function $(id) { return document.getElementById(id); }
@@ -1826,6 +1826,7 @@
     if (st.keep) stDone(nx);
     if (view === 'play') { pl.barI = -1; plPaintGo(); }
     if (finished && window.OSBLog) window.OSBLog.act('along');
+    if (finished) document.dispatchEvent(new CustomEvent('osb:ended'));
   }
   function paUiStart(list, stage) {
     pa.on = true; paPaint();
@@ -1846,8 +1847,18 @@
     $('paNote').textContent = ok ? '' : 'This song has no chord chart yet, so there is nothing to play along with.';
     pa.on = false; pa.track = false; paPaint(); paLoopLabel(); paTrackInfo();
   }
+  /* Easy chords: friendlier shapes that still fit the recording (no slashes or sevenths, no barres where an open cousin works) */
+  var EASYMAP = { F: 'Fmaj7', Bm: 'Bm7', 'F#m': 'F#m7', Gbm: 'F#m7', B: 'B7' };
+  function easyOn() { return !!store.get(sk('easy'), false); }
+  function easyName(name) {
+    var base = name.split('/')[0], c = parseChord(base); if (!c) return name;
+    var root = /^[A-G][#b]?/.exec(base)[0], minor = /^m(?!aj)/.test(c.q), tri = root + (minor ? 'm' : '');
+    if (/dim|aug|sus|\+/.test(c.q)) return base;
+    if (EASYMAP[tri] && OPEN[EASYMAP[tri]]) return EASYMAP[tri];
+    return shapeFor(tri) ? tri : base;
+  }
   function paShape(deg) {
-    var name = chordFromDeg(deg, shapeKey()), d = svgFor(name);
+    var name = chordFromDeg(deg, shapeKey()), d; if (easyOn()) name = easyName(name); d = svgFor(name);
     return { name: name, svg: d ? d.svg : '' };
   }
   function paShow(i) {
@@ -2676,7 +2687,7 @@
       svg += '<rect class="' + (lvl ? 'l' + lvl : '') + (key === today ? ' today' : '') + (future ? ' future' : '') + '" x="' + (w * 27) + '" y="' + (r * 27) + '" width="23" height="23" rx="5"><title>' + esc(tip) + '</title></rect>';
     }
     $('plHeat').innerHTML = svg + '</svg>';
-    var names = { changes: ['chord change', 'chord changes'], trainer: ['fretboard answer', 'fretboard answers'], take: ['take', 'takes'], along: ['play-along', 'play-alongs'], checker: ['riff check', 'riff checks'], chord: ['chord check', 'chord checks'], tuner: ['tune-up', 'tune-ups'] }, parts = Object.keys(acts).filter(function (x) { return names[x]; }).map(function (x) { return acts[x] + ' ' + names[x][acts[x] === 1 ? 0 : 1]; });
+    var names = { changes: ['chord change', 'chord changes'], trainer: ['fretboard answer', 'fretboard answers'], take: ['take', 'takes'], along: ['play-along', 'play-alongs'], checker: ['riff check', 'riff checks'], chord: ['chord check', 'chord checks'], tuner: ['tune-up', 'tune-ups'], coach: ['coach session', 'coach sessions'], riff: ['riff learned', 'riffs learned'] }, parts = Object.keys(acts).filter(function (x) { return names[x]; }).map(function (x) { return acts[x] + ' ' + names[x][acts[x] === 1 ? 0 : 1]; });
     $('plSummary').textContent = 'This week: ' + weekDays + ' day' + (weekDays === 1 ? '' : 's') + ' practised' + (parts.length ? ', ' + parts.join(', ') : '') + '. Tick a plan item yourself if you did it away from the app.';
   }
   function plClock() { var s = Math.floor((Date.now() - plT.t0) / 1000); $('plClock').textContent = Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
@@ -2917,7 +2928,7 @@
   }
   /* paint one moment of the song: g is the bar (fractional), -1 before the first chord */
   function plShowBar(b, frac, note) {
-    var bars = pl.bars;
+    var bars = pl.bars; pl.at = { b: b, frac: frac, note: note || '' };
     if (b !== pl.bar) {
       pl.bar = b;
       var cur = bars[b], first = bars[0];
@@ -2989,12 +3000,13 @@
       } else {
         var cur = ms[k], nx = ms[k + 1], span = nx ? nx.t - cur.t : (k > 0 ? cur.t - ms[k - 1].t : 2);
         var pos = cur.g + (nx ? (nx.g - cur.g) * Math.min(1, (t - cur.t) / Math.max(0.05, span)) : Math.min(0.999, (t - cur.t) / Math.max(0.3, span)));
+        pl.barMs = nx ? span / Math.max(0.05, nx.g - cur.g) / plCurRate() * 1000 : pl.barMs;
         var b = Math.min(pl.bars.length - 1, Math.floor(pos)); plShowBar(b, pos - b, note);
       }
       if (!plSeeking) { $('plSeek').value = d ? Math.round(t / d * 1000) : 0; $('plTime').textContent = fmtDur(t) + ' / ' + fmtDur(d); }
       plPaintGo();
     } else if (pa.on && !pa.track && pl.barI >= 0 && pa.list[pl.barI]) {
-      var bar = pa.list[pl.barI], dur = pl.beats * 60 / (pa.bpm || song.bpm || 90) * 1000;
+      var bar = pa.list[pl.barI], dur = pl.beats * 60 / (pa.bpm || song.bpm || 90) * 1000; pl.barMs = dur;
       plShowBar(bar.g, Math.min(0.999, (now - pl.barAt) / dur));
     }
     pl.raf = requestAnimationFrame(plFrame);
@@ -3348,8 +3360,43 @@
     });
   }
 
+  /* ---------- what the lesson, coach, stage and studio modules can see and do ---------- */
+  function plIsOn() { return pl.mode === 'track' ? !!(plTrackReady() && plTrackReady().playing()) : pa.on; }
+  function unitText(u) { return u ? u.els[u.els.length - 1].textContent.trim() : ''; }
+  window.OSBApp = {
+    song: function () { return song; }, songs: function () { return SONGS; }, key: function () { return state.key; }, capo: function () { return state.capo; }, store: store, sk: sk, esc: esc, fmtDur: fmtDur, toast: toast,
+    ctx: getCtx, audioSession: audioSession, wakeOn: wakeOn, wakeOff: wakeOff, setView: setView, decode: decodeAudio, takesFor: takesFor, getTake: getTake, putTake: putTake, newId: newId, renderTakes: renderTakes, askPersist: askPersist,
+    bars: paBars, shape: paShape, shapeFor: shapeFor, svgFor: svgFor, parseChord: parseChord, board: plBoardFor, checkChord: function (n) { setView('chart'); $('ckPanel').scrollIntoView({ block: 'center' }); ckRun(n); },
+    chordName: function (deg, capo) { return chordFromDeg(deg, ((state.key - capo) % 12 + 12) % 12); },
+    setCapo: function (c) { state.capo = c; store.set(sk('capo'), c); $('capoSel').value = String(c); renderMap(); renderShapes(); tellRiffs(); if (pl.g3d) pl.g3d.setCapo(c); },
+    easy: easyOn, easyName: easyName, setEasy: function (v) { store.set(sk('easy'), !!v); if (view === 'play') plRender(); },
+    pos: function () { return { on: plIsOn(), b: pl.at ? pl.at.b : -1, frac: pl.at ? pl.at.frac : 0, note: pl.at ? pl.at.note : '', beats: pl.beats, barMs: pl.barMs || pl.beats * 60000 / (song.bpm || 90), mode: pl.mode, total: pl.bars.length }; },
+    lyric: function () { return { cur: unitText(pl.units[pl.unit]), next: unitText(pl.units[pl.unit + 1]) }; },
+    play: function (o) {   // o: {from:'all'|section, loop, speed}
+      setView('play'); if (plIsOn()) { if (pl.mode === 'track') plTrackReady().pause(); else paStop(); }
+      if (o) { if (o.from != null) $('plFrom').value = String(o.from); if (o.loop != null) $('plLoop').checked = o.loop; if (o.speed) { plEnsureOpt($('plSpeed'), o.speed); plApplySpeed(o.speed); plEnsureOpt($('plSpeed'), o.speed); } }
+      if (pl.mode === 'track') plStartTrack(true); else plStartBand();
+    },
+    drill: function (a, b) {
+      setView('prep'); $('cdSection').open = true; if (cd.on) cdEnd(false);
+      [['cdA', a], ['cdB', b]].forEach(function (p) { var s = $(p[0]); if (![].some.call(s.options, function (o) { return o.value === p[1]; })) s.add(new Option(p[1], p[1])); s.value = p[1]; });
+      cdBest(); setTimeout(function () { $('cdSection').scrollIntoView({ block: 'start' }); }, 60);
+    },
+    toggle: function () { $('plGo').click(); }, restart: function () { $('plRestart').click(); },
+    stop: function () { if (!plIsOn()) return; if (pl.mode === 'track') plTrackReady().pause(); else paStop(); },
+    useBand: function () { var b = $('plMode').querySelector('[data-m=band]'); if (pl.mode === 'band') return false; b.click(); return true; },
+    useTrack: function () { var b = $('plMode').querySelector('[data-m=track]'); if (!b.disabled) b.click(); }
+  };
+
   /* ---------- start ---------- */
   if (!song) { $('songTitle').textContent = 'No songs yet'; return; }
   setSong(store.get('song', song.id));
   setView(view);
+  document.dispatchEvent(new CustomEvent('osb:ready'));
+  $('goLearn').addEventListener('click', function () { window.Learn.open(); }); $('goCoach').addEventListener('click', function () { window.Coach.open(); });
+  $('goStage').addEventListener('click', function () { window.Stage.open(); }); $('goStudio').addEventListener('click', function () { window.Studio.open(); });
+  $('rl-learn').addEventListener('click', function () { window.Learn.riff(window.RiffLab.riff()); });
+  function paintSkin() { var n = store.get('skin', 'neon') !== 'classic'; document.querySelectorAll('[data-skin]').forEach(function (b) { b.textContent = n ? 'Wooden guitar' : 'Electric guitar'; }); }
+  document.querySelectorAll('[data-skin]').forEach(function (b) { b.addEventListener('click', function () { var s = store.get('skin', 'neon') === 'classic' ? 'neon' : 'classic'; store.set('skin', s); paintSkin(); document.dispatchEvent(new CustomEvent('osb:skin', { detail: s })); }); });
+  paintSkin();
 })();

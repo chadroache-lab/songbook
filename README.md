@@ -5,6 +5,11 @@ A small practice app for learning songs to play at open mic nights. It installs 
 For each song it shows:
 
 - **Play:** the page for playing a song through. The current and next chord, beat dots, your lyrics with their chords lighting up line by line, and a 3D guitar showing each chord shape, all driven by one clock. With a backing track whose chords you have marked, that clock is the track's own playing position, so pausing, seeking, a YouTube ad or a speed change keeps everything in step. Without one, the app band plays. Speed (0.5× to 1×), From and Loop apply to all of it.
+- **Learn it** (`learn.js`, from Play): breaks the open song into its chords, its hardest changes (ranked by finger movement), its distinct parts at four speeds, and the whole song, and suggests a capo when it makes the shapes easier. Riffs › **Teach me note by note** waits for each note through the microphone.
+- **Coach me** (`coach.js`, from Play): listens while you play and compares every bar with the chart (chord heard, how late each change settles, how steady the strums are), then gives up to three rule-based tips with drills. **Watch my hands** uses MediaPipe hand landmarks on the device.
+- **Go on stage** (`stage.js`, `stage3d.js`, from Play): a real-time 3D club, arena or festival that follows the song clock, with a prompter, synthesised crowd and your camera on the video wall.
+- **Studio** (`studio.js`, from Play): multitrack recording and mixing per song, with the app's band as tracks, EQ, compression, reverb, echo and amp drive per track, and WAV export. Tracks live in their own IndexedDB database and are not part of the backup file.
+- **3D guitar looks:** an electric with glowing strings, or the wooden acoustic. The button under the guitar switches.
 - **Song:** (was Chart and Lyrics) key and capo selector, a **Play along** that plays the whole song's chords with the next chord shown ahead (tap **Stage view with lyrics** for a full-screen version with big chords, beat dots and your saved lyrics scrolling along with the song; choose **Full song** from the top, or start from any section, with an optional loop of the whole song or one section), a **chord change drill**, a **Check** button under each chord diagram that listens to your strum, a **Find my key** tool that measures your vocal range, suggests the best key and capo for each song, and can listen to a record and name its key, a song map in chords and Nashville numbers, strum patterns that light up with the metronome, chord diagrams and a metronome.
 - **Song, lyrics card:** a **Memorize** mode that hides some of the words, a **Follow line** mode that keeps the line you are reading bright, and paste your own lyrics and chords. Chords in `[C]` brackets or on their own line above the words are both recognized and moved to your key and capo. Includes auto-scroll and a Stage view for performing.
 - **Practice:** (was Prep) a **timing report** for each take (where you rush or drag, with two charts), load a backing track for each song, either an audio file you own (stored on the phone, plays offline) or a YouTube link. Slow it to 0.75× or 0.85×, loop a section, use a **speed ladder** that speeds the loop up each time round, and have it start when you record. Record a run-through with the phone's microphone, with an optional count-in. Play takes back at slower speed, add notes, and share them.
@@ -30,7 +35,7 @@ For each song it shows:
 
 ## Privacy
 
-Lyrics, notes, ticks and recordings are stored only on the device that made them. Nothing is uploaded. Use **More › Save a backup** for lyrics and settings, and **Share** on each take to keep recordings.
+Lyrics, notes, ticks and recordings are stored only on the device that made them. Nothing is uploaded. Coach me › Watch my hands downloads the MediaPipe hand tracker from jsDelivr and its model from Google the first time; the video itself never leaves the device. Studio tracks are not in the backup, so export mixes you want to keep. Use **More › Save a backup** for lyrics and settings, and **Share** on each take to keep recordings.
 
 ## Adding songs
 

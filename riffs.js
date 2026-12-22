@@ -291,20 +291,31 @@ function loadRecipe(id){
 }
 
 /* ---------- audio ---------- */
-let ctx, master, inst, fxn = null, noise, timer, raf, nextT, barStart, stepI, barI, barN; const queue = [];
+let ctx, master, rhythm, inst, fxn = null, noise, timer, raf, nextT, barStart, stepI, barI, barN; const queue = [];
 let run = null, chk = null;   // run: stop after a set number of bars; chk: the riff checker session
 const hz = m => 440 * Math.pow(2, (m - 69) / 12);
 function ensureCtx(){
   if (!ctx){
     ctx = new (window.AudioContext || window.webkitAudioContext)();
-    master = ctx.createGain(); master.gain.value = state.vol;
-    const comp = ctx.createDynamicsCompressor(); master.connect(comp); comp.connect(ctx.destination);
-    noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
-    const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    buildFx();
+    buildBus(); buildFx();
   }
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
   if (ctx.state === 'suspended') ctx.resume();
+}
+/* the master bus: a gentle smile EQ, a glue compressor, then a fast limiter so loud bars never crackle.
+   Drums and bass have their own bus with a touch of room, so the band sounds like it is in one place. */
+function buildBus(){
+  master = ctx.createGain(); master.gain.value = state.vol;
+  const hp = ctx.createBiquadFilter(), low = ctx.createBiquadFilter(), mud = ctx.createBiquadFilter(), air = ctx.createBiquadFilter(), glue = ctx.createDynamicsCompressor(), make = ctx.createGain(), lim = ctx.createDynamicsCompressor();
+  hp.type = 'highpass'; hp.frequency.value = 32; low.type = 'lowshelf'; low.frequency.value = 95; low.gain.value = 2;
+  mud.type = 'peaking'; mud.frequency.value = 330; mud.Q.value = .8; mud.gain.value = -2; air.type = 'highshelf'; air.frequency.value = 7500; air.gain.value = 2.5;
+  Object.entries({threshold:-20, knee:14, ratio:2.5, attack:.018, release:.16}).forEach(([k, v]) => { glue[k].value = v; });
+  Object.entries({threshold:-3, knee:0, ratio:20, attack:.001, release:.06}).forEach(([k, v]) => { lim[k].value = v; });
+  make.gain.value = .92;
+  [master, hp, low, mud, air, glue, make, lim, ctx.destination].reduce((a, b) => (a.connect(b), b));
+  rhythm = ctx.createGain(); rhythm.connect(master);
+  const send = ctx.createGain(), room = ctx.createConvolver(); send.gain.value = .13; room.buffer = impulse(.45, 5); rhythm.connect(send); send.connect(room); room.connect(master);
+  if (!noise || noise.sampleRate !== ctx.sampleRate){ noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
 }
 /* ---------- effects: chords and riff go through inst -> amp -> cab -> dry + chorus + echo + reverb ---------- */
 function impulse(sec, decay){
@@ -372,19 +383,21 @@ function ksNote(midi){
   if (peak) for (let i = 0; i < len; i++) d[i] /= peak;
   const out = {buf:b, rate:f / (sr / (N + .5))}; ksCache.set(midi, out); return out;
 }
-function pluck(t, midi, dur, vel, bright){
+function pluck(t, midi, dur, vel, bright, pan, out){
   const k = ksNote(midi), src = ctx.createBufferSource(), g = ctx.createGain(), lp = ctx.createBiquadFilter(), body = ctx.createBiquadFilter();
   src.buffer = k.buf; src.playbackRate.value = k.rate;
   lp.type = 'lowpass'; lp.Q.value = .4; lp.frequency.setValueAtTime(Math.min(12000, bright * 2.2), t); lp.frequency.exponentialRampToValueAtTime(Math.max(500, bright * .5), t + Math.max(.2, dur));
   body.type = 'peaking'; body.frequency.value = 210; body.Q.value = 1.1; body.gain.value = 4;   // a little wooden body resonance
   g.gain.setValueAtTime(vel * 1.9, t); g.gain.setTargetAtTime(.0001, t + dur, .06);
-  src.connect(lp); lp.connect(body); body.connect(g); g.connect(inst || master);
+  src.connect(lp); lp.connect(body); body.connect(g); 
+  if (pan && ctx.createStereoPanner){ const p = ctx.createStereoPanner(); p.pan.value = pan; g.connect(p); p.connect(out || inst || master); } else g.connect(out || inst || master);
   src.start(t); src.stop(t + dur + .5);
 }
 /* chord voices. 'guitar' is the original plucked sound; the others are built from simple oscillators. */
 function chordNote(t, midi, dur, vel, bright = 2000){
   const kind = state.sound;
-  if (kind === 'guitar') return pluck(t, midi, dur, vel, bright);
+  // two guitars, one each side and a hair apart, the way a record doubles its rhythm part
+  if (kind === 'guitar'){ const h = .88 + Math.random() * .24; pluck(t + Math.random() * .004, midi, dur, vel * .72 * h, bright * h, -.55); return pluck(t + .009 + Math.random() * .006, midi, dur, vel * .66 * h, bright * 1.15, .55); }
   const f = hz(midi), g = ctx.createGain(), lp = ctx.createBiquadFilter(), end = t + dur;
   lp.type = 'lowpass'; lp.connect(g); g.connect(inst || master);
   const osc = (type, freq, to, gain) => {
@@ -416,30 +429,67 @@ function previewChord(){
   QUAL[c.q].iv.forEach((i, k) => chordNote(ctx.currentTime + .02 + k * .012, base + i, 1.4, .075, 2000));
 }
 function bassNote(t, midi, dur){
-  const g = ctx.createGain(), o = ctx.createOscillator(), o2 = ctx.createOscillator();
-  o.type = 'triangle'; o2.type = 'sine'; o.frequency.value = hz(midi); o2.frequency.value = hz(midi);
-  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.42, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
-  o.connect(g); o2.connect(g); g.connect(master); o.start(t); o2.start(t); o.stop(t + dur + .05); o2.stop(t + dur + .05);
+  const g = ctx.createGain(), o = ctx.createOscillator(), lp = ctx.createBiquadFilter();
+  o.type = 'sine'; o.frequency.value = hz(midi);
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.34, t + .012); g.gain.exponentialRampToValueAtTime(.12, t + dur * .6); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  o.connect(g); g.connect(rhythm); o.start(t); o.stop(t + dur + .05);
+  lp.type = 'lowpass'; lp.frequency.value = 900; lp.connect(rhythm);          // a plucked string on top gives the note its finger
+  pluck(t, midi, dur * .95, .2, 750, 0, lp);
 }
 function kick(t, v = 1){
   const o = ctx.createOscillator(), g = ctx.createGain();
-  o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(42, t + .12);
-  g.gain.setValueAtTime(.9 * v, t); g.gain.exponentialRampToValueAtTime(.0001, t + .22);
-  o.connect(g); g.connect(master); o.start(t); o.stop(t + .25);
+  o.frequency.setValueAtTime(165, t); o.frequency.exponentialRampToValueAtTime(52, t + .06); o.frequency.exponentialRampToValueAtTime(43, t + .28);
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.95 * v, t + .003); g.gain.exponentialRampToValueAtTime(.4 * v, t + .1); g.gain.exponentialRampToValueAtTime(.0001, t + .34);
+  o.connect(g); g.connect(rhythm); o.start(t); o.stop(t + .36);
+  noiseHit(t, 2600, .012, .28 * v);                                          // the beater
+}
+function snare(t, v){
+  [[196, .5, .13], [331, .3, .08]].forEach(([f, k, d]) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(f * 1.15, t); o.frequency.exponentialRampToValueAtTime(f, t + .03);
+    g.gain.setValueAtTime(k * v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g); g.connect(rhythm); o.start(t); o.stop(t + d + .02); });
+  noiseHit(t, 1500, .19, .5 * v); noiseHit(t, 5200, .07, .25 * v);
+}
+function rim(t, v){ const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'triangle'; o.frequency.value = 1720; g.gain.setValueAtTime(.3 * v, t); g.gain.exponentialRampToValueAtTime(.0001, t + .035); o.connect(g); g.connect(rhythm); o.start(t); o.stop(t + .05); noiseHit(t, 3000, .025, .2 * v); }
+/* cymbals: six clashing square waves, the trick the old drum machines used, plus a little air */
+function hat(t, dur, v){
+  const g = ctx.createGain(), hp = ctx.createBiquadFilter(), p = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain(); if (p.pan) p.pan.value = .28;
+  hp.type = 'highpass'; hp.frequency.value = 7800; g.gain.setValueAtTime(v * .22, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  [2, 3, 4.16, 5.43, 6.79, 8.21].forEach(r => { const o = ctx.createOscillator(); o.type = 'square'; o.frequency.value = 40 * r * 13; o.connect(hp); o.start(t); o.stop(t + dur + .02); });
+  hp.connect(g); g.connect(p); p.connect(rhythm); noiseHit(t, 9000, dur * .8, v * .55);
 }
 function noiseHit(t, hp, dur, vel){
   const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
   s.buffer = noise; f.type = 'highpass'; f.frequency.value = hp;
   g.gain.setValueAtTime(vel, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
-  s.connect(f); f.connect(g); g.connect(master); s.start(t); s.stop(t + dur + .02);
+  s.connect(f); f.connect(g); g.connect(rhythm); s.start(t, Math.random() * .5); s.stop(t + dur + .02);
 }
 function stepOffset(step){
   const pulse = 60 / state.bpm;
   if (state.ts === '6/8') return step * pulse / 3;
   return (step >> 1) * pulse + ((step & 1) ? pulse * (state.feel === 'shuffle' ? 2 / 3 : .5) : 0);
 }
+/* Render the band to audio, without playing it. o: {degs, bpm, time, key, parts:{drums,bass,chords}} -> AudioBuffer */
+async function renderBand(o){
+  const ch = (o.degs || []).map(degToChord).filter(Boolean); if (!ch.length) return null;
+  if (state.playing) stopPlay(); ensureCtx();
+  const m = /^(\d+\/\d+)/.exec(o.time || ''), ts = m && TS[m[1]] ? m[1] : '4/4', sr = ctx.sampleRate;
+  const live = {ctx, master, rhythm, inst, fxn, cond}, snap = {ts:state.ts, bpm:state.bpm, style:state.style, key:state.key, loop:state.loop, bars:state.bars, len:state.len, riff:state.riff, vol:state.vol, mix:Object.assign({}, state.mix)};
+  let off;
+  try {
+    state.ts = ts; state.bpm = Math.max(40, Math.min(200, o.bpm | 0 || 90)); if (STYLES.song) state.style = 'song'; if (typeof o.key === 'number') state.key = ((o.key % 12) + 12) % 12;
+    state.loop = false; state.bars = 1; recalcLen(); state.riff = []; state.vol = .8; Object.assign(state.mix, {riff:false}, o.parts);
+    cond = {prog:{ch}, onBar(){}, onEnd(){}};
+    const bd = barDur(); off = new OfflineAudioContext(2, Math.ceil(sr * (bd * ch.length + 1.5)), sr);
+    ctx = off; buildBus(); buildFx();
+    for (let b = 0; b < ch.length; b++) for (let s = 0; s < spb(); s++) playStep(s, b, .005 + b * bd + stepOffset(s), b);
+  } finally {
+    ({ctx, master, rhythm, inst, fxn, cond} = live); Object.assign(state, snap); queue.length = 0;
+  }
+  return off.startRendering();
+}
 const barDur = () => TS[state.ts].beats * 60 / state.bpm;
+let hush = false;   // the coach mutes the band after the count-in, so the microphone hears only you
 function playStep(step, bar, t, barNo){
+  if (hush && cond){ queue.push({t, bar, step, s0:step}); return; }
   if (chk) return checkStep(step, bar, t, barNo);
   const sp = spb(), stl = STYLES[state.style] || STYLES.rock, pat = stl.p[state.ts], dv = stl.dv, c = chordAt(bar);
   if (step >= sp) return;
@@ -449,10 +499,10 @@ function playStep(step, bar, t, barNo){
     const base = 52 + ((c.root - 52) % 12 + 12) % 12;
     if (ch >= '0' && ch <= '3'){
       const i = +ch;
-      chordNote(t, base + (i < iv.length ? iv[i] : iv[0] + 12), e * 3.2, .1, 2600);
+      chordNote(t, base + (i < iv.length ? iv[i] : iv[0] + 12), e * 3.2, .17, 2600);
     } else {
       const notes = iv.map(i => base + i); if (ch === 'u') notes.reverse();
-      const dur = ch === 'D' ? Math.min(3.8, sp - step - .2) * e : ch === 'd' ? 1.1 * e : .9 * e, vel = ch === 'u' ? .05 : ch === 'd' ? .08 : .075;
+      const dur = ch === 'D' ? Math.min(3.8, sp - step - .2) * e : ch === 'd' ? 1.1 * e : .9 * e, vel = ch === 'u' ? .09 : ch === 'd' ? .15 : .14;
       notes.forEach((m, k) => chordNote(t + k * .012, m, dur, vel, 2000));
     }
   }
@@ -462,10 +512,11 @@ function playStep(step, bar, t, barNo){
   }
   if (state.mix.drums && (!state.loop || state.loopDrums)){
     if (pat.k[step] === 'k') kick(t, dv);
-    if (pat.s[step] === 's') noiseHit(t, 1200, .16, .5 * dv);
-    else if (pat.s[step] === 'r') noiseHit(t, 2600, .07, .22 * dv);
+    if (pat.s[step] === 's') snare(t, dv * (.92 + Math.random() * .16));
+    else if (pat.s[step] === 'r') rim(t, dv);
     const hh = pat.h[step];
-    if (hh === 'h') noiseHit(t, 7000, .04, .18 * dv); else if (hh === 'g') noiseHit(t, 7000, .04, .1 * dv); else if (hh === 'o') noiseHit(t, 6000, .14, .2 * dv);
+    const hv = dv * (step % 2 ? .78 : 1) * (.9 + Math.random() * .2);
+    if (hh === 'h') hat(t, .05, .2 * hv); else if (hh === 'g') hat(t, .04, .11 * hv); else if (hh === 'o') hat(t, .24, .2 * hv);
   }
   const ri = state.bars > 1 ? (barNo % state.bars) * sp + step : step, n = state.riff[ri];
   if (state.mix.riff && n) pluck(t, OPEN[n.s] + n.f, e, .3, 3200);
@@ -1161,7 +1212,8 @@ $('match').onclick = () => {
 };
 document.addEventListener('visibilitychange', () => { if (document.hidden){ stopPlay(); tunerStop(); trnStop(); } });
 window.RiffLab = {
-  pitch: detectPitch, conduct, stopConduct(){ if (cond) stopPlay(); }, show(){ if (cond) stopPlay(); },
+  hush(v){ hush = !!v; }, pitch: detectPitch, conduct, render: renderBand, micAdd, micRemove, audition,
+  riff(){ const notes = []; state.riff.forEach((n, i) => { if (n) notes.push({b:i / 2, s:n.s, f:n.f, d:.5}); }); return {title:state.recipe && RECIPES[state.recipe] ? RECIPES[state.recipe].name : 'My riff', sub:KEYS[state.key][0] + ' ' + SCALES[state.scale].name, bpm:state.bpm, notes, beats:state.len / 2}; }, stopConduct(){ if (cond) stopPlay(); }, show(){ if (cond) stopPlay(); },
   hide(){ if (state.playing) stopPlay(); tunerStop(); trnStop(); },
   song(s, key, capo, pat){ setSongStyle(s ? pat : null); songInfo = s && typeof s.key === 'number' ? {short:s.short || s.title, key:(((typeof key === 'number' ? key : s.key) % 12) + 12) % 12, capo:Math.max(0, Math.min(7, capo | 0)), ts:(/^(\d+\/\d+)/.exec(s.time || '') || [])[1] in TS ? /^(\d+\/\d+)/.exec(s.time)[1] : '4/4', bpm:s.bpm || 90, minor:!!s.minor, sections:Array.isArray(s.sections) ? s.sections : []} : null; paintMatch(); }
 };
