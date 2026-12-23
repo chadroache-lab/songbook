@@ -941,6 +941,12 @@ select,textarea,input[type=text]{border-radius:10px}
       <button class="btn sm primary" id="plTime1" type="button" hidden>Time my track</button>
       <button class="btn sm" id="plTime2" type="button" hidden>Tap each chord instead</button>
     </div>
+    <div class="pl-hear" id="plHear" hidden>
+      <label class="f" for="plHearS" id="plHearF" hidden>Hear<select id="plHearS"></select></label>
+      <button class="btn sm" id="plSplit" type="button">Mute the guitar or vocals</button>
+      <p class="fine" id="plSplitN">Splits your recording on this device, once per song. It takes a few minutes, and the first time it downloads about 90 MB. Keep the app open.</p>
+      <div class="pl-splitw" id="plSplitW" hidden><div class="as-bar"><i id="plSplitB"></i></div><p class="fine" id="plSplitT" aria-live="off"></p><button class="btn sm" id="plSplitX" type="button">Stop</button></div>
+    </div>
     <div class="pl-stage" id="plStage">
       <div class="pl-left">
     <div class="pl-head">
@@ -1620,6 +1626,7 @@ select,textarea,input[type=text]{border-radius:10px}
 <script src="pro.js"></script>
 <script src="learn.js"></script>
 <script src="coach.js"></script>
+<script src="stems.js"></script>
 <script src="lesson.js"></script>
 <script src="addsong.js"></script>
 <script src="home.js"></script>
