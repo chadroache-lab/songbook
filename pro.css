@@ -10,10 +10,6 @@
 .pro-pill{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:80;display:flex;align-items:center;gap:12px;max-width:calc(100vw - 24px);padding:8px 8px 8px 18px;border-radius:14px;background:var(--ink);color:var(--bg);font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,.35)}
 .pro-pill span{min-width:0}.pro-pill .btn{white-space:nowrap}
 .pro-pill.v-good span{color:#4fc98a}.pro-pill.v-miss span{color:#f08a7c}.pro-pill.v-close span{color:#e8b04a}
-.pl-more{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 14px}
-.pl-more .btn{flex-direction:column;align-items:flex-start;gap:1px;padding:10px 14px;text-align:left}
-.pl-more small{font-weight:400;color:var(--muted);font-size:.86rem;line-height:1.25}
-@media (max-width:760px){.pl-more{grid-template-columns:1fr 1fr}}
 .btn.done:not(.primary){border-color:#3f9a68;color:#2f7d53}
 @media (prefers-color-scheme:dark){.btn.done:not(.primary){color:#7fd3a3}}
 /* lesson */
@@ -119,7 +115,7 @@ body.v-songs header.top{display:none}body.v-songs .dock{display:none}body.v-song
 .as-drop{position:relative;display:grid;gap:3px;place-items:center;text-align:center;border:2px dashed var(--rain);border-radius:16px;background:var(--rain-soft);padding:30px 18px;cursor:pointer}.as-drop b{font-size:1.25rem;overflow-wrap:anywhere}.as-drop span{color:var(--muted)}.as-drop.has{border-style:solid;padding:16px 18px}
 .as-drop input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}.as-drop:focus-within{outline:3px solid var(--amber);outline-offset:2px}
 .as-vid{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}.as-vid[hidden]{display:none}.as-vid p{margin:0 0 10px}.as-vid .row{margin:12px 0}
-.as-names{display:grid;grid-template-columns:1fr 1fr;gap:12px}.as-names input{width:100%}@media (max-width:560px){.as-names{grid-template-columns:1fr}}
+.as-names{display:grid;grid-template-columns:1fr 1fr;gap:12px}.as input[type=text],.as input[type=number]{font-size:16px}.as-drop.has~.as-more{display:none}.as-names input{width:100%}@media (max-width:560px){.as-names{grid-template-columns:1fr}}
 .as-more summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}.as-more .row{margin-top:10px;align-items:flex-end}
 .as-work{margin:18px 0}.as-work p{margin:8px 0 0;font-weight:600}.as-bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden}.as-bar i{display:block;height:100%;width:0;background:var(--amber);transition:width .3s}
 #asCheck{margin-top:22px}.as-play{position:sticky;top:-16px;z-index:3;background:var(--bg);padding:10px 0 12px;border-bottom:1px solid var(--line)}
@@ -141,3 +137,6 @@ body.v-songs header.top{display:none}body.v-songs .dock{display:none}body.v-song
 .ls-name{flex:1 1 230px;min-width:0}.ls-name b{font-family:var(--display);font-size:1.3rem;display:block;line-height:1.15}.ls-name span{color:var(--muted)}.ls-name p{margin:4px 0 0;min-height:1.45em}
 .ls-ctl,.ls-clip{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:flex-end}.ls-ctl .chk{min-height:44px;margin:0}.ls-ctl .f{margin:0}.ls .btn.on{background:var(--amber);color:var(--on-amber);border-color:var(--amber)}
 @media (max-width:640px){.ls-foot{max-height:44vh;overflow:auto;padding-top:8px}.ls-name{flex-basis:100%}.ls-ctl{gap:6px 10px}.ls-vid video{max-width:40vw;max-height:20vh}.ls-side{right:10px;top:122px}.ls-card svg{width:62px}}
+.ls-step{display:flex;gap:6px;align-items:flex-end}
+#songTabs{display:none}
+@media (max-width:640px){.st b{font-size:.95rem}.ls-card{padding:8px 10px}.ls-card b{font-size:1.3rem}}

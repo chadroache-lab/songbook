@@ -1909,7 +1909,7 @@
     var id = song.id, src = store.get(btKey('src'), 'file'), n = paBars().length, have = marksCount();
     function paint(name) {
       if (id !== song.id) return;
-      $('paTrackInfo').textContent = name ? 'Track: ' + name + '. ' + (have ? have + ' of ' + n + ' chords marked.' : 'No chord marks yet.') : 'No backing track for this song yet. Press Set up this song on the Play tab to add the recording.';
+      $('paTrackInfo').textContent = name ? 'Track: ' + name + '. ' + (have ? have + ' of ' + n + ' chords marked.' : 'No chord marks yet.') : 'No backing track for this song yet. Press Edit this song on the Play tab on the Play tab to add the recording.';
       $('paMark').disabled = !name || !n; $('paSync').disabled = !name || !n; $('paUseTrack').disabled = !name || !have; $('paUseTrack').checked = store.get(sk('usetrack'), true);
       $('paMarkClear').hidden = !have;
     }
@@ -1944,7 +1944,7 @@
       paUiStart(list, stage);
       p.seek(whole ? 0 : Math.max(0, tk.t0 - 4)); p.play();
       clearInterval(tk.iv); tk.iv = setInterval(tkTick, 80);
-    }).catch(function () { if (fail) fail(); else toast('The track could not be loaded. Press Set up this song and choose the recording again.'); });
+    }).catch(function () { if (fail) fail(); else toast('The track could not be loaded. Press Edit this song on the Play tab and choose the recording again.'); });
   }
   function tkTick() {
     var p = player(); if (!p) { tkEnd(false); return; }
@@ -2001,7 +2001,7 @@
       p.seek(whole ? 0 : (typeof ex === 'number' ? Math.max(0, ex - 3) : p.time()));
       var r = parseFloat($('mkRate').value) || 1; p.rate(r); store.set(btKey('rate'), r); $('btRate').value = String(r);
       p.play(); $('markView').hidden = false; document.body.classList.add('pa-staged'); wakeOn(); mkPaint(); $('mkPlay').textContent = 'Pause';
-    }).catch(function () { toast('The track could not be loaded. Press Set up this song and choose the recording again.'); });
+    }).catch(function () { toast('The track could not be loaded. Press Edit this song on the Play tab and choose the recording again.'); });
   }
   function mkTap() {
     if (!mk.on) return;
@@ -2427,7 +2427,7 @@
       bsDots(-1, false); bsSheet();
       cancelAnimationFrame(bs.raf); bs.raf = requestAnimationFrame(bsFrame);
       bsAuto(p);
-    }).catch(function () { toast('The track could not be loaded. Press Set up this song and choose the recording again.'); });
+    }).catch(function () { toast('The track could not be loaded. Press Edit this song on the Play tab and choose the recording again.'); });
   }
   function bsClose(save) {
     var p = player(); if (p) { try { p.pause(); } catch (e) {} }
@@ -2721,7 +2721,7 @@
     else if (p && timed) msg = 'Playing the app\'s band (drums, bass and chords). Choose My track to play along with your recording instead.';
     else if (hasTrack && !timed) { msg = bt.kind === 'yt' ? 'The app cannot hear a YouTube video, so the chords cannot follow it unless you tap the timing in. Until then the app\'s band plays.' : 'Your recording is here but not lined up yet. Press Line it up and the app does the rest.'; timeBtn = !!p; }
     else if (hasTrack) msg = 'Loading your track…';
-    else msg = 'Playing the app\'s band (drums, bass and chords) at the song\'s tempo. Press Set up this song to add the recording, and everything will follow it.';
+    else msg = 'Playing the app\'s band (drums, bass and chords) at the song\'s tempo. Press Edit this song on the Play tab to add the recording, and everything will follow it.';
     var canTime = !!p && pl.bars.length > 0;
     $('plSrc').textContent = msg; $('plTime1').hidden = !canTime || (bt.kind !== 'yt' && timed); $('plTime2').hidden = !canTime || bt.kind !== 'yt';
     $('plTime1').textContent = bt.kind !== 'yt' ? 'Line it up' : timed ? 'Redo the timing' : 'Time my track';
@@ -2785,7 +2785,7 @@
     var text = store.get(sk('lyrics'), ''), lk = store.get(sk('lyrKey'), song.lyricsKey != null ? song.lyricsKey : song.key);
     var semis = ((shapeKey() - lk) % 12 + 12) % 12, host = $('plLyr');
     pl.lyrKey = song.id + '|' + text.length + '|' + semis + '|' + state.capo;
-    if (!text.trim()) { host.innerHTML = '<p class="st-empty">No lyrics saved for this song yet. Press Set up this song and they will follow along here with the chords.</p>'; pl.units = []; pl.tokens = []; return; }
+    if (!text.trim()) { host.innerHTML = '<p class="st-empty">No lyrics saved for this song yet. Press Edit this song on the Play tab and they will follow along here with the chords.</p>'; pl.units = []; pl.tokens = []; return; }
     host.innerHTML = '<div class="sheet" id="plSheet">' + sheetHtml(text, semis, shapeKey()) + '</div>';
     // chord-only lines become separate chord marks, so the one being played can light up
     host.querySelectorAll('.ln.cline').forEach(function (el) {

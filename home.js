@@ -21,10 +21,10 @@
     else if (step === 'coach') window.Coach.open(); else if (step === 'stage') window.Stage.open(); else window.Studio.open();
   }
   /* the step path on the song's own page */
-  function song() {
+  function song() { if (!A) A = window.OSBApp; if (!P) P = window.Pro;
     var host = $('plPath'); if (!host || !A.song()) return; var id = A.song().id, d = doneOf(id), nx = nextOf(id), has = A.tabs(id).length;
     host.innerHTML = STEPS.map(function (s, i) { var n = s[0] === 'riffs' && !has; return '<button class="st' + (d[s[0]] ? ' done' : '') + (nx && nx[0] === s[0] ? ' next' : '') + '" type="button" data-step="' + s[0] + '"><i aria-hidden="true">' + (d[s[0]] ? '✓' : i + 1) + '</i><b>' + s[1] + '</b><small>' + (n ? 'See the chords on the neck' : s[2]) + '</small></button>'; }).join('');
-    $('plWhy').textContent = why(id, nx); $('plEdit').textContent = get(id, 'grid', null) ? 'Edit this song' : 'Set up this song';
+    $('plWhy').textContent = why(id, nx); $('plEdit').textContent = 'Edit this song';
   }
 
   /* ---------- what to work on: fed by the coach ---------- */
@@ -38,7 +38,7 @@
   function has(id) { return A.songs().some(function (s) { return s.id === id; }); }
   function titleOf(id) { var s = A.songs().filter(function (x) { return x.id === id; })[0]; return s ? s.title : ''; }
   function current() { var id = A.song().id, set = A.set(); return !nextOf(id) && set.length ? set.filter(function (x) { return has(x) && nextOf(x); })[0] || id : id; }
-  function plan() {   // about fifteen minutes: warm up, fix the weakest thing, then move a song forward
+  function plan() { if (!A) A = window.OSBApp; if (!P) P = window.Pro;   // about fifteen minutes: warm up, fix the weakest thing, then move a song forward
     var w = A.store.get('weak', {}) || {}, out = [{ id: 'tune', label: 'Tune up', min: 1, act: 'tuner', need: 1, text: 'Every string, before anything else.' }], id = current(), nx, s;
     var mv = Object.keys(w.mv || {}).map(function (k) { return w.mv[k]; }).filter(function (m) { return m.v > 300 && has(m.s); }).sort(function (a, b) { return b.v - a.v; })[0], ch = Object.keys(w.ch || {}).map(function (k) { return Object.assign({ name: k }, w.ch[k]); }).filter(function (c) { return c.v < 0.8 && c.n > 1 && has(c.s); }).sort(function (a, b) { return a.v - b.v; })[0];
     if (ch) out.push({ id: 'wch', label: 'Fix ' + ch.name, min: 2, act: 'chord', need: 1, song: ch.s, arg: ch.name, text: 'The coach heard it cleanly ' + Math.round(ch.v * 100) + '% of the time.' });
@@ -54,7 +54,7 @@
   }
 
   /* ---------- the page ---------- */
-  function show() {
+  function show() { if (!A) A = window.OSBApp; if (!P) P = window.Pro;
     var host = $('view-songs'), pl = plan(), log = window.OSBLog ? window.OSBLog.today() : { a: {}, p: {} }, songs = A.songs(), set = A.set(), order = songs.slice().sort(function (a, b) { var x = set.indexOf(a.id), y = set.indexOf(b.id); return (x < 0 ? 99 : x) - (y < 0 ? 99 : y); });
     var fin = pl.filter(function (p) { return (log.a[p.act] || 0) >= p.need || log.p[p.id]; }).length, cur = pl.filter(function (p) { return !((log.a[p.act] || 0) >= p.need || log.p[p.id]); })[0], stk = window.OSBLog ? window.OSBLog.streak() : 0;
     host.innerHTML = '<section class="block hm"><div class="hm-today"><div class="hm-h"><h2>Today</h2><span>' + (stk ? stk + '-day streak. ' : '') + (fin === pl.length ? 'All done.' : 'About ' + pl.reduce(function (t, p) { return t + ((log.a[p.act] || 0) >= p.need || log.p[p.id] ? 0 : p.min); }, 0) + ' minutes') + '</span></div><ol>' + pl.map(function (p, i) { var d = (log.a[p.act] || 0) >= p.need || log.p[p.id]; return '<li class="' + (d ? 'done' : '') + (p === cur ? ' now' : '') + '"><button type="button" data-plan="' + i + '"><i aria-hidden="true">' + (d ? '✓' : p.min + '\u2032') + '</i><span><b>' + A.esc(p.label) + '</b><small>' + A.esc(p.text) + '</small></span></button></li>'; }).join('') + '</ol></div>' +

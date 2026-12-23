@@ -67,10 +67,13 @@
      pick: where the picking hand is, in the same units. It plays near where fret 22 would be, which settles which way
      the neck runs and how long it is in the picture. */
   function finger(N, o) {
-    o = o || {}; var tun = o.tuning || OPEN, capo = o.capo || 0, P = 17, G = [], i; N.forEach(function (n) { var g = G[G.length - 1]; if (g && n.t - g.t < 0.045 && g.n.length < 6 && !g.n.some(function (q) { return q.m === n.m; })) g.n.push(n); else G.push({ t: n.t, n: [n] }); });
+    o = o || {}; var tun = o.tuning || OPEN, capo = o.capo || 0, P = 17, G = [], i;
+    /* a slow strum: three or more notes going one way in quick succession, all still ringing, are held as one chord */
+    var strum = []; for (i = 0; i < N.length; i++) { var e = i, up = 0; while (e + 1 < N.length && e - i < 5 && N[e + 1].t - N[e].t < 0.1) { var w = Math.sign(N[e + 1].m - N[e].m); if (!w || (up && w !== up) || N.slice(i, e + 1).some(function (q) { return q.t + q.d < N[e + 1].t + 0.06; })) break; up = w; e++; } if (e - i > 1) { for (var z = i + 1; z <= e; z++) strum[z] = 1; i = e; } }
+    N.forEach(function (n, ix) { var g = G[G.length - 1]; if (g && (strum[ix] || n.t - g.t < 0.045) && g.n.length < 6 && !g.n.some(function (q) { return q.m === n.m; })) g.n.push(n); else G.push({ t: n.t, n: [n] }); });
     function fit(g, p) {   // the cheapest way to hold these notes with the first finger at fret p
       var best = { c: 1e9, a: null }, L = g.n.slice().sort(function (a, b) { return a.m - b.m; });
-      (function go(k, from, c, a, lo, hi) { if (c >= best.c) return; if (k === L.length) { best = { c: c, a: a.slice() }; return; } var any = false; for (var s = from; s < 6; s++) { var f = L[k].m - tun[s] - capo; if (f < 0 || f > 20) continue; if (L[k].fix != null && L[k].fix !== s) continue; var q = f === 0 ? (p > 5 ? 0.9 : 0.15) : f >= p && f <= p + 3 ? 0 : f === p + 4 ? 0.5 : f === p - 1 ? 0.6 : 3 + Math.abs(f - p); if (f > 12) q += 0.12 * (f - 12); var l2 = f ? Math.min(lo, f) : lo, h2 = f ? Math.max(hi, f) : hi; if (h2 - l2 > 4) q += 2.5 * (h2 - l2 - 4); any = true; a.push([s, f]); go(k + 1, s + 1, c + q + (a.length > 1 && a[a.length - 2] ? 0.12 * (s - a[a.length - 2][0] - 1) : 0), a, l2, h2); a.pop(); } if (!any) { a.push(null); go(k + 1, from, c + 4, a, lo, hi); a.pop(); } })(0, 0, 0, [], 99, 0); best.l = L; return best;
+      (function go(k, from, c, a, lo, hi) { if (c >= best.c) return; if (k === L.length) { best = { c: c, a: a.slice() }; return; } var any = false; for (var s = from; s < 6; s++) { var f = L[k].m - tun[s] - capo; if (f < 0 || f > 20) continue; if (L[k].fix != null && L[k].fix !== s) continue; var q = f === 0 ? (p > 5 ? 0.9 : L.length > 2 ? 0 : 0.15) : f >= p && f <= p + 3 ? 0 : f === p + 4 ? 0.5 : f === p - 1 ? 0.6 : 3 + Math.abs(f - p); if (f > 12) q += 0.12 * (f - 12); var l2 = f ? Math.min(lo, f) : lo, h2 = f ? Math.max(hi, f) : hi; if (h2 - l2 > 4) q += 2.5 * (h2 - l2 - 4); any = true; a.push([s, f]); go(k + 1, s + 1, c + q + (a.length > 1 && a[a.length - 2] ? 0.12 * (s - a[a.length - 2][0] - 1) : 0), a, l2, h2); a.pop(); } if (!any) { a.push(null); go(k + 1, from, c + 4, a, lo, hi); a.pop(); } })(0, 0, 0, [], 99, 0); best.l = L; return best;
     }
     G.forEach(function (g) { g.f = []; for (var p = 1; p <= P; p++) g.f[p] = fit(g, p); });
     function walk(ext) {
@@ -79,10 +82,15 @@
     }
     if (!G.length) return N; var H = o.hand && o.hand.length > 5 ? o.hand : null, path = walk(null), rep = null;
     if (H) {
-      var u = G.map(function (g) { var a = null, b = 1e9; H.forEach(function (h) { var d = Math.abs(h.t - g.t - 0.03); if (d < b) { b = d; a = h.u; } }); return b < 0.35 ? a : null; }), us = u.filter(function (v) { return v != null; }).sort(function (a, b) { return a - b; }), ulo = us[Math.floor(us.length * 0.05)], uhi = us[Math.floor(us.length * 0.95)], best = null, X = function (p) { return 1 - Math.pow(2, -(p - 0.5) / 12); };
-      if (us.length > 5 && uhi - ulo > 1e-6) {
-        /* along the neck, frets get closer together: u = a + b·(1 − 2^(−fret/12)). Try every sensible pair of end frets, both ways round. */
-        for (var pa = 1; pa <= 14; pa++) for (var pb = 1; pb <= 14; pb++) { if (pa === pb) continue; var bb = (uhi - ulo) / (X(pb) - X(pa)), aa = ulo - bb * X(pa), cost = 0, c = 0; for (i = 0; i < G.length; i++) if (u[i] != null) { var m = 1e9; for (var p = 1; p <= P; p++) { var d = (aa + bb * X(p) - u[i]) / Math.abs(bb) * 17; m = Math.min(m, G[i].f[p].c + 0.02 * p + 0.35 * Math.min(8, d * d)); } cost += Math.min(m, 6); c++; } cost /= c; if (o.pick != null) { var off = (aa + bb * X(22) - o.pick) / Math.abs(bb) * 17; cost += 0.06 * Math.min(30, off * off); } if (!best || cost < best.cost) best = { cost: cost, a: aa, b: bb }; }
+      var u = G.map(function (g) { var L = H.filter(function (h) { return Math.abs(h.t - g.t - 0.03) < 0.42; }).map(function (h) { return h.u; }).sort(function (a, b) { return a - b; }); return L.length ? L[L.length >> 1] : null; }), us = u.filter(function (v) { return v != null; }).sort(function (a, b) { return a - b; }), mid = us[us.length >> 1], best = null, X = function (p) { return 1 - Math.pow(2, -(p - 0.5) / 12); };
+      if (us.length > 5) {
+        /* along the neck, frets get closer together: u = a + b·(1 − 2^(−fret/12)), with b the length of the strings in the
+           picture. A palm looks about 8 cm long and the strings are about 65, so the size of the hands gives b, near enough. */
+        var b0 = o.size ? o.size * 8 : (us[Math.floor(us.length * 0.95)] - us[Math.floor(us.length * 0.05)]) / 0.35, now = G.map(function (g, i) { return i; }).filter(function (i) { return u[i] != null; });
+        [0.55, 0.65, 0.75, 0.87, 1, 1.15, 1.3].forEach(function (k) { [-1, 1].forEach(function (sg) { for (var pm = 1; pm <= 14; pm += 0.5) {
+          var bb = sg * k * b0, aa = mid - bb * X(pm), cost = 0.35 * Math.pow(Math.log(k) / 0.3, 2) + 0.05 * pm, sum = 0; if (o.pick != null) { var off = (aa + bb * X(22) - o.pick) / Math.abs(bb) * 17; cost += 0.12 * Math.min(40, off * off); }
+          now.forEach(function (i) { var m = 1e9; for (var p = 1; p <= P; p++) { var d = (aa + bb * X(p) - u[i]) / Math.abs(bb) * 17; m = Math.min(m, G[i].f[p].c + 0.35 * Math.min(8, d * d)); } sum += Math.min(m, 6); }); cost += sum / now.length; if (!best || cost < best.cost) best = { cost: cost, a: aa, b: bb, at: pm };
+        } }); });
         rep = best; path = walk(function (g, p) { var k = G.indexOf(g), v = u[k]; if (v == null) return 0; var d = (best.a + best.b * X(p) - v) / Math.abs(best.b) * 17; return 0.45 * Math.min(9, d * d); });
       }
     }

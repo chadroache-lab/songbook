@@ -54,7 +54,7 @@
   function render() {
     var s = study(), p = prog(), song = A.song(), cap = bestCapo(), got = p.ch || {}, sp = p.sp || {};
     L.title('Learn ' + (song.short || song.title));
-    if (!s.bars.length) { L.body.innerHTML = '<p class="fine">This song has no chord chart yet. Add one from the More tab and the lesson builds itself.</p>'; return; }
+    if (!s.bars.length) { L.body.innerHTML = '<p class="fine">This song has no chord chart yet. Press Edit this song on the Play tab to add the recording or a chart, and the lesson builds itself.</p>'; return; }
     var total = s.chords.length + s.secs.length * 4 + 4, done = s.chords.filter(function (c) { return got[c]; }).length + s.secs.reduce(function (t, x) { return t + SPEEDS.filter(function (v) { return (sp[x.sig] || 0) >= v; }).length; }, 0) + SPEEDS.filter(function (v) { return (sp.all || 0) >= v; }).length, pct = Math.round(done / total * 100);
     var next = s.chords.filter(function (c) { return !got[c]; })[0], ns = s.secs.filter(function (x) { return (sp[x.sig] || 0) < 0.75; })[0];
     var nowTxt = next ? 'Next: get ' + next + ' ringing cleanly.' : ns ? 'Next: ' + ns.name + ' at ' + Math.round(SPEEDS.filter(function (v) { return v > (sp[ns.sig] || 0); })[0] * 100) + '%.' : (sp.all || 0) < 1 ? 'Next: the whole song at ' + Math.round(SPEEDS.filter(function (v) { return v > (sp.all || 0); })[0] * 100) + '%.' : 'You have played it all the way through at full speed. Take it on stage.';
@@ -89,7 +89,7 @@
       if (!run) return; if (A.song().id !== run.song) { clearInterval(run.iv); run = null; P.pill(); return; }
       var q = A.pos(), last = run.first + run.n - 1;
       if (q.on && q.b === last && q.frac > 0.6) run.seen = last;
-      if (run.seen === last && (!q.on || q.b !== last)) { run.seen = -1; run.ticks++; var p = prog(); p.sp = p.sp || {}; if ((p.sp[key] || 0) < v) p.sp[key] = v; save(p); var nx = SPEEDS.filter(function (w) { return w > v; })[0]; if (lab) lab.textContent = 'Played through at ' + Math.round(v * 100) + '%. ' + (nx ? 'Comfortable? Go up to ' + Math.round(nx * 100) + '%.' : 'That is full speed.'); }
+      if (run.seen === last && (!q.on || q.b !== last)) { run.seen = -1; run.ticks++; var p = prog(); p.sp = p.sp || {}; if ((p.sp[key] || 0) < v) p.sp[key] = v; save(p); if (window.Home && study().secs.every(function (x) { return (p.sp[x.sig] || 0) >= 0.75; })) window.Home.did('learn'); var nx = SPEEDS.filter(function (w) { return w > v; })[0]; if (lab) lab.textContent = 'Played through at ' + Math.round(v * 100) + '%. ' + (nx ? 'Comfortable? Go up to ' + Math.round(nx * 100) + '%.' : 'That is full speed.'); }
     }, 80);
   }
   function endRun() { if (run) { clearInterval(run.iv); run = null; } A.stop(); P.pill(); openLesson(); }

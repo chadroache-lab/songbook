@@ -26,14 +26,29 @@
   }
 
   /* ---------- watching the hands ---------- */
+  /* Looks for two hands in the frame now showing. Hands are often small in the picture, so once found it zooms in on
+     the part of the frame that holds them, and until then it also tries each side on its own. */
+  function finder(h, v) {
+    var W = v.videoWidth, H = v.videoHeight, c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true }), box = null, miss = 0, n = 0;
+    function see(x, y, w, k) {
+      x = Math.max(0, x); y = Math.max(0, y); w = Math.min(w, W - x); k = Math.min(k, H - y); var s = Math.min(2.5, 720 / Math.max(w, k)); c.width = Math.round(w * s); c.height = Math.round(k * s); g.drawImage(v, x, y, w, k, 0, 0, c.width, c.height);
+      return (h.detect(c).landmarks || []).map(function (q) { var P = function (i) { return { x: (x + q[i].x * w) / H, y: (y + q[i].y * k) / H }; }, xs = q.map(function (p) { return x + p.x * w; }), ys = q.map(function (p) { return y + p.y * k; }); return { i: P(8), k: P(5), w: P(0), m: P(9), b: [Math.min.apply(null, xs), Math.min.apply(null, ys), Math.max.apply(null, xs), Math.max.apply(null, ys)] }; });
+    }
+    function add(L, M) { M.forEach(function (q) { var sz = Math.hypot(q.w.x - q.m.x, q.w.y - q.m.y); if (!L.some(function (r) { return Math.hypot(r.m.x - q.m.x, r.m.y - q.m.y) < sz * 1.1; })) L.push(q); }); return L; }
+    return function () {
+      n++; var L = box ? see(box[0], box[1], box[2], box[3]) : []; if (L.length < 2) { L = add(L, see(0, 0, W, H)); if (L.length < 2 && (miss < 5 || n % 10 === 0)) { var wide = W >= H, p = (wide ? W : H) * 0.6, o = (wide ? W : H) - p; [0, o].forEach(function (z) { if (L.length < 2) add(L, wide ? see(z, 0, p, H) : see(0, z, W, p)); }); } }
+      if (L.length > 1) { miss = 0; L = L.slice(0, 2); var a = Math.min(L[0].b[0], L[1].b[0]), b = Math.min(L[0].b[1], L[1].b[1]), d = Math.max(L[0].b[2], L[1].b[2]), e = Math.max(L[0].b[3], L[1].b[3]), px = (d - a) * 0.25 + 20, py = (e - b) * 0.35 + 20; box = [a - px, b - py, d - a + 2 * px, e - b + 2 * py]; } else { miss++; if (miss > 2) box = null; }
+      return L;
+    };
+  }
   function watch(blob, say, gone) {
     var url = URL.createObjectURL(blob), v = player(url), fr = [], dur = 0; v.muted = true;
     return wait(v, 'loadeddata', 10000).then(function () {
-      if (!v.videoWidth) return null; dur = v.duration; return window.Coach.hands().then(function (h) {
-        var step = Math.max(0.17, dur / 420), t = step / 2, as = v.videoWidth / v.videoHeight, bad = 0, sc = Math.min(1, 960 / Math.max(v.videoWidth, v.videoHeight)), c = document.createElement('canvas'), g = c.getContext('2d'); c.width = Math.round(v.videoWidth * sc); c.height = Math.round(v.videoHeight * sc);
+      if (!v.videoWidth) return null; dur = v.duration; return window.Coach.tracker(true).then(function (h) {
+        var step = Math.max(0.25, dur / 240), t = step / 2, bad = 0, look = finder(h, v), began = performance.now();
         function one() {
           if (gone && gone()) return null; if (t >= dur - 0.02 || bad > 12) return fr; var p = wait(v, 'seeked', 2500); v.currentTime = t;
-          return p.then(function () { if (Math.abs(v.currentTime - t) > 0.4) bad++; else { g.drawImage(v, 0, 0, c.width, c.height); var r = h.detectForVideo(c, performance.now()); fr.push({ t: v.currentTime, hands: (r.landmarks || []).map(function (q) { return { i: { x: q[8].x * as, y: q[8].y }, k: { x: q[5].x * as, y: q[5].y }, w: { x: q[0].x * as, y: q[0].y } }; }) }); } t += step; if (say) say(t / dur); return one(); });
+          return p.then(function () { if (Math.abs(v.currentTime - t) > 0.4) bad++; else { fr.push({ t: v.currentTime, hands: look() }); } t += step; if (say) { var left = (performance.now() - began) / t * (dur - t) / 1000; say(t / dur, left > 8 ? 'Watching the fretting hand, about ' + Math.round(left / 5) * 5 + ' seconds left' : 'Watching the fretting hand'); } return one(); });
         }
         return one();
       });
@@ -47,14 +62,15 @@
       if (h.length === 2) { if (prev[0] && d(h[0].w, prev[0]) + d(h[1].w, prev[1]) > d(h[1].w, prev[0]) + d(h[0].w, prev[1])) h.reverse(); T[0].push({ t: f.t, h: h[0] }); T[1].push({ t: f.t, h: h[1] }); prev = [h[0].w, h[1].w]; }
       else { var k = d(h[0].w, prev[0]) < d(h[0].w, prev[1]) ? 0 : 1; T[k].push({ t: f.t, h: h[0] }); prev[k] = h[0].w; }
     });
+    var span = function (q) { return Math.hypot(q.h.w.x - q.h.m.x, q.h.w.y - q.h.m.y); }, big = function (L) { var a = L.map(span).sort(function (x, y) { return x - y; }); return a[Math.floor(a.length * 0.75)] || 0; }, s0 = big(T[0]), s1 = big(T[1]), like = s0 && s1 && Math.max(s0, s1) / Math.min(s0, s1) < 1.7;
     var P = function (q) { return { x: (q.h.i.x + q.h.k.x) / 2, y: (q.h.i.y + q.h.k.y) / 2 }; }, need = Math.max(6, fr.length * 0.25);
-    if (T[0].length >= need && T[1].length >= need) return [0, 1].map(function (f) {   // measured from the picking hand, so a guitar that sways does not matter
+    if (like && T[0].length >= need && T[1].length >= need) return [0, 1].map(function (f) {   // measured from the picking hand, so a guitar that sways does not matter
       var F = T[f], K = T[1 - f], at = function (t) { var n = K.filter(function (q) { return Math.abs(q.t - t) < 1.2; }); if (n.length < 3) n = K; return { x: med(n.map(function (q) { return q.h.k.x; })), y: med(n.map(function (q) { return q.h.k.y; })) }; }, v = F.map(function (q) { var a = P(q), b = at(q.t); return { t: q.t, x: a.x - b.x, y: a.y - b.y }; }), mx = med(v.map(function (q) { return q.x; })), my = med(v.map(function (q) { return q.y; })), l = Math.hypot(mx, my) || 1;
-      return { hand: v.map(function (q) { return { t: r3(q.t), u: r3((q.x * mx + q.y * my) / l) }; }), pick: 0 };
+      return { hand: v.map(function (q) { return { t: r3(q.t), u: r3((q.x * mx + q.y * my) / l) }; }), pick: 0, size: r3(Math.max(s0, s1)) };
     });
-    var one = []; fr.forEach(function (f) { if (f.hands.length === 1) one.push({ t: f.t, h: f.hands[0] }); }); if (one.length < need) return [];   // a close-up of the fretting hand alone: it moves along the neck, so its longest direction is the neck
+    var one = []; fr.forEach(function (f) { var h = f.hands.slice().sort(function (a, b) { return span({ h: b }) - span({ h: a }); })[0]; if (h) one.push({ t: f.t, h: h }); }); if (one.length < need) return [];   // a close-up of the fretting hand alone: it moves along the neck, so its longest direction is the neck
     var X = one.map(P), cx = med(X.map(function (p) { return p.x; })), cy = med(X.map(function (p) { return p.y; })), a = 0, b = 0, c = 0; X.forEach(function (p) { a += (p.x - cx) * (p.x - cx); b += (p.x - cx) * (p.y - cy); c += (p.y - cy) * (p.y - cy); }); var th = 0.5 * Math.atan2(2 * b, a - c);
-    return [{ hand: one.map(function (q, i) { return { t: r3(q.t), u: r3((X[i].x - cx) * Math.cos(th) + (X[i].y - cy) * Math.sin(th)) }; }), pick: null }];
+    return [{ hand: one.map(function (q, i) { return { t: r3(q.t), u: r3((X[i].x - cx) * Math.cos(th) + (X[i].y - cy) * Math.sin(th)) }; }), pick: null, size: r3(big(one)) }];
   }
   function r3(v) { return Math.round(v * 1000) / 1000; }
 
@@ -64,14 +80,14 @@
       if (gone && gone()) return null; res = { x: x.slice(0), dur: x.length / 22050 }; return ask('read', { x: x, base: 'vendor/notes/', o: { lo: 37 } }, function (p, t) { say(0.12 + p * 0.45, t); }, [x.buffer]);
     }).then(function (r) {
       if (!r) return null; if (r.notes.length < 3) throw new Error('nonotes'); res.tuning = r.low; res.notes = r.notes; say(0.58, 'Getting ready to watch the hands');
-      return (isVideo(blob) ? watch(blob, function (p) { say(0.6 + p * 0.34, 'Watching the fretting hand'); }, gone) : Promise.resolve(null)).catch(function () { res.handErr = true; return null; }).then(function (fr) {
-        var H = fr ? along(fr) : [], best = null; return H.reduce(function (p, h) { return p.then(function () { return ask('place', { o: Object.assign({ lo: 37 }, h, setup(res.tuning)) }); }).then(function (q) { if (q.hand && (!best || q.hand.cost < best.r.hand.cost)) best = { r: q, h: h }; }); }, Promise.resolve()).then(function () { if (best) { res.notes = best.r.notes; res.hand = best.h.hand; res.pick = best.h.pick; } res.seen = !!best; return res; });
+      return (isVideo(blob) ? watch(blob, function (p, t) { say(0.6 + p * 0.34, t); }, gone) : Promise.resolve(null)).catch(function () { res.handErr = true; return null; }).then(function (fr) {
+        var H = fr ? along(fr) : [], best = null; return H.reduce(function (p, h) { return p.then(function () { return ask('place', { o: Object.assign({ lo: 37 }, h, setup(res.tuning)) }); }).then(function (q) { if (q.hand && (!best || q.hand.cost < best.r.hand.cost)) best = { r: q, h: h }; }); }, Promise.resolve()).then(function () { if (best) { res.notes = best.r.notes; res.hand = best.h.hand; res.pick = best.h.pick; res.size = best.h.size; } res.seen = !!best; return res; });
       });
     });
   }
   function setup(v) { v = String(v || 0); return v === 'd' ? { tuning: [38, 45, 50, 55, 59, 64], capo: 0 } : { tuning: OPEN, capo: +v }; }
   function replace(tab) {   // work the fingering out again, after a fix or a change of tuning
-    var N = tab.notes.map(function (n) { return Object.assign({ a: 0.5 }, n); }); return root().lite(root().finger(N, Object.assign({ hand: tab.hand, pick: tab.pick }, setup(tab.tuning))));
+    var N = tab.notes.map(function (n) { return Object.assign({ a: 0.5 }, n); }); return root().lite(root().finger(N, Object.assign({ hand: tab.hand, pick: tab.pick, size: tab.size }, setup(tab.tuning))));
   }
   function root() { return window.TabScribe; }
   function places(n, tab) { var s = setup(tab.tuning), o = []; for (var i = 0; i < 6; i++) { var f = n.m - s.tuning[i] - s.capo; if (f >= 0 && f <= 20) o.push({ s: i, f: f }); } return o; }
@@ -114,7 +130,7 @@
     var n = b.length; return new Uint8Array([77, 84, 104, 100, 0, 0, 0, 6, 0, 0, 0, 1, 1, 0xe0, 77, 84, 114, 107, n >>> 24, (n >> 16) & 255, (n >> 8) & 255, n & 255].concat(b));
   }
   function save(name, data, type) { var u = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], { type: type })), a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 20000); }
-  function pack(r, name, clip) { var t = { name: name, notes: r.notes, tuning: r.tuning || 0 }; if (r.hand) { t.hand = r.hand; t.pick = r.pick; } if (clip) t.clip = clip; return t; }
+  function pack(r, name, clip) { var t = { name: name, notes: r.notes, tuning: r.tuning || 0 }; if (r.hand) { t.hand = r.hand; t.pick = r.pick; t.size = r.size; } if (clip) t.clip = clip; return t; }
 
   window.Clip = { isVideo: isVideo, read: read, along: along, replace: replace, places: places, phrases: phrases, about: about, chord: chord, scale: scale, keyOf: keyOf, text: text, midi: midi, save: save, pack: pack, setup: setup, tuneName: tuneName };
   document.addEventListener('osb:ready', function () { A = window.OSBApp; });

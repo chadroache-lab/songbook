@@ -42,12 +42,13 @@
   /* ---------- pasted text: chart, lyrics and tab are told apart line by line ---------- */
   var TABL = /^\s*([eEbBgGdDaA])\s*[|:\-].*[-|]/;
   function sort(text) {
-    var L = String(text || '').replace(/\r\n?/g, '\n').replace(/\u00a0/g, ' ').replace(/\[\/?(?:tab|ch)\]/g, '').split('\n'), tabs = [], secs = [], cur = null, head = '', i, j, lyr = 0;
+    var L = String(text || '').replace(/\r\n?/g, '\n').replace(/\u00a0/g, ' ').replace(/\[\/?(?:tab|ch)\]/g, '').split('\n'), tabs = [], secs = [], cur = null, head = '', near = null, i, j, lyr = 0;
     function sec(n) { cur = { name: n, rows: [] }; secs.push(cur); }
     for (i = 0; i < L.length; i++) {
       var l = L[i], k = 0; while (k < 6 && L[i + k] != null && TABL.test(L[i + k])) k++;
-      if (k === 6) { var g = L.slice(i, i + 6), last = tabs[tabs.length - 1]; if (last && last.head === head && last.end >= i - 4) { last.text += '\n\n' + g.join('\n'); last.end = i + 5; } else tabs.push({ name: head || (tabs.length ? 'Riff ' + (tabs.length + 1) : 'Riff'), head: head, text: g.join('\n'), end: i + 5 }); i += 5; continue; }
+      if (k === 6) { var g = L.slice(i, i + 6), say = near && i - near.i < 3 ? near.x : ''; if (say) head = say; var last = tabs[tabs.length - 1]; if (last && last.head === head && last.end >= i - 4) { last.text += '\n\n' + g.join('\n'); last.end = i + 5; } else tabs.push({ name: head || (tabs.length ? 'Riff ' + (tabs.length + 1) : 'Riff'), head: head, text: g.join('\n'), end: i + 5 }); i += 5; continue; }
       if (!l.trim()) continue;
+      if (l.length < 40 && /\b(riff|lick|fill|lead|solo|hook)\b/i.test(l) && L.slice(i + 1, i + 3).some(function (z) { return TABL.test(z); })) { near = { i: i, x: l.trim().replace(/^[\(\[]|[\)\]:]+$/g, '').trim() }; continue; }
       if (A.isHead(l)) { head = l.trim().replace(/^[\(\[]|[\)\]:]+$/g, '').replace(/[\)\]].*$/, '').trim(); sec(head); var rep = /[x×]\s*(\d)/i.exec(l); if (rep) cur.times = +rep[1]; continue; }
       if (/^\s*(capo|tuning|key|tempo|bpm|artist|title|album|tabbed by|difficulty|author)\b\s*[:=]?/i.test(l) && l.length < 80) { var c = /capo\D{0,8}(\d{1,2})/i.exec(l); if (c && !/no capo/i.test(l)) secs.capo = +c[1]; continue; }
       var chs = [], m, x = l, times = 1, tm = /\s+[\(\[]?\s*(?:[x×]\s*(\d)|(\d)\s*[x×])\s*[\)\]]?\s*$/i.exec(l); if (tm) { times = Math.min(8, +(tm[1] || tm[2])); l = l.slice(0, tm.index); x = l; }
@@ -190,7 +191,7 @@
       });
     }).catch(function (e) { if (gone()) return; if (window.console) console.warn('clip', e); fail(/quota/i.test(e.name || '') ? 'There is no room left on this device. Remove an old recording or take, then try again.' : why(e)); });
   }
-  function openClip(i, r) { A.setView('play'); if (window.Home) window.Home.song(); window.Lesson.open(i, { say: r.notes.length + ' notes written out' + (r.seen ? ', placed by watching the hand.' : r.handErr ? '. The hand tracker could not load, so where to play them is worked out from the sound.' : '. I could not follow the hands, so where to play them is worked out from the sound.') + ' It is an estimate: pause and tap any number to fix it.' }); }
+  function openClip(i, r) { var iffy = r.notes.filter(function (n) { return n.q; }).length > r.notes.length * 0.45; A.setView('play'); if (window.Home) window.Home.song(); window.Lesson.open(i, { say: r.notes.length + ' notes written out' + (r.seen ? ', placed by watching the hand.' : r.handErr ? '. The hand tracker could not load, so where to play them is worked out from the sound.' : '. I could not follow the hands, so where to play them is worked out from the sound.') + (iffy ? ' Much of this clip was hard to hear as guitar. Talking, singing or other instruments get written down as wrong notes, so try a part with only the guitar.' : ' It is an estimate: pause and tap any number to fix it.') }); }
   function plainSong(st, r) {   // too short or too free for a beat: the tab alone, with the key it is in
     var k = window.Clip.keyOf(r.notes); return { key: k.tonic, minor: k.minor, bpm: 90, time: '4/4', lyricsKey: k.tonic, sections: [{ name: 'The clip', note: 'No steady beat was found, so there are no chords here yet.', lines: [[k.minor ? 'i' : 'I']] }] };
   }
@@ -255,7 +256,7 @@
     if (S.chart && S.al && !C) iss.push(['The chart does not fit this recording well, so I drafted the chords by ear and used the chart as a hint. It may be for a different version.']);
     if (!S.chart) iss.push(['These chords are drafted from the recording and some will be wrong. Tap a chord to change it, or paste a chart above and I will line it up.']);
     if (Math.abs(an.tune) > 0.2) iss.push(['This recording is ' + Math.round(Math.abs(an.tune) * 100) + ' cents ' + (an.tune > 0 ? 'sharp' : 'flat') + '. If your guitar sounds sour against it, tune by ear to the track.']);
-    S.tabs.forEach(function (t) { if (t.n && t.shift != null && t.shift !== ((S.capo % 12) + 12) % 12) iss.push(['The tab for ' + t.name + ' is written ' + (t.shift > 6 ? 12 - t.shift + ' frets higher' : t.shift + ' frets lower') + ' than the recording. Check its capo or tuning note.']); });
+    S.tabs.forEach(function (t) { if (t.n && t.shift != null && t.shift !== ((S.capo % 12) + 12) % 12) iss.push([!t.shift ? 'The tab for ' + t.name + ' matches the recording without a capo, so take the capo off for that part.' : 'The tab for ' + t.name + ' is written ' + (t.shift > 6 ? 12 - t.shift + ' frets higher' : t.shift + ' frets lower') + ' than the recording. Check its capo or tuning note.']); });
     h += '<div class="as-play"><div class="as-now"><button class="btn primary" type="button" id="asPlay">Play it</button><div class="as-ch"><b id="asCh"></b><small id="asNx"></small></div><p id="asLy"></p></div><input type="range" id="asSeek" min="0" max="1000" value="0" aria-label="Position in the song"><label class="chk" for="asClick"><input type="checkbox" id="asClick"' + (S.click ? ' checked' : '') + '> Click on every beat, so you can hear whether it lines up</label></div>';
     if (iss.length) h += '<ul class="as-iss">' + iss.map(function (i) { return '<li><span>' + esc(i[0]) + '</span>' + (i[1] ? '<button class="btn sm" type="button" data-do="' + i[1] + '">' + esc(i[2]) + '</button>' : '') + '</li>'; }).join('') + '</ul>';
     var row = function (k, v, b) { return '<div class="as-row"><b>' + k + '</b><span>' + v + '</span><div>' + (b || '') + '</div></div>'; }, bt = function (d, t) { return '<button class="btn sm" type="button" data-do="' + d + '">' + t + '</button>'; };
@@ -319,7 +320,7 @@
     }).catch(function (e) { $('asSave').disabled = false; if (window.console) console.warn('save', e); fail(/quota/i.test(e && e.name || '') ? 'There is no room left on this device. Remove an old recording or take, then save again.' : 'The song could not be saved: ' + (e && e.message || 'unknown problem')); });
   }
   function bare() {   // no recording: the chart alone, one bar to a chord, played by the app's band
-    if (!title()) return; var c = S.chart; if (!c) { A.toast('Paste a chord chart first, so there is something to play.'); $('asText').focus(); return; }
+    if (!title()) return; if (S.text !== $('asText').value) { S.text = $('asText').value; parse(); } var c = S.chart; if (!c) { A.toast('Paste a chord chart first, so there is something to play.'); $('asText').focus(); return; }
     var all = []; c.secs.forEach(function (s) { s.rows.forEach(function (r) { r.ch.forEach(function (x) { all.push(A.parseChord(x.n)); }); }); }); var k = A.chartKeys(all)[0], id = S.id || newId(S.meta.title), yt = $('asYt').value.trim(), yid = yt ? A.ytId(yt) : '';
     if (yt && !yid) { A.toast('That does not look like a YouTube link.'); return; }
     var song = { id: id, title: S.meta.title, artist: S.meta.artist, key: k.tonic, minor: k.minor, bpm: Math.max(30, Math.min(260, +$('asBpm').value || 90)), time: '4/4', lyricsKey: k.tonic, chartNote: 'From a chart you pasted. Add the recording to time it exactly.', sections: c.secs.map(function (s) { return { name: s.name || 'Song', lines: s.rows.map(function (r) { return r.ch.map(function (x) { return A.degreeFor(A.parseChord(x.n), k.tonic); }).filter(Boolean); }).filter(function (l) { return l.length; }) }; }) };

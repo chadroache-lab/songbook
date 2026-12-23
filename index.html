@@ -488,15 +488,6 @@ body.v-play #view-bt section{padding-top:4px}
 
 
 /* paste a chart */
-.pcbox{padding:0}
-.pcbox summary{list-style:none;cursor:pointer;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 14px;padding:14px 16px;min-height:44px}
-.pcbox summary::-webkit-details-marker{display:none}
-.pcbox summary::after{content:"+";margin-left:auto;font-family:var(--mono);font-size:1.3rem;color:var(--muted)}
-.pcbox[open] summary::after{content:"\2212"}
-.pc-body{padding:14px 16px 16px;border-top:1px solid var(--line)}
-.pc-body textarea{width:100%;font-family:var(--mono);font-size:14px;line-height:1.45;white-space:pre;overflow:auto}
-.pc-sum{margin-top:10px}
-.pc-sum .sect{padding:8px 0}
 
 /* practice log */
 .pl-top{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 22px}
@@ -927,7 +918,7 @@ select,textarea,input[type=text]{border-radius:10px}
 <div id="view-play" hidden>
   <section class="block pl">
     <div class="pl-path" id="plPath" role="group" aria-label="Steps for learning this song"></div>
-    <div class="pl-why"><p id="plWhy"></p><button class="btn sm" type="button" id="plEdit">Set up this song</button></div>
+    <div class="pl-why"><p id="plWhy"></p><button class="btn sm" type="button" id="plEdit">Edit this song</button></div>
     <div class="pl-ctrl">
 
       <button class="btn primary pl-go" id="plGo" type="button"><span id="plGoIcon" aria-hidden="true">&#9654;</span> <span id="plGoTxt">Play</span></button>
@@ -1072,7 +1063,7 @@ select,textarea,input[type=text]{border-radius:10px}
           <label class="chk" for="paUseTrack" style="min-height:0"><input type="checkbox" id="paUseTrack" checked disabled> Use my track for Play along and Stage view</label>
           <button class="btn sm" id="paMarkClear" type="button" hidden>Clear marks</button>
         </div>
-        <p class="fine">Time it once. <b>Time my track</b> first looks the song up on LRCLIB, a free service with the time each lyric line is sung, and places every chord for you (only the title and artist are sent). If the song is not there, you tap along with the beat instead. <b>Tap each chord</b> lets you tap every bar yourself, or fix one section (it uses Start from). After that, Play along and Stage view follow the real recording, whatever its tempo. It uses the Start from and Loop choices above. Speed follows the track's speed in the Backing track card.</p>
+        <p class="fine">Songs added with <b>Add a song</b> are already timed. For a YouTube link, or to redo it by hand: <b>Time my track</b> first looks the song up on LRCLIB, a free service with the time each lyric line is sung, and places every chord for you (only the title and artist are sent). If the song is not there, you tap along with the beat instead. <b>Tap each chord</b> lets you tap every bar yourself, or fix one section (it uses Start from). After that, Play along and Stage view follow the real recording, whatever its tempo. It uses the Start from and Loop choices above. Speed follows the track's speed in the Backing track card.</p>
       </div>
       <p class="fine" id="paNote"></p>
     </div>
