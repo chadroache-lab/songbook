@@ -1,7 +1,7 @@
 /* Follow Along: a full-screen play-along view. A fretboard shows each note at its fret, with a ring that
    closes in as the note gets close; a tab line scrolls past a playhead underneath. Speed, loop, sound and click.
    Sources: Riff Lab riffs, CAGED melodies, and tabs the user pastes for a song (kept on this device only).
-   Public API: window.FollowAlong = { open(piece), close(), parseTab(text, perBeat), songChanged(song) }
+   Public API: window.FollowAlong = { open(piece), close(), parseTab(text, perBeat) }
    piece = { title, sub, bpm, notes:[{b: beat, s: 0-5 low E to high e, f: fret, d: beats}], beats, loop } */
 (function () {
   'use strict';
@@ -33,10 +33,14 @@
         var g = group[k], s = 5 - k;
         for (c = 0; c < g.length; c++) {
           if (!/\d/.test(g[c]) || (c > 0 && /\d/.test(g[c - 1]))) continue;
+          if (/[br]\(?$/.test(g.slice(Math.max(0, c - 2), c))) continue;   // the note a bend reaches or returns to is not picked again
           var num = g[c];
           if (/\d/.test(g[c + 1] || '') && +(g[c] + g[c + 1]) <= 24) num = g[c] + g[c + 1];
           if (colIndex[c] === undefined) continue;
-          notes.push({ b: (col0 + colIndex[c]) / perBeat, s: s, f: +num });
+          var nt = { b: (col0 + colIndex[c]) / perBeat, s: s, f: +num }, bef = (/([hp\/\\s])[-(]*$/.exec(g.slice(0, c)) || [])[1], aft = /^[-)]*b\(?(\d{1,2})?/.exec(g.slice(c + num.length));
+          if (bef) nt.k = bef === 's' || bef === '\\' ? '/' : bef;   // hammer-on, pull-off or slide into this note
+          if (aft) nt.bend = aft[1] && +aft[1] > nt.f && +aft[1] - nt.f < 5 ? +aft[1] - nt.f : 2; if (/^[-)]*[~v]/.test(g.slice(c + num.length))) nt.vib = 1;
+          notes.push(nt);
         }
       }
       col0 += cols.length + 1;
@@ -443,38 +447,5 @@
   function close() { if (play.on) stop(); if ($('fa-ov')) $('fa-ov').hidden = true; document.body.classList.remove('fa-open'); }
   if (window.matchMedia) { try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () { readColors(); draw(); }); } catch (e) {} }
 
-  /* ---------- "My tab" card on the Play tab: the user's own pasted tab, per song, on this device only ---------- */
-  var song = null;
-  function tabKey() { return song ? 'osb:' + song.id + ':tab' : null; }
-  function readTab() { try { return JSON.parse(localStorage.getItem(tabKey()) || 'null') || { text: '', per: 4, bpm: 0 }; } catch (e) { return { text: '', per: 4, bpm: 0 }; } }
-  function writeTab(o) { try { localStorage.setItem(tabKey(), JSON.stringify(o)); } catch (e) {} }
-  function songChanged(s) {
-    song = s || null;
-    var box = $('fa-tabtext'); if (!box || !song) return;
-    var t = readTab();
-    box.value = t.text || '';
-    $('fa-per').value = String(t.per || 4);
-    $('fa-bpm').value = t.bpm || song.bpm || 80;
-    report();
-  }
-  function report() {
-    var t = readTab(), r = parseTab(t.text, t.per);
-    $('fa-tabinfo').textContent = !t.text.trim() ? 'No tab yet. Paste one above.' : r.notes.length ? 'Found ' + r.notes.length + ' notes in ' + r.blocks + ' line' + (r.blocks === 1 ? '' : 's') + ' of tab.' : 'No tab lines found. Each line should start with its string name, like e|--3--.';
-    $('fa-tabgo').disabled = !r.notes.length;
-  }
-  function wireCard() {
-    var box = $('fa-tabtext'); if (!box) return;
-    var t = 0;
-    box.addEventListener('input', function () { clearTimeout(t); t = setTimeout(function () { var o = readTab(); o.text = box.value; writeTab(o); report(); }, 300); });
-    $('fa-per').addEventListener('change', function () { var o = readTab(); o.text = box.value; o.per = +this.value; writeTab(o); report(); });
-    $('fa-bpm').addEventListener('change', function () { var o = readTab(); o.text = box.value; o.bpm = Math.max(30, Math.min(240, +this.value || 80)); this.value = o.bpm; writeTab(o); });
-    $('fa-tabgo').addEventListener('click', function () {
-      var o = readTab(); o.text = box.value; writeTab(o);
-      var r = parseTab(o.text, o.per);
-      open({ title: (song && (song.short || song.title)) || 'My tab', sub: 'My tab', bpm: o.bpm || (song && song.bpm) || 80, notes: r.notes, beats: r.beats });
-    });
-  }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wireCard); else wireCard();
-
-  window.FollowAlong = { open: open, close: close, parseTab: parseTab, songChanged: songChanged };
+  window.FollowAlong = { open: open, close: close, parseTab: parseTab };
 })();

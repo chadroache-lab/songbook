@@ -368,7 +368,7 @@ body.pl-live .pl-src .fine,body.pl-live .pl-3d .rl-3dbar .fine{display:none}
 body.pl-live .pl-src{margin-top:6px}
 /* backing track card when it sits on the Play page: only the video and the setup */
 body.v-play #view-bt .sub,body.v-play #view-bt h2,body.v-play #view-bt .btrec,body.v-play #view-bt .btloop,body.v-play #view-bt #btTransport{display:none!important}
-body.v-play #view-bt.loaded #btSetup{display:none}
+#btSetup{display:none!important}
 body.v-play #view-bt .ytbox{max-width:320px;margin-left:0}
 body.v-play #view-bt section{padding-top:4px}
 /* stage mode */
@@ -909,26 +909,25 @@ select,textarea,input[type=text]{border-radius:10px}
 </div></header>
 
 <nav class="views gut" aria-label="Views"><div class="in" role="tablist">
-  <button class="vtab" role="tab" type="button" data-view="play" aria-selected="true">Play</button>
+  <button class="vtab" role="tab" type="button" data-view="songs" aria-selected="true">Songs</button>
+  <button class="vtab" role="tab" type="button" data-view="play" aria-selected="false">Play</button>
   <button class="vtab" role="tab" type="button" data-view="chart" aria-selected="false">Song</button>
     <button class="vtab" role="tab" type="button" data-view="riffs" aria-selected="false">Riffs</button>
   <button class="vtab" role="tab" type="button" data-view="chords" aria-selected="false">Chords</button>
     <button class="vtab" role="tab" type="button" data-view="prep" aria-selected="false">Practice<span class="rec-dot" id="recDot" hidden></span></button>
   <button class="vtab" role="tab" type="button" data-view="more" aria-selected="false">More</button>
-  <button class="vtab" role="tab" type="button" data-view="guide" aria-selected="false">Guide</button>
 </div></nav>
 
 <main class="gut"><div class="wrap">
 
-<!-- CHART -->
+<!-- SONGS -->
+<div id="view-songs" hidden></div>
+
+<!-- PLAY -->
 <div id="view-play" hidden>
   <section class="block pl">
-    <div class="pl-more" role="group" aria-label="Ways to work on this song">
-      <button class="btn" type="button" id="goLearn">Learn it<small>Broken into small steps</small></button>
-      <button class="btn" type="button" id="goCoach">Coach me<small>Listens, watches, advises</small></button>
-      <button class="btn" type="button" id="goStage">Go on stage<small>Lights, crowd, you</small></button>
-      <button class="btn" type="button" id="goStudio">Studio<small>Record and mix tracks</small></button>
-    </div>
+    <div class="pl-path" id="plPath" role="group" aria-label="Steps for learning this song"></div>
+    <div class="pl-why"><p id="plWhy"></p><button class="btn sm" type="button" id="plEdit">Set up this song</button></div>
     <div class="pl-ctrl">
 
       <button class="btn primary pl-go" id="plGo" type="button"><span id="plGoIcon" aria-hidden="true">&#9654;</span> <span id="plGoTxt">Play</span></button>
@@ -991,7 +990,7 @@ select,textarea,input[type=text]{border-radius:10px}
         <label class="f" for="keySel">Sounding key<select id="keySel"></select></label>
         <label class="f" for="capoSel">Capo fret
           <select id="capoSel">
-            <option value="0">No capo</option><option value="1">1</option><option value="2">2</option><option value="3">3</option>
+            <option value="-2">Tuned down a whole step</option><option value="-1">Tuned down a half step</option><option value="0">No capo</option><option value="1">1</option><option value="2">2</option><option value="3">3</option>
             <option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option>
           </select>
         </label>
@@ -1444,20 +1443,6 @@ select,textarea,input[type=text]{border-radius:10px}
     </div>
     <p class="fine">A good way to practise: load a recipe, land on the ringed notes when the chord changes, then change one thing (the last note, the position, the key).</p>
   </section>
-  <section class="block" id="myTabSection">
-    <h2>My tab</h2>
-    <p class="sub">Paste a tab for this song and follow it on a moving fretboard. Each line must start with its string name (e|, B|, G|, D|, A|, E|). It stays on this phone and is never uploaded.</p>
-    <div class="panel fa-card">
-      <textarea id="fa-tabtext" spellcheck="false" aria-label="Tab for this song" placeholder="e|-----------------|&#10;B|-----3-----5-----|&#10;G|---------4-------|&#10;D|-----------------|&#10;A|-----------------|&#10;E|-----------------|"></textarea>
-      <div class="row" style="margin-top:10px;align-items:flex-end">
-        <label class="f" for="fa-per">Dashes per beat<select id="fa-per"><option value="2">2 (tight)</option><option value="3">3</option><option value="4">4 (usual)</option><option value="6">6</option><option value="8">8 (wide)</option></select></label>
-        <label class="f" for="fa-bpm">Tempo (BPM)<input type="number" id="fa-bpm" min="30" max="240" inputmode="numeric" style="width:6em"></label>
-        <button type="button" class="btn primary" id="fa-tabgo" disabled>Follow along</button>
-      </div>
-      <p class="fine" id="fa-tabinfo"></p>
-      <p class="fine">Tabs don't store rhythm exactly, so timing comes from the spacing. If notes come too fast, raise Dashes per beat.</p>
-    </div>
-  </section>
 </div>
 
 <!-- PREP -->
@@ -1550,32 +1535,17 @@ select,textarea,input[type=text]{border-radius:10px}
 <div id="view-more" hidden>
   <section class="block" style="padding-top:16px">
     <h2>Songs</h2>
-    <p class="sub">Built-in songs come with the app and update when it updates. You can also add a song from a song file.</p>
+    <p class="sub">Hide, restore or remove songs here. New songs are added from the Songs tab. Use the button below only for a song file someone has shared with you.</p>
     <div class="panel" id="songAdmin"></div>
     <div class="row" style="margin-top:12px;align-items:center">
-      <span class="btn primary filepick">Add a song from a file<input type="file" id="songFile" accept=".json,application/json,text/plain" aria-label="Choose a song file"></span>
+      <span class="btn primary filepick">Open a song file<input type="file" id="songFile" accept=".json,application/json,text/plain" aria-label="Choose a song file"></span>
     </div>
     <p class="status" id="songStatus" role="status"></p>
-    <details class="panel pcbox" id="pcBox" style="margin-top:12px">
-      <summary><span class="vf-sum">Add a song from a pasted chart</span><span class="vf-hint">Chords above the words, or [C] in brackets</span></summary>
-      <div class="pc-body">
-        <div class="row">
-          <label class="f" for="pcTitle">Title<input type="text" id="pcTitle" maxlength="120" placeholder="Song title"></label>
-          <label class="f" for="pcArtist">Artist<input type="text" id="pcArtist" maxlength="120" placeholder="Artist"></label>
-          <label class="f" for="pcBpm">Tempo<input type="number" id="pcBpm" min="30" max="260" value="90" style="width:6em"></label>
-          <label class="f" for="pcTime">Time<select id="pcTime"><option value="4/4">4/4</option><option value="3/4">3/4</option><option value="6/8">6/8</option></select></label>
-        </div>
-        <label class="f" for="pcText" style="margin-top:12px">Chart
-          <textarea id="pcText" rows="9" spellcheck="false" placeholder="Verse 1&#10;G        D&#10;Words go here&#10;Em       C&#10;More words&#10;&#10;Chorus&#10;[G]Or put the [D]chords in [C]brackets"></textarea></label>
-        <div class="row" style="margin-top:10px"><button class="btn primary" id="pcBuild" type="button">Read the chart</button></div>
-        <div id="pcPreview" hidden>
-          <div class="row" style="margin-top:12px"><label class="f" for="pcKey">Key I found<select id="pcKey"></select></label><button class="btn primary" id="pcAdd" type="button">Add to my songs</button></div>
-          <div id="pcSummary" class="pc-sum"></div>
-        </div>
-        <p class="status" id="pcStatus" role="status"></p>
-        <p class="fine">The chart stays on this device. It is also saved as the song's lyrics, so you can read it on the Song tab and in Stage view.</p>
-      </div>
-    </details>
+  </section>
+  <section class="block">
+    <h2>Guide</h2>
+    <p class="sub">A tour of the app, music theory in plain words, and a glossary.</p>
+    <button class="btn" type="button" id="goGuide">Open the guide</button>
   </section>
   <section class="block">
     <h2>Back up</h2>
@@ -1659,6 +1629,11 @@ select,textarea,input[type=text]{border-radius:10px}
 <script src="pro.js"></script>
 <script src="learn.js"></script>
 <script src="coach.js"></script>
+<script src="lesson.js"></script>
+<script src="addsong.js"></script>
+<script src="home.js"></script>
+<script src="tabscribe.js"></script>
+<script src="clip.js"></script>
 <script src="stage.js"></script>
 <script src="studio.js"></script>
 <script src="app.js"></script>

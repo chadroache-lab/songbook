@@ -87,7 +87,7 @@
   function stop(quiet) {
     if (!L) return null; cancelAnimationFrame(L.raf); try { L.src.disconnect(); } catch (e) {} L.stream.getTracks().forEach(function (t) { t.stop(); }); window.RiffLab.hush(false); A.audioSession('playback');
     var bars = A.bars(), song = A.song(), sp = parseFloat($('plSpeed').value) || 1, same = song.id === L.song, r = same ? analyse({ bars: L.bars, on: L.on, seq: names(), secOf: bars.map(function (b) { return b.si; }), secNames: (song.sections || []).map(function (s) { return s.name; }), bpm: song.bpm, speed: sp }) : { empty: true, bars: [] }; if (L.back && same) { A.stop(); A.useTrack(); } L = null; P.pill();
-    r.when = Date.now(); r.speed = sp; r.song = song.id; rep = r; if (!r.empty) { var h = A.store.get(A.sk('coach'), []) || []; h.push({ t: r.when, s: r.score, p: r.parts, v: sp }); A.store.set(A.sk('coach'), h.slice(-20)); if (window.OSBLog) window.OSBLog.act('coach'); }
+    r.when = Date.now(); r.speed = sp; r.song = song.id; rep = r; if (!r.empty) { var h = A.store.get(A.sk('coach'), []) || []; h.push({ t: r.when, s: r.score, p: r.parts, v: sp }); A.store.set(A.sk('coach'), h.slice(-20)); if (window.OSBLog) window.OSBLog.act('coach'); if (window.Home) window.Home.learnFrom(r, song); }
     if (!quiet) { A.stop(); open(true); } return r;
   }
   var pillTxt = null; function verdict(r) { if (!pillTxt || !r) return; pillTxt.textContent = r.r === 'good' ? '✓ ' + r.want + ' was clean' : r.r === 'close' ? '~ ' + r.want + ' was nearly there' : r.r === 'quiet' ? 'I did not hear bar ' + (r.b + 1) : '✗ ' + r.want + ' sounded like ' + r.heard; pillTxt.parentNode.className = 'pro-pill v-' + r.r; }
@@ -113,11 +113,12 @@
     var wf = 0; for (i = 1; i < 4; i++) if (o.fret.flat[i] > o.fret.flat[wf]) wf = i; if (o.fret.flat[wf] > 0.4) o.tips.push(['Your ' + FN[wf] + ' finger lies flat', 'It was straight in ' + Math.round(o.fret.flat[wf] * 100) + '% of the frames. Unless it is holding a barre, bend it so the tip comes down on the string like a little hammer. Dropping your thumb to the middle of the neck helps.']); else o.ok.push('Your fretting fingers are nicely curled.');
     if (o.fret.fly[3] > 0.45) o.tips.push(['Your little finger flies away', 'It sticks out when it is not in use. Keep every finger within a thumb-width of the strings, so the next change is a short trip.']); return o;
   }
+  function hands() { return Promise.resolve(lmk || import(MP + '/vision_bundle.mjs').then(function (m) { return m.FilesetResolver.forVisionTasks(MP + '/wasm').then(function (fs) { var o = function (d) { return { baseOptions: { modelAssetPath: MODEL, delegate: d }, runningMode: 'VIDEO', numHands: 2, minHandDetectionConfidence: 0.4, minTrackingConfidence: 0.4 }; }; return m.HandLandmarker.createFromOptions(fs, o('GPU')).catch(function () { return m.HandLandmarker.createFromOptions(fs, o('CPU')); }); }); })).then(function (h) { return (lmk = h); }); }
   function watchStart() {
     var msg = $('coCamMsg'); if (!navigator.mediaDevices) { msg.textContent = 'This browser cannot use the camera.'; return; } $('coCam').disabled = true; msg.textContent = 'Allow the camera if asked…';
     navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false }).then(function (s) {
       W = { s: s, fr: [], t0: 0, raf: 0, v: $('coVid') }; W.v.srcObject = s; $('coBox').hidden = false; W.v.play(); if (!lmk) msg.textContent = 'Getting the hand tracker ready. The first time it downloads about 20 MB, so use Wi-Fi.';
-      return lmk || import(MP + '/vision_bundle.mjs').then(function (m) { return m.FilesetResolver.forVisionTasks(MP + '/wasm').then(function (fs) { var o = function (d) { return { baseOptions: { modelAssetPath: MODEL, delegate: d }, runningMode: 'VIDEO', numHands: 2, minHandDetectionConfidence: 0.4, minTrackingConfidence: 0.4 }; }; return m.HandLandmarker.createFromOptions(fs, o('GPU')).catch(function () { return m.HandLandmarker.createFromOptions(fs, o('CPU')); }); }); }).then(function (h) { return (lmk = h); });
+      return hands();
     }).then(function () { if (!W || !V.on) { watchEnd(); return; } $('coCam').disabled = false; $('coCam').textContent = 'Stop and see what I noticed'; msg.textContent = 'Prop the phone up so both hands and the whole neck are in view, then play for 20 seconds or more.'; W.t0 = performance.now(); W.raf = requestAnimationFrame(watchStep); })
       .catch(function (e) { if (window.console) console.warn('coach camera', e); watchEnd(); $('coCam').disabled = false; msg.textContent = e && /NotAllowed|Permission/.test(e.name) ? 'The camera is blocked. Allow it for this app in your browser or phone settings, then try again.' : 'The hand tracker could not load. It needs an internet connection the first time.'; });
   }
@@ -172,5 +173,5 @@
     if (L) stop(true); if (!keep) A.stop(); $('coFrom').innerHTML = $('plFrom').innerHTML; $('coFrom').options[0].text = 'The whole song'; $('coFrom').value = $('plFrom').value; paint(); V.show();
   }
   document.addEventListener('osb:ready', function () { A = window.OSBApp; });
-  window.Coach = { open: open, listen: listen, stop: stop, on: function () { return !!L; }, level: function () { return L ? L.level : 0; }, analyse: analyse, hands: analyseHands, faq: faq, last: function () { return rep; }, _L: function () { return L; } };
+  window.Coach = { hands: hands, chroma: chroma, cos: cos, open: open, listen: listen, stop: stop, on: function () { return !!L; }, level: function () { return L ? L.level : 0; }, analyse: analyse, hands: analyseHands, faq: faq, last: function () { return rep; }, _L: function () { return L; } };
 })();
