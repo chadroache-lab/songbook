@@ -1,6 +1,6 @@
 /* Open Mic Songbook service worker: keeps the app working offline. Bump VERSION on every release. */
-var VERSION = 'songbook-1.28.0';
-var SHELL = ['./', 'index.html', 'app.js', 'songs.js', 'riffs.js','chords.js', 'caged.js', 'follow.js', 'timing.js', 'guide.html', 'guitar3d.js', 'stage3d.js', 'pro.js', 'pro.css', 'learn.js', 'coach.js', 'stage.js', 'studio.js', 'vendor/three.module.min.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
+var VERSION = 'songbook-2.0.0';
+var SHELL = ['./', 'index.html', 'app.js', 'songs.js', 'riffs.js','chords.js', 'caged.js', 'follow.js', 'timing.js', 'guide.html', 'guitar3d.js', 'stage3d.js', 'pro.js', 'pro.css', 'learn.js', 'coach.js', 'stage.js', 'studio.js', 'analyze.js', 'addsong.js', 'lesson.js', 'home.js', 'tabscribe.js', 'clip.js', 'vendor/three.module.min.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 var FONT_CACHE = 'songbook-fonts';
 
 self.addEventListener('install', function (e) {
@@ -9,7 +9,7 @@ self.addEventListener('install', function (e) {
 
 self.addEventListener('activate', function (e) {
   e.waitUntil(caches.keys().then(function (keys) {
-    return Promise.all(keys.filter(function (k) { return k !== VERSION && k !== FONT_CACHE; }).map(function (k) { return caches.delete(k); }));
+    return Promise.all(keys.filter(function (k) { return k !== VERSION && k !== FONT_CACHE && k !== 'songbook-notes-1'; }).map(function (k) { return caches.delete(k); }));
   }).then(function () { return self.clients.claim(); }));
 });
 
@@ -32,6 +32,12 @@ self.addEventListener('fetch', function (e) {
     return;
   }
   if (url.origin !== self.location.origin) return;
+
+  // The note reader is 3 MB and only some people need it, so it is kept from its first use rather than fetched at install.
+  if (url.pathname.indexOf('/vendor/notes/') >= 0) {
+    e.respondWith(caches.open('songbook-notes-1').then(function (c) { return c.match(req).then(function (hit) { return hit || fetch(req).then(function (res) { if (res.ok) c.put(req, res.clone()); return res; }); }); }));
+    return;
+  }
 
   // App files: serve from the cache straight away; a new version arrives through the update prompt.
   e.respondWith(caches.match(req, { ignoreSearch: true }).then(function (hit) {

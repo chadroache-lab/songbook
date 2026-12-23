@@ -252,7 +252,7 @@ body::before{display:none}
 
   <h2>Where do you want to go?</h2>
   <div class="grid sm">
-    <a class="card" href="#app" style="text-decoration:none;color:inherit"><h3>I want to use the app</h3><p class="muted small">Eight tabs. What each one is for.</p></a>
+    <a class="card" href="#app" style="text-decoration:none;color:inherit"><h3>I want to use the app</h3><p class="muted small">One place to add a song, one path to learn it.</p></a>
     <a class="card" href="#map" style="text-decoration:none;color:inherit"><h3>I want the big picture</h3><p class="muted small">One flow chart, notes to song.</p></a>
     <a class="card" href="#words" style="text-decoration:none;color:inherit"><h3>I forgot a word</h3><p class="muted small">Searchable dictionary, plain English.</p></a>
     <a class="card" href="#quiz" style="text-decoration:none;color:inherit"><h3>Test myself</h3><p class="muted small">Five-question rounds. No timer.</p></a>
@@ -263,20 +263,33 @@ body::before{display:none}
 
 <!-- ============ APP ============ -->
 <section id="app" class="view" hidden>
-  <h2>The app in seven tabs</h2>
-  <div class="point"><span class="tag">30 sec</span><p>Along the top you have <b>Play, Song, Riffs, Chords, Practice, More, Guide</b>. Play is for playing a song through: your backing track, the lyrics with their chords, and a 3D guitar showing each chord, all on one clock. Song is for learning it: the chord chart, the lyrics, and the tools for both. Riffs is for inventing, and holds your tab follow-along. Chords finds any chord and has the CAGED shapes. Practice holds your set list, recording and practice habits. More is for songs and settings. Guide is this page.</p></div>
+  <h2>One song, one path</h2>
+  <div class="point"><span class="tag">30 sec</span><p>Add a song once, on <b>Songs → Add a song</b>. The recording you give it becomes the clock for everything: chords, words, riffs, the coach, the stage and the studio. Then follow the six steps at the top of the <b>Play</b> tab: <b>Learn, Riffs, Play along, Coach, Stage, Record</b>. The outlined step is the one to do next.</p></div>
 
-  <div class="tabbar" aria-hidden="true"><a>Play</a><a>Song</a><a>Riffs</a><a>Chords</a><a>Practice</a><a>More</a><a>Guide</a></div>
+  <div class="tabbar" aria-hidden="true"><a>Songs</a><a>Play</a><a>Song</a><a>Riffs</a><a>Chords</a><a>Practice</a><a>More</a></div>
+
+  <h3>Add a song</h3>
+  <div class="grid">
+    <div class="card sec-c"><h3>1. The recording</h3><ul class="tight small"><li>Best: an <b>audio file you own</b> (MP3 or M4A). Buy the download from iTunes or Amazon Music, or use a CD you ripped. The app can listen to it, slow it down and loop it, with no ads and no internet.</li><li>Files from Spotify or Apple Music subscriptions are locked, so they will not open.</li><li>A <b>YouTube link</b> plays, but no app may listen to it, so you do the timing yourself.</li></ul></div>
+    <div class="card sec-k"><h3>2. The chords</h3><ul class="tight small"><li>Paste a chord chart, a riff in tab, or both in one go. The app lines them up with the recording.</li><li>If the chart is in a different key, it works out the capo.</li><li>No chart? It drafts the chords by ear. Expect mistakes: tap a chord to hear it and change it.</li></ul></div>
+    <div class="card sec-n"><h3>3. Check, then save</h3><ul class="tight small"><li>Press Play it, with <b>Click on every beat</b> on. If the click fits the song, you are done.</li><li><b>Edit this song</b> on the Play tab brings you back here.</li></ul></div>
+  </div>
+
+  <h3>Turn a video into tab</h3>
+  <div class="card"><ul class="tight small"><li>On <b>Add a song</b>, choose a video saved on this device, then <b>One guitar. Write out the tab</b>. A screen recording works. An Instagram or YouTube link does not: the file has to be on your device.</li><li>It listens to every note and watches the hands to work out where on the neck they are played. The video never leaves the device.</li><li>Best results: one guitar, no singing or band, both hands in view, up to a minute or so. Allow about twice the length of the clip.</li><li>It is an estimate. A small <b>?</b> marks a note it is unsure of. Pause and tap any number to move it to another string, change it or remove it. <b>Undo</b> takes it back.</li><li><b>Tuning</b> sets a capo or a lower tuning. <b>Hear only the tab</b> plays the written notes so you can compare. <b>Save out</b> makes a text tab, a MIDI file or a video.</li></ul></div>
 
   <h3>Find it fast: I want to…</h3>
   <div class="card scroll"><table class="find"><tbody>
-    <tr><td>Learn a new song without getting lost</td><td><b>Play</b> → Learn it</td></tr>
-    <tr><td>Find out what I am doing wrong</td><td><b>Play</b> → Coach me → Start, and listen to me</td></tr>
-    <tr><td>Have someone look at my hands</td><td><b>Play</b> → Coach me → Watch my hands</td></tr>
-    <tr><td>Play to a crowd</td><td><b>Play</b> → Go on stage</td></tr>
-    <tr><td>Record guitar and voice, and mix them</td><td><b>Play</b> → Studio</td></tr>
-    <tr><td>Learn a riff one note at a time</td><td><b>Riffs</b> → Teach me note by note</td></tr>
-    <tr><td>Play a song with my track, lyrics and chords in time</td><td><b>Play</b> → add the track, press Time my track once, then press Play</td></tr>
+    <tr><td>Add a song</td><td><b>Songs</b> → Add a song</td></tr>
+    <tr><td>Turn a video of a guitar into tab</td><td><b>Songs</b> → Add a song → choose the video</td></tr>
+    <tr><td>Know what to practice today</td><td><b>Songs</b> → Today</td></tr>
+    <tr><td>Learn a new song without getting lost</td><td><b>Play</b> → 1 Learn</td></tr>
+    <tr><td>Find out what I am doing wrong</td><td><b>Play</b> → 4 Coach → Start, and listen to me</td></tr>
+    <tr><td>Have someone look at my hands</td><td><b>Play</b> → 4 Coach → Watch my hands</td></tr>
+    <tr><td>Play to a crowd</td><td><b>Play</b> → 5 Stage</td></tr>
+    <tr><td>Record guitar and voice, and mix them</td><td><b>Play</b> → 6 Record</td></tr>
+    <tr><td>Learn a riff one note at a time</td><td><b>Play</b> → 2 Riffs → Wait for me</td></tr>
+    <tr><td>Play a song with my track, lyrics and chords in time</td><td><b>Play</b> → 3 Play along</td></tr>
     <tr><td>Slow the whole song down and keep everything in time</td><td><b>Play</b> → Speed</td></tr>
     <tr><td>Learn a song's chords</td><td><b>Song</b> → Song map, then Chord shapes</td></tr>
     <tr><td>Move a song to my voice</td><td><b>Song</b> → Find my key</td></tr>
@@ -285,45 +298,47 @@ body::before{display:none}
     <tr><td>Find the key of a record</td><td><b>Song</b> → Find my key → Listen for the key</td></tr>
     <tr><td>Memorize the words</td><td><b>Song</b> → Lyrics → Memorize, Follow line</td></tr>
     <tr><td>Jam to a band sound</td><td><b>Play</b> or <b>Song</b> → Backing track</td></tr>
-    <tr><td>Have Play along follow my own recording</td><td><b>Play</b> or <b>Song</b> → Time my track</td></tr>
+    <tr><td>Fix a chord, the beat or the key of a song</td><td><b>Play</b> → Edit this song</td></tr>
     <tr><td>Show big chords and lyrics on stage</td><td><b>Song</b> → Stage view</td></tr>
     <tr><td>Put tonight's songs in order</td><td><b>Practice</b> → Set list</td></tr>
-    <tr><td>Paste a tab and follow it on the neck</td><td><b>Riffs</b> → My tab</td></tr>
+    <tr><td>Paste a tab and follow it on the neck</td><td><b>Play</b> → Edit this song, then 2 Riffs</td></tr>
     <tr><td>See the five CAGED shapes</td><td><b>Chords</b> → CAGED shapes</td></tr>
     <tr><td>Hear how steady I am</td><td><b>Practice</b> → Record a take → timing report</td></tr>
     <tr><td>Make up a riff</td><td><b>Riffs</b> → Riff Lab</td></tr>
     <tr><td>Tune the guitar</td><td><b>Riffs</b> → Tuner</td></tr>
     <tr><td>Find how to play any chord</td><td><b>Chords</b> → pick root and type, or tap <b>More</b> under a Song shape</td></tr>
     <tr><td>See every chord of a key</td><td><b>Chords</b> → Chords of a key</td></tr>
-    <tr><td>Know what to practice today</td><td><b>Practice</b> → Practice plan</td></tr>
-    <tr><td>Add a song that is not there</td><td><b>More</b> → Add a song from a pasted chart</td></tr>
     <tr><td>Back everything up</td><td><b>More</b> → Back up</td></tr>
   </tbody></table></div>
 
   <h3>What is in each tab</h3>
   <div class="grid">
+    <div class="card sec-r"><h3>Songs</h3><p class="muted small">Start here.</p>
+      <ul class="tight small"><li><b>Today</b>: a short plan built from what the coach heard you miss, one tap for each item.</li><li><b>Add a song</b>, and your list with how far along each song is.</li></ul></div>
     <div class="card sec-c"><h3>Play</h3><p class="muted small">Play the song through.</p>
-      <ul class="tight small"><li>One clock: the <b>current and next chord</b>, beat dots, the <b>lyrics with chords</b> lighting up line by line, and a <b>3D guitar</b> showing each chord shape.</li><li><b>With your track</b>: once you have marked the chords (Song → Follow your own recording), everything follows the recording itself. Pause it, skip in it, or sit through a YouTube ad and the lyrics and guitar wait with it.</li><li><b>With the app band</b> when there is no track.</li><li><b>Speed</b> slows the track or band, and the chords, lyrics and guitar slow with it.</li><li><b>From</b> and <b>Loop</b> repeat one section.</li></ul></div>
+      <ul class="tight small"><li>One clock: the <b>current and next chord</b>, beat dots, the <b>lyrics with chords</b> lighting up line by line, and a <b>3D guitar</b> showing each chord shape.</li><li>The <b>six steps</b> at the top, with the next one outlined.</li><li><b>With your recording</b>, everything follows the recording itself. Pause it, skip in it, or sit through a YouTube ad and the lyrics and guitar wait with it.</li><li><b>With the app band</b> when there is no track.</li><li><b>Speed</b> slows the track or band, and the chords, lyrics and guitar slow with it.</li><li><b>From</b> and <b>Loop</b> repeat one section.</li></ul></div>
     <div class="card sec-c"><h3>Song</h3><p class="muted small">Learn the song.</p>
-      <ul class="tight small"><li><b>Song tabs, Key, Capo</b>. Pick a song, change the key, add a capo.</li><li><b>Find my key</b>. Fit the song to your voice, or listen to a record.</li><li><b>Song map</b>. Sections and chords as chips.</li><li><b>Backing track</b>. Add your own audio file or a YouTube link for this song. Slow it down and loop the hard part.</li><li><b>Play along</b>. Walks the chords one per bar, from the top or any section. <b>Stage view</b> makes it full screen with big chords and your lyrics.</li><li><b>Follow your own recording</b>. Press Time my track: the app looks up when each lyric line is sung (on LRCLIB) and places every chord. The built-in songs follow their album versions, so use the album version. If the song is not found, or its chart does not follow that recording, it says which, and you tap along with the beat instead, or tap each chord yourself. Play along and Stage view then follow the real recording at its real speed.</li><li><b>Chord shapes</b>. Save a favourite shape for each song.</li><li><b>Strumming</b>, <b>Chord change drill</b> and <b>Metronome</b> fold away. Tap one to open it. It stays open or closed the way you left it.</li></ul></div>
+      <ul class="tight small"><li><b>Song tabs, Key, Capo</b>. Pick a song, change the key, add a capo.</li><li><b>Find my key</b>. Fit the song to your voice, or listen to a record.</li><li><b>Song map</b>. Sections and chords as chips.</li><li><b>Backing track</b>. Add your own audio file or a YouTube link for this song. Slow it down and loop the hard part.</li><li><b>Play along</b>. Walks the chords one per bar, from the top or any section. <b>Stage view</b> makes it full screen with big chords and your lyrics.</li><li><b>Follow your own recording</b>. Add a song does this for you. The tapping tools here are for YouTube links, or for fixing one section by hand.</li><li><b>Chord shapes</b>. Save a favourite shape for each song.</li><li><b>Strumming</b>, <b>Chord change drill</b> and <b>Metronome</b> fold away. Tap one to open it. It stays open or closed the way you left it.</li></ul></div>
     <div class="card sec-k"><h3>Song: lyrics</h3><p class="muted small">Further down the Song tab: sing the song.</p>
       <ul class="tight small"><li>Words with chords above them. Paste or edit your own.</li><li>Auto-scroll at your pace.</li><li><b>Memorize</b> hides words a bit at a time.</li><li><b>Follow line</b> dims everything except where you are.</li><li><b>Wait</b> starts the scroll after the intro, so you press start and the words arrive on time.</li><li><b>Stage view</b> opens the full-screen Stage.</li></ul></div>
     <div class="card sec-n"><h3>Riffs</h3><p class="muted small">Invent. This is the Riff Lab.</p>
-      <ul class="tight small"><li><b>Tuner</b> and <b>Fretboard trainer</b> (mic-checked).</li><li>Pick a <b>progression</b> and key. 25 to choose from, plus your own.</li><li>The <b>fretboard lights up</b>. Switch to chord tones only.</li><li><b>Your riff</b>: a 16-step grid. Count-in, capo, loop a bar, tap tempo, chord sounds.</li><li><b>My tab</b> (at the bottom): paste a tab for a song and follow it on a moving fretboard.</li></ul></div>
+      <ul class="tight small"><li><b>Tuner</b> and <b>Fretboard trainer</b> (mic-checked).</li><li>Pick a <b>progression</b> and key. 25 to choose from, plus your own.</li><li>The <b>fretboard lights up</b>. Switch to chord tones only.</li><li><b>Your riff</b>: a 16-step grid. Count-in, capo, loop a bar, tap tempo, chord sounds.</li></ul></div>
     <div class="card sec-k"><h3>Chords</h3><p class="muted small">Find any chord.</p>
       <ul class="tight small"><li><b>CAGED shapes</b> are the second button at the top. Pick a chord and see its five shapes on the neck.</li><li><b>Find a chord</b>. 17 types on all 12 roots, including power chords, 7ths and add9.</li><li>Every shape from open to the 12th fret, with a <b>whole-neck map</b>.</li><li><b>Chords of a key</b> shows all seven on the neck. Slash chords and tricks too.</li></ul></div>
     <div class="card sec-r"><h3>Practice</h3><p class="muted small">Build the habit.</p>
       <ul class="tight small"><li><b>Set list</b>. Your songs in tonight's order.</li><li><b>Practice log</b>. Streak, minutes, ten-week calendar, timer.</li><li><b>Record a take</b>. Then open the timing report: tempo drift and rushed bars.</li><li><b>Practice plan</b>. Four things, about nine minutes, picked from what you skipped longest.</li><li><b>Listen &amp; links</b> and <b>Open mic night</b>.</li></ul></div>
     <div class="card"><h3>More</h3><p class="muted small">Songs and settings.</p>
-      <ul class="tight small"><li><b>Songs</b>: your list.</li><li><b>Add a song from a pasted chart</b>. Paste chords above words, or in [brackets].</li><li><b>Back up</b> your data. <b>About</b> shows the version.</li></ul></div>
+      <ul class="tight small"><li><b>Guide</b>: this page.</li><li><b>Back up</b> your data. <b>About</b> shows the version.</li></ul></div>
   </div>
 
-  <h3>Learn, coach, stage, studio</h3>
+  <h3>The six steps</h3>
   <div class="grid">
-    <div class="card sec-c"><h3>Learn it</h3><ul class="tight small"><li>Splits the song into its chords, its hardest changes, its different parts, then the whole thing.</li><li>Tap a speed and the part loops. It is ticked once you have played it through.</li><li>Tells you if a capo makes the song easier. <b>Easy chords</b> swaps barres and sevenths for simpler shapes.</li></ul></div>
-    <div class="card sec-r"><h3>Coach me</h3><ul class="tight small"><li><b>Listen</b>: scores chords, changes and timing bar by bar, then gives up to three things to fix, each with a button to practise it.</li><li>Without headphones the band goes silent after the count-in, so the coach hears only you.</li><li><b>Watch</b>: prop the phone so both hands show. It looks for elbow strumming, stop-and-start strumming, flat fingers and a flying little finger. It cannot see which string you press.</li><li>It follows rules a teacher would use. It is a guide, not a judge.</li></ul></div>
-    <div class="card sec-k"><h3>Go on stage</h3><ul class="tight small"><li>A club, an arena or a festival. Lights and crowd follow the song, with chords and lyrics at your feet.</li><li>Drag to look around. Tap the scene to bring the controls back while you play.</li><li><b>Me on the big screen</b> puts your camera on the video wall.</li></ul></div>
-    <div class="card sec-n"><h3>Studio</h3><ul class="tight small"><li>Add the band, press Record, play. Then record your voice on top.</li><li>Pick a preset for each track, or shape it yourself. <b>Balance it for me</b> sets sensible levels.</li><li>Export a WAV file, or save the mix with your takes.</li><li>Wear headphones while recording.</li></ul></div>
+    <div class="card sec-n"><h3>2 Riffs</h3><ul class="tight small"><li>The tab moves past a line while the notes light up on the neck, in time with the recording.</li><li><b>Wait for me</b> holds each note until the microphone hears you play it.</li><li>Pick one part, loop it, slow it to 25%. <b>Speed up as I loop</b> raises the speed each time round.</li></ul></div>
+    <div class="card sec-c"><h3>3 Play along</h3><ul class="tight small"><li>The whole song with the recording, chords, words and 3D guitar on one clock.</li></ul></div>
+    <div class="card sec-c"><h3>1 Learn</h3><ul class="tight small"><li>Splits the song into its chords, its hardest changes, its different parts, then the whole thing.</li><li>Tap a speed and the part loops. It is ticked once you have played it through.</li><li>Tells you if a capo makes the song easier. <b>Easy chords</b> swaps barres and sevenths for simpler shapes.</li></ul></div>
+    <div class="card sec-r"><h3>4 Coach</h3><ul class="tight small"><li><b>Listen</b>: scores chords, changes and timing bar by bar, then gives up to three things to fix, each with a button to practise it.</li><li>Without headphones the band goes silent after the count-in, so the coach hears only you.</li><li><b>Watch</b>: prop the phone so both hands show. It looks for elbow strumming, stop-and-start strumming, flat fingers and a flying little finger. It cannot see which string you press.</li><li>It follows rules a teacher would use. It is a guide, not a judge.</li></ul></div>
+    <div class="card sec-k"><h3>5 Stage</h3><ul class="tight small"><li>A club, an arena or a festival. Lights and crowd follow the song, with chords and lyrics at your feet.</li><li>Drag to look around. Tap the scene to bring the controls back while you play.</li><li><b>Me on the big screen</b> puts your camera on the video wall.</li></ul></div>
+    <div class="card sec-n"><h3>6 Record</h3><ul class="tight small"><li>Add the band, press Record, play. Then record your voice on top.</li><li>Pick a preset for each track, or shape it yourself. <b>Balance it for me</b> sets sensible levels.</li><li>Export a WAV file, or save the mix with your takes.</li><li>Wear headphones while recording.</li></ul></div>
   </div>
 
   <h3>Your first 10 minutes</h3>
@@ -334,7 +349,7 @@ body::before{display:none}
     <div class="card"><h3>Updating the Mac app</h3>
       <ul class="tight small"><li>Quit with <span class="mono">Cmd+Q</span>, then reopen.</li><li>Wait about 10 seconds for "A new version of the app is ready".</li><li>Click <b>Update</b>. No toast? Hard-reload the site in a browser.</li></ul></div>
     <div class="card"><h3>Good to know</h3>
-      <ul class="tight small"><li>Your playing, video and songs stay on your device. Nothing you record is uploaded. Watch my hands downloads its hand tracker (about 20 MB) the first time.</li><li>Mic features work best in a quiet room. They are best-effort, so a busy record can fool the key finder.</li><li>Back up before switching devices.</li></ul></div>
+      <ul class="tight small"><li>Your playing, video and songs stay on your device. Nothing you record is uploaded. The hand tracker and note reader download the first time you use them (about 23 MB).</li><li>Mic features work best in a quiet room. They are best-effort, so a busy record can fool the key finder.</li><li>Back up before switching devices.</li></ul></div>
   </div>
 </section>
 
@@ -897,12 +912,12 @@ function renderWords(){
 }
 
 /* ---------- App tab checklist ---------- */
-var TODOS=['Song: pick a song and read its Song map.','Song: change the Key, then add a Capo. Watch the chord shapes change.','Song: open Metronome and start it at a slow speed.','Riffs: open Tuner and tune the guitar.','Riffs: choose a progression, press play, watch the fretboard light up.','Riffs: switch to chord tones only and play along.','Practice: look at today\'s Practice plan and tick one item.'];
+var TODOS=['Songs: tap Add a song and choose a recording you own.','Add a song: press Play it with the click on. Does the click fit?','Play: tap 1 Learn and strum each chord slowly.','Play: tap 3 Play along at 75% speed.','Play: tap 4 Coach and play one part while it listens.','Riffs: open Tuner and tune the guitar.','Songs: see what Today suggests next.'];
 function store(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||'[]');localStorage.setItem(k,JSON.stringify(v));}catch(e){return [];}}
 function renderTodos(){
-  var done=store('fg-todos'),host=$('todos');host.innerHTML='';
+  var done=store('fg-todos2'),host=$('todos');host.innerHTML='';
   TODOS.forEach(function(t,i){var on=done.indexOf(i)>=0;var d=el('<label class="todo'+(on?' done':'')+'"><input type="checkbox"'+(on?' checked':'')+'><span>'+t+'</span></label>');
-    d.querySelector('input').onchange=function(e){var cur=store('fg-todos');var ix=cur.indexOf(i);if(e.target.checked&&ix<0)cur.push(i);if(!e.target.checked&&ix>=0)cur.splice(ix,1);store('fg-todos',cur);renderTodos();};host.appendChild(d);});
+    d.querySelector('input').onchange=function(e){var cur=store('fg-todos2');var ix=cur.indexOf(i);if(e.target.checked&&ix<0)cur.push(i);if(!e.target.checked&&ix>=0)cur.splice(ix,1);store('fg-todos2',cur);renderTodos();};host.appendChild(d);});
 }
 
 /* ---------- Quiz ---------- */
