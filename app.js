@@ -1,7 +1,7 @@
 /* Open Mic Songbook app. Everything the person adds (lyrics, ticks, settings, recordings) stays on this device. */
 (function () {
   'use strict';
-  var APP_VERSION = '2.1.0';
+  var APP_VERSION = '2.2.0';
 
   /* ---------- small helpers ---------- */
   function $(id) { return document.getElementById(id); }
@@ -155,6 +155,7 @@
     return { f: best.t.map(function (v) { return v < 0 ? -1 : v + best.r; }), b: best.r };
   }
   function svgFor(name) {
+    if (Inst.is()) return Inst.svg(name);
     var d = shapeFor(name);
     if (!d) return null;
     var fr = d.f, played = fr.filter(function (v) { return v > 0; });
@@ -196,7 +197,8 @@
   var song = SONGS[0] || null;
   var state = { key: 0, capo: 0, bpm: 80, pat: 0 };
   function sk(k) { return song.id + ':' + k; }
-  function shapeKey() { return ((state.key - state.capo) % 12 + 12) % 12; }
+  function cap() { return Inst.is() ? 0 : state.capo; }   // a piano has no capo: it plays the sounding chords
+  function shapeKey() { return ((state.key - cap()) % 12 + 12) % 12; }
 
   /* ---------- strum patterns ---------- */
   var STEPS = ['1', '&', '2', '&', '3', '&', '4', '&'];
@@ -211,8 +213,13 @@
       how: 'Thumb takes the bass note, then roll through strings 3, 2 and 1 and back down. Good for intros and quiet verses.',
       legend: 'R = root on a bass string · numbers = which string to pick.' }
   ];
-  function pats() { return (song.patterns || []).concat(PATTERNS); }
-  function tellRiffs() { if (window.RiffLab) { var P = pats(); window.RiffLab.song(song, state.key, state.capo, P[state.pat] || P[0]); } if (view === 'play' && pl) plRender(); }
+  var PPATS = [
+    { name: 'Steady chords', cells: ['B', '', 'D', '', 'D', '', 'D', ''], how: 'Left hand plays the bass note on 1 and holds it for the bar. Right hand plays the whole chord on 2, 3 and 4. The simplest pattern that sounds like a song.', legend: 'B = left-hand bass note · ↓ = right-hand chord.' },
+    { name: 'Ballad', cells: ['B', '', 'D', '', 'B', '', 'D', 'D'], how: 'Rock between the hands: bass, chord, bass, chord, with a quick extra chord on the last "and" to lead into the next bar. Hold the pedal and lift it at each chord change.', legend: 'B = left-hand bass note · ↓ = right-hand chord.' },
+    { name: 'Broken chord', cells: ['B', '1', '2', '3', '5', '3', '2', '1'], how: 'Left hand bass on 1, then the right hand rolls up and back down the chord one note at a time.', legend: 'B = left-hand bass note · numbers = right-hand fingers, 1 is the thumb.' }
+  ];
+  function pats() { return Inst.is() ? PPATS : (song.patterns || []).concat(PATTERNS); }
+  function tellRiffs() { if (window.RiffLab) { var P = pats(); window.RiffLab.song(song, state.key, cap(), (Inst.is() ? PATTERNS[0] : P[state.pat] || P[0])); } if (view === 'play' && pl) plRender(); }
 
   /* ---------- rendering: header and chart ---------- */
   /* the set list: songs in the order you will play them. Stored as a list of song ids. */
@@ -265,6 +272,7 @@
     $('songTitle').textContent = song.title;
     var f = [['Original key', keyName(song.key)], ['Tempo', song.bpm + ' BPM'], ['Time', song.time || '4/4'], ['Tuning', song.tuning || 'Standard']];
     if (song.alt) f.push(['Alt. way to play it', song.alt]);
+    if (Inst.is()) f = f.slice(0, 3);   // tuning and capo mean nothing at a piano
     $('facts').innerHTML = f.map(function (x) { return '<div class="fact"><small>' + esc(x[0]) + '</small><b>' + esc(x[1]) + '</b></div>'; }).join('');
     document.title = song.title + ' · Songbook';
   }
@@ -280,7 +288,7 @@
     $('keySel').value = String(state.key);
     $('capoSel').value = String(state.capo);
   }
-  function capoWord(none) { return state.capo > 0 ? ' with the capo on fret <b>' + state.capo + '</b>' : state.capo ? ', with every string tuned down <b>' + (state.capo === -1 ? 'a half step' : 'a whole step') + '</b>' : none; }
+  function capoWord(none) { if (Inst.is()) return ''; return state.capo > 0 ? ' with the capo on fret <b>' + state.capo + '</b>' : state.capo ? ', with every string tuned down <b>' + (state.capo === -1 ? 'a half step' : 'a whole step') + '</b>' : none; }
   function renderMap() {
     var k = shapeKey(), gi = 0;
     $('songMap').innerHTML = (song.sections || []).map(function (s) {
@@ -293,8 +301,8 @@
         }).join('') + '</div></div>';
     }).join('');
     var name = spell(k, FLATKEYS.indexOf(k) > -1) + (song.minor ? 'm' : '');
-    var txt = 'Playing <b>' + esc(name) + '</b> shapes' + capoWord(' with no capo') + '. It sounds in the key of <b>' + keyName(state.key) + '</b>.';
-    if (state.key === song.key && state.capo === 0) txt += ' This is the key of the record.';
+    var txt = Inst.is() ? 'On the piano you play in <b>' + keyName(state.key) + '</b>, the key it sounds in.' : 'Playing <b>' + esc(name) + '</b> shapes' + capoWord(' with no capo') + '. It sounds in the key of <b>' + keyName(state.key) + '</b>.';
+    if (state.key === song.key && cap() === 0) txt += ' This is the key of the record.';
     $('keyReadout').innerHTML = txt;
     $('chartNote').textContent = song.chartNote || '';
   }
@@ -313,7 +321,7 @@
       return '<figure class="shape"><figcaption>' + esc(n) + (d && d.fav ? ' <span title="Your saved shape" aria-label="Your saved shape">★</span>' : '') + '</figcaption>' + (d ? d.svg + (d.fav ? '<p>Your saved shape</p>' : d.barre ? '<p>Barre chord</p>' : '') + '<button class="btn sm ckbtn" type="button" data-n="' + esc(n) + '" aria-label="Check my ' + esc(n) + ' chord with the microphone">Check</button> <button class="btn sm" type="button" data-more="' + esc(n) + '" aria-label="More ways to play ' + esc(n) + '">More</button>' : '<p>No diagram stored. Look this one up on a chord site.</p>') + '</figure>';
     }).join('');
     cdRender();
-    $('shapesSub').textContent = 'The ' + names.length + ' chords in this song for your key and capo. Open circle means ring the string, x means skip it. Tap Check under a chord and strum it to see which notes are ringing, or More for every other way to play it.';
+    $('shapesSub').textContent = 'The ' + names.length + ' chords in this song for your key' + (Inst.is() ? '' : ' and capo') + '. ' + (Inst.is() ? 'Numbers are right-hand fingers, with 1 for the thumb, and the left-hand note is written underneath. Tap Check under a chord and play it to see which notes the app hears.' : 'Open circle means ring the string, x means skip it. Tap Check under a chord and strum it to see which notes are ringing, or More for every other way to play it.');
   }
   function renderPattern() {
     var P = pats();
@@ -470,7 +478,7 @@
     var k = shapeKey(), semis = ((k - lyrKey) % 12 + 12) % 12;
     $('lyrReadout').innerHTML = semis
       ? 'Chords shown as your shapes in <b>' + esc(spell(k, FLATKEYS.indexOf(k) > -1)) + '</b>' + capoWord('') + '. Change the key or capo on the Song tab.'
-      : 'Chords shown as written.' + (state.capo > 0 ? ' Capo on <b>' + state.capo + '</b>.' : state.capo ? ' Tune every string down <b>' + (state.capo === -1 ? 'a half step' : 'a whole step') + '</b>.' : '');
+      : 'Chords shown as written.' + (Inst.is() ? '' : state.capo > 0 ? ' Capo on <b>' + state.capo + '</b>.' : state.capo ? ' Tune every string down <b>' + (state.capo === -1 ? 'a half step' : 'a whole step') + '</b>.' : '');
     var u = safeUrl(song.lyricsUrl);
     $('lyrLink').hidden = !u;
     if (u) $('lyrLink').href = u;
@@ -1478,6 +1486,7 @@
   var OPENM = [40, 45, 50, 55, 59, 64], STRNAME = ['low E', 'A', 'D', 'G', 'B', 'high e'];
   var ck = { on: false, stream: null, iv: 0, src: null };
   function ckExpected(name) {
+    if (Inst.is()) { var v = Inst.voice(name); return v ? v.all.map(function (m, i) { return { i: -1, midi: m, h: i ? 'right hand' : 'left hand' }; }) : null; }
     var s = shapeFor(name); if (!s) return null;
     var out = [];
     s.f.forEach(function (fret, i) { if (fret >= 0) out.push({ i: i, midi: OPENM[i] + fret + state.capo }); });
@@ -1491,13 +1500,13 @@
   }
   function ckShow(name, exp, result, msg, cls) {
     $('ckPanel').hidden = false;
-    $('ckTitle').textContent = 'Checking ' + name + (state.capo ? ' (capo on fret ' + state.capo + ')' : '');
+    $('ckTitle').textContent = 'Checking ' + name + (cap() ? ' (capo on fret ' + cap() + ')' : '');
     var m = $('ckMsg'); m.textContent = msg; m.className = 'ck-msg' + (cls ? ' ' + cls : '');
     var flat = FLATKEYS.indexOf(state.key) > -1, seen = {}, html = '';
     exp.forEach(function (e) {
       var pc = ((e.midi % 12) + 12) % 12;
       if (!seen[pc]) seen[pc] = { pc: pc, strings: [] };
-      seen[pc].strings.push(STRNAME[e.i]);
+      seen[pc].strings.push(e.h || STRNAME[e.i]);
     });
     Object.keys(seen).forEach(function (k) {
       var n = seen[k], r = null;
@@ -1509,7 +1518,8 @@
     $('ckNotes').innerHTML = html;
   }
   function ckJudge(name, exp, chroma, peak) {
-    if (!chroma || peak < -75) { ckShow(name, exp, null, 'I did not hear a strum. Strum the chord once with all the strings ringing, close to the phone, and try again.', 'bad'); return; }
+    var PN = Inst.is();
+    if (!chroma || peak < -75) { ckShow(name, exp, null, PN ? 'I did not hear a chord. Play all the keys together, hold them, and try again with the device closer to the piano.' : 'I did not hear a strum. Strum the chord once with all the strings ringing, close to the phone, and try again.', 'bad'); return; }
     var mx = Math.max.apply(null, chroma), rel = chroma.map(function (v) { return v / mx; }), want = {};
     exp.forEach(function (e) { want[((e.midi % 12) + 12) % 12] = 1; });
     var res = Object.keys(want).map(function (pc) { return { pc: +pc, v: rel[pc], ok: rel[pc] >= 0.18 }; });
@@ -1521,9 +1531,10 @@
       var parts = [];
       missing.forEach(function (x) {
         var strs = exp.filter(function (e) { return ((e.midi % 12) + 12) % 12 === x.pc; }).map(function (e) { return STRNAME[e.i]; });
+        if (PN) { parts.push('Missing ' + spell(x.pc, flat) + ': press that key all the way down and hold it.'); return; }
         parts.push('Missing ' + spell(x.pc, flat) + ': check the ' + strs.join(' and ') + ' string' + (strs.length > 1 ? 's' : '') + ' for a muted or buzzing note.');
       });
-      if (extra.length) parts.push('Extra ' + extra.map(function (p) { return spell(p, flat); }).join(' and ') + ': a string that should be muted may be ringing, or a finger is on the wrong fret.');
+      if (extra.length) parts.push('Extra ' + extra.map(function (p) { return spell(p, flat); }).join(' and ') + (PN ? ': a finger is on the wrong key, or catching the one next to it.' : ': a string that should be muted may be ringing, or a finger is on the wrong fret.'));
       msg = parts.join(' ');
     }
     ckShow(name, exp, { res: res, extra: extra }, msg, cls);
@@ -1535,7 +1546,7 @@
     var C = getCtx();
     if (!C || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { ckShow(name, exp, null, 'This browser cannot use the microphone.', 'bad'); return; }
     paStop(); stopM();
-    ck.on = true; ckShow(name, exp, null, 'Allow the microphone if asked, then strum the chord once and let it ring.');
+    ck.on = true; ckShow(name, exp, null, 'Allow the microphone if asked, then ' + (Inst.is() ? 'play the chord once and hold it.' : 'strum the chord once and let it ring.'));
     audioSession('play-and-record');
     navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }).then(function (stream) {
       ck.stream = stream;
@@ -1543,7 +1554,7 @@
       an.fftSize = 16384; an.smoothingTimeConstant = 0; src.connect(an);
       var bins = new Float32Array(an.frequencyBinCount), hz = C.sampleRate / an.fftSize, k0 = Math.ceil(75 / hz), k1 = Math.floor(650 / hz);
       var best = null, bestE = 0, peak = -200, t0 = performance.now();
-      ckShow(name, exp, null, 'Listening… strum the chord now.');
+      ckShow(name, exp, null, 'Listening… ' + (Inst.is() ? 'play' : 'strum') + ' the chord now.');
       ck.iv = setInterval(function () {
         an.getFloatFrequencyData(bins);
         var chroma = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], tot = 0, pk = -200;
@@ -1868,6 +1879,7 @@
     var base = name.split('/')[0], c = parseChord(base); if (!c) return name;
     var root = /^[A-G][#b]?/.exec(base)[0], minor = /^m(?!aj)/.test(c.q), tri = root + (minor ? 'm' : '');
     if (/dim|aug|sus|\+/.test(c.q)) return base;
+    if (Inst.is()) return tri;
     if (EASYMAP[tri] && OPEN[EASYMAP[tri]]) return EASYMAP[tri];
     return shapeFor(tri) ? tri : base;
   }
@@ -2821,6 +2833,7 @@
   }
   /* the chord to play, as notes on the 3D guitar */
   function plBoardFor(name) {
+    if (Inst.is()) return Inst.board(name);
     var NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg'), d = shapeFor(name), pc = parseChord(name.split('/')[0]);
     var cs = document.createElementNS(NS, 'g'); cs.setAttribute('id', 'rl-cs'); var csg = document.createElementNS(NS, 'g'); csg.setAttribute('class', 'cs'); cs.appendChild(csg);
     var lo = 99, hi = 0, strum = [];
@@ -2840,17 +2853,18 @@
     var want = store.get('pl3d', true) !== false; $('plGtr').checked = want; $('pl3d').hidden = !want;
     if (!want) return;
     if (pl.g3d || pl.g3dLoading) { plGuitarShow(true); return; }
-    $('pl3dMsg').textContent = 'Building the guitar…';
+    $('pl3dMsg').textContent = 'Building the ' + (Inst.is() ? 'piano' : 'guitar') + '…';
     var holder = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    pl.g3dLoading = import('./guitar3d.js').then(function (mod) {
-      pl.g3d = mod.mount($('pl3d'), holder, { listen: false, fit: 9, height: function (w) { return w < 560 ? Math.max(150, Math.round(w * .42)) : Math.max(200, Math.min(320, w * .42)); } }); pl.g3dSvg = holder; pl.g3d.setCapo(state.capo);
-      $('pl3dMsg').textContent = 'The guitar shows the shape to play now and slides to it. Drag to look around.';
+    pl.g3dLoading = Inst.mount($('pl3d'), holder, { listen: false, fit: 9, height: function (w) { return w < 560 ? Math.max(150, Math.round(w * .42)) : Math.max(200, Math.min(320, w * .42)); } }).then(function (g) {
+      pl.g3d = g; pl.g3dSvg = holder; pl.g3d.setCapo(state.capo);
+      pl3dSay();
       plGuitarShow(true);
     }).catch(function (err) {
       pl.g3dLoading = null; if (window.console) console.warn('3D guitar', err);
-      $('pl3dMsg').textContent = 'This device could not draw the 3D guitar. The chord diagram above shows the shape instead.';
+      $('pl3dMsg').textContent = 'This device could not draw the 3D ' + (Inst.is() ? 'piano' : 'guitar') + '. The chord diagram above shows the shape instead.';
     });
   }
+  function pl3dSay() { $('pl3dMsg').textContent = Inst.is() ? 'The lit keys are the chord to play now: blue for the left hand, amber for the right. Tap a key to hear it.' : 'The guitar shows the shape to play now and slides to it. Drag to look around.'; }
   function plGuitarShow(strum) {
     if (!pl.g3d || $('pl3d').hidden) return;
     var b = pl.bars[Math.max(0, pl.bar)], name = b ? paShape(b.deg).name : (pl.bars[0] ? paShape(pl.bars[0].deg).name : null);
@@ -3305,8 +3319,9 @@
       SONGS = allSongs(); if (bt.song === c.id) { btUnload(); bt.song = null; }
     },
     tabs: function (id) { id = id || song.id; var t = store.get(id + ':tabs', null), o; if (Array.isArray(t)) return t; o = store.get(id + ':tab', null); return o && o.text && o.text.trim() ? [{ name: 'My tab', text: o.text, per: o.per || 4, bpm: o.bpm || 0 }] : []; },
-    song: function () { return song; }, songs: function () { return SONGS; }, key: function () { return state.key; }, capo: function () { return state.capo; }, store: store, sk: sk, esc: esc, fmtDur: fmtDur, toast: toast,
+    song: function () { return song; }, songs: function () { return SONGS; }, key: function () { return state.key; }, capo: cap, store: store, sk: sk, esc: esc, fmtDur: fmtDur, toast: toast,
     ctx: getCtx, audioSession: audioSession, wakeOn: wakeOn, wakeOff: wakeOff, setView: setView, decode: decodeAudio, takesFor: takesFor, getTake: getTake, putTake: putTake, newId: newId, renderTakes: renderTakes, askPersist: askPersist,
+    pcs: function (n) { if (Inst.is()) return Inst.pcs(n); var s = shapeFor(n), o = {}; if (s) s.f.forEach(function (f, i) { if (f >= 0) o[(OPENM[i] + f + state.capo + 120) % 12] = 1; }); return Object.keys(o).map(Number); },
     bars: paBars, shape: paShape, shapeFor: shapeFor, svgFor: svgFor, parseChord: parseChord, board: plBoardFor, checkChord: function (n) { setView('chart'); $('ckPanel').scrollIntoView({ block: 'center' }); ckRun(n); },
     chordName: function (deg, capo) { return chordFromDeg(deg, ((state.key - capo) % 12 + 12) % 12); },
     setCapo: function (c) { state.capo = c; store.set(sk('capo'), c); $('capoSel').value = String(c); renderMap(); renderShapes(); tellRiffs(); if (pl.g3d) pl.g3d.setCapo(c); },
@@ -3337,7 +3352,11 @@
   $('goGuide').addEventListener('click', function () { setView('guide'); });
   $('plEdit').addEventListener('click', function () { window.SongIn.open(song.id); });
   $('rl-learn').addEventListener('click', function () { window.Learn.riff(window.RiffLab.riff()); });
-  function paintSkin() { var n = store.get('skin', 'neon') !== 'classic'; document.querySelectorAll('[data-skin]').forEach(function (b) { b.textContent = n ? 'Wooden guitar' : 'Electric guitar'; }); }
+  document.addEventListener('osb:inst', function () {   // guitar to piano or back: every chart, diagram and 3D view follows
+    state.pat = 0; renderMap(); renderShapes(); renderPattern(); if (view === 'chart') renderLyricsView(); if (pl.g3d) { pl3dSay(); pl.g3d.setCapo(state.capo); } tellRiffs(); if (view === 'play') plRender(); paintSkin(); if (view === 'chords') chSetMode('find'); if (window.Home) { window.Home.song(); if (view === 'songs') window.Home.show(); }
+    toast(Inst.is() ? 'Piano. Chords now show the keys they sound in.' : 'Guitar. Chords are back to your shapes and capo.');
+  });
+  function paintSkin() { var n = store.get('skin', 'neon') !== 'classic'; document.querySelectorAll('[data-skin]').forEach(function (b) { b.textContent = Inst.is() ? (n ? 'Wooden piano' : 'Neon piano') : n ? 'Wooden guitar' : 'Electric guitar'; }); }
   document.querySelectorAll('[data-skin]').forEach(function (b) { b.addEventListener('click', function () { var s = store.get('skin', 'neon') === 'classic' ? 'neon' : 'classic'; store.set('skin', s); paintSkin(); document.dispatchEvent(new CustomEvent('osb:skin', { detail: s })); }); });
   paintSkin();
 })();

@@ -23,7 +23,7 @@
   /* the step path on the song's own page */
   function song() { if (!A) A = window.OSBApp; if (!P) P = window.Pro;
     var host = $('plPath'); if (!host || !A.song()) return; var id = A.song().id, d = doneOf(id), nx = nextOf(id), has = A.tabs(id).length;
-    host.innerHTML = STEPS.map(function (s, i) { var n = s[0] === 'riffs' && !has; return '<button class="st' + (d[s[0]] ? ' done' : '') + (nx && nx[0] === s[0] ? ' next' : '') + '" type="button" data-step="' + s[0] + '"><i aria-hidden="true">' + (d[s[0]] ? '✓' : i + 1) + '</i><b>' + s[1] + '</b><small>' + (n ? 'See the chords on the neck' : s[2]) + '</small></button>'; }).join('');
+    host.innerHTML = STEPS.map(function (s, i) { var n = s[0] === 'riffs' && !has; return '<button class="st' + (d[s[0]] ? ' done' : '') + (nx && nx[0] === s[0] ? ' next' : '') + '" type="button" data-step="' + s[0] + '"><i aria-hidden="true">' + (d[s[0]] ? '✓' : i + 1) + '</i><b>' + s[1] + '</b><small>' + (n ? (window.Inst.is() ? 'See the chords on the keys' : 'See the chords on the neck') : s[2]) + '</small></button>'; }).join('');
     $('plWhy').textContent = why(id, nx); $('plEdit').textContent = 'Edit this song';
   }
 
@@ -39,7 +39,7 @@
   function titleOf(id) { var s = A.songs().filter(function (x) { return x.id === id; })[0]; return s ? s.title : ''; }
   function current() { var id = A.song().id, set = A.set(); return !nextOf(id) && set.length ? set.filter(function (x) { return has(x) && nextOf(x); })[0] || id : id; }
   function plan() { if (!A) A = window.OSBApp; if (!P) P = window.Pro;   // about fifteen minutes: warm up, fix the weakest thing, then move a song forward
-    var w = A.store.get('weak', {}) || {}, out = [{ id: 'tune', label: 'Tune up', min: 1, act: 'tuner', need: 1, text: 'Every string, before anything else.' }], id = current(), nx, s;
+    var w = A.store.get('weak', {}) || {}, out = window.Inst.is() ? [] : [{ id: 'tune', label: 'Tune up', min: 1, act: 'tuner', need: 1, text: 'Every string, before anything else.' }], id = current(), nx, s;
     var mv = Object.keys(w.mv || {}).map(function (k) { return w.mv[k]; }).filter(function (m) { return m.v > 300 && has(m.s); }).sort(function (a, b) { return b.v - a.v; })[0], ch = Object.keys(w.ch || {}).map(function (k) { return Object.assign({ name: k }, w.ch[k]); }).filter(function (c) { return c.v < 0.8 && c.n > 1 && has(c.s); }).sort(function (a, b) { return a.v - b.v; })[0];
     if (ch) out.push({ id: 'wch', label: 'Fix ' + ch.name, min: 2, act: 'chord', need: 1, song: ch.s, arg: ch.name, text: 'The coach heard it cleanly ' + Math.round(ch.v * 100) + '% of the time.' });
     if (mv) out.push({ id: 'wmv', label: mv.a + ' to ' + mv.b, min: 3, act: 'changes', need: 1, song: mv.s, arg: mv.a + '|' + mv.b, text: 'This change has been landing about ' + (mv.v / 1000).toFixed(1) + ' seconds late.' }); else if (!ch) out.push({ id: 'changes', label: 'Chord change drill', min: 3, act: 'changes', need: 1, song: id, text: 'Two chords from ' + titleOf(id) + ', back and forth for a minute.' });

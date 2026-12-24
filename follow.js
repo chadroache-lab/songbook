@@ -112,6 +112,7 @@
   function pluck(s, midi, t, vol) {
     var v = voices[s];
     if (v && v.end > t) { try { v.g.gain.setTargetAtTime(0.0001, t, 0.025); } catch (e) {} }   /* a new note on a string stops the last one */
+    if (window.Inst.is()) { voices[s] = window.Inst.play(AC, t, midi, 0.9, vol * 0.7); return; }
     var src = AC.createBufferSource(), g = AC.createGain();
     src.buffer = stringNote(midi); g.gain.value = vol;
     src.connect(g); g.connect(body);
@@ -236,7 +237,7 @@
   function draw() {
     if (!P || !$('fa-board')) return;
     var cur = beatNow();
-    drawBoard(cur); drawTab(cur);
+    if (window.Inst.is()) drawKeys(cur); else { drawBoard(cur); drawTab(cur); }
     var s = spb(), tot = P.beats * s;
     $('fa-time').textContent = fmt(Math.max(0, cur) * s);
     $('fa-total').textContent = fmt(tot);
@@ -260,6 +261,11 @@
       rr(g, tx, ty, tw, fs + 6, 5); g.fillStyle = '#ffffff'; g.fill(); g.strokeStyle = c; g.lineWidth = 1.5; g.stroke();
       g.fillStyle = '#14202b'; g.textAlign = 'left'; g.fillText(t, tx + 4, ty + (fs + 6) / 2 + 0.5);
     }
+  }
+  function drawKeys(cur) {
+    var F = fit($('fa-board')), bars = [], b; if (P.roll !== P.notes) { P.roll = P.notes; P.keys = P.notes.map(function (n) { var m = OPEN[n.s] + n.f; return { m: m, t: n.b, d: Math.max(0.2, n.d), h: m < 52 ? 'l' : 'r' }; }); P.span = window.Inst.span(P.keys.map(function (n) { return n.m; })); }
+    for (b = 0; b <= P.beats; b += P.per || 4) bars.push(b); F.g.fillStyle = '#0b0a10'; F.g.fillRect(0, 0, F.w, F.h);
+    window.Inst.roll(F.g, { x: 0, y: 0, w: F.w, h: F.h, t: cur, pps: Math.max(56, F.h / 8), lo: P.span[0], hi: P.span[1], notes: P.keys, bars: bars, now: performance.now() });
   }
   function drawBoard(cur) {
     var F = fit($('fa-board')), g = F.g, w = F.w, h = F.h, win = windowFor(Math.max(0, cur));
