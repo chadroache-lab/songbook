@@ -8,6 +8,8 @@ A small practice app for learning songs to play at open mic nights. It installs 
 
 **Video to tab** (`clip.js`, `tabscribe.js`): a video of one guitar becomes an editable tab. The notes come from Spotify's Basic Pitch model (Apache 2.0, in `vendor/notes`), the place on the neck from MediaPipe hand landmarks. It all runs on the device. Text, MIDI and video can be saved out. The tab is an estimate.
 
+**Mute the guitar or vocals** (`stems.js`, `splitter.js`): splits a recording once with Hybrid Transformer Demucs, 6 sources (MIT, Meta), run by ONNX Runtime Web (MIT) on the graphics chip or the processor. The model in `vendor/split` is the original network re-exported for 2.6-second pieces with half-precision weights, which keeps memory near 1 GB. A known pattern is tried first on the graphics chip, and a wrong answer falls back to the processor. The Hear menu swaps the mix behind the song's one recording, so every tool follows.
+
 For each song it shows:
 
 - **Play:** the page for playing a song through. The current and next chord, beat dots, your lyrics with their chords lighting up line by line, and a 3D guitar showing each chord shape, all driven by one clock. With a backing track whose chords you have marked, that clock is the track's own playing position, so pausing, seeking, a YouTube ad or a speed change keeps everything in step. Without one, the app band plays. Speed (0.5× to 1×), From and Loop apply to all of it.

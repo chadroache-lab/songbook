@@ -1,7 +1,7 @@
 /* Open Mic Songbook app. Everything the person adds (lyrics, ticks, settings, recordings) stays on this device. */
 (function () {
   'use strict';
-  var APP_VERSION = '2.0.0';
+  var APP_VERSION = '2.1.0';
 
   /* ---------- small helpers ---------- */
   function $(id) { return document.getElementById(id); }
@@ -1043,6 +1043,11 @@
   });
 
   function btSaveLoop() { store.set(btKey('loop'), { a: bt.a, b: bt.b, on: bt.loop }); }
+  /* same recording, other mix: keep the place, the speed and whether it was playing */
+  function swapTrack(t) {
+    if (bt.kind !== 'file' || !bt.audio || bt.song !== song.id) return; var a = bt.audio, at = a.currentTime || 0, on = !a.paused, r = a.playbackRate, old = bt.url, url = bt.url = URL.createObjectURL(new Blob([t.data], { type: t.type || 'audio/mpeg' }));
+    a.src = url; if (old) URL.revokeObjectURL(old); a.addEventListener('loadedmetadata', function go() { a.removeEventListener('loadedmetadata', go); if (bt.url !== url) return; fileP.seek(at); fileP.rate(r); if (on) fileP.play(); }); a.load();
+  }
   function btLoad() {
     btUnload();
     bt.song = song.id;
@@ -1057,7 +1062,7 @@
     if (src === 'file') {
       $('btFileInfo').textContent = 'Loading…';
       var id = song.id;
-      getTrack(id).then(function (t) {
+      getTrack(id).then(function (t) { return window.Stems ? window.Stems.track(id, t) : t; }).then(function (t) {
         if (id !== song.id) return;
         if (!t) {
           $('btFileInfo').textContent = 'No backing track for this song yet.';
@@ -1159,7 +1164,7 @@
     return out;
   }
   function removeSong(id) {
-    var ts = store.get(id + ':tabs', null); if (Array.isArray(ts)) { ts.forEach(function (t) { if (t.clip) delTrack(t.clip).catch(function () {}); }); store.set(id + ':tabs', null); } delTrack(id).catch(function () {});
+    var ts = store.get(id + ':tabs', null); if (Array.isArray(ts)) { ts.forEach(function (t) { if (t.clip) delTrack(t.clip).catch(function () {}); }); store.set(id + ':tabs', null); } delTrack(id).catch(function () {}); if (window.Stems) window.Stems.drop(id);
     store.set('imported', imported().filter(function (s) { return s.id !== id; }));
     SONGS = allSongs();
     setSong(SONGS.some(function (s) { return s.id === song.id; }) ? song.id : SONGS[0].id);
@@ -2711,6 +2716,7 @@
     }
   }
   function plPaintMode() {
+    if (window.Stems) window.Stems.paint();
     var p = plTrackReady(), timed = pl.marks.length > 1, hasTrack = !!(bt.song === song.id && bt.kind);
     $('plMode').querySelectorAll('button').forEach(function (b) {
       b.setAttribute('aria-pressed', b.getAttribute('data-m') === pl.mode ? 'true' : 'false');
@@ -3186,6 +3192,7 @@
   $('btFileRemove').addEventListener('click', function () {
     if (!armed(this, 'Tap again to remove')) return;
     var id = song.id;
+    if (window.Stems) window.Stems.drop(id);
     delTrack(id).then(function () { store.set(btKey('loop'), {}); if (id === song.id) { btLoad(); setBtStatus('Backing track removed.'); } });
   });
   $('btYtSet').addEventListener('click', function () {
@@ -3290,7 +3297,7 @@
   function unitText(u) { return u ? u.els[u.els.length - 1].textContent.trim() : ''; }
   window.OSBApp = {
     setSong: setSong, isHead: isHead, isChordLine: isChordLine, degreeFor: degreeFor, degName: function (d, k) { return chordFromDeg(d, ((k % 12) + 12) % 12); }, chartKeys: chartKeys, ytId: parseYt, keyList: function () { return KEYLABEL; }, keyName: keyName,
-    track: { get: getTrack, put: putTrack, del: delTrack }, remove: removeSong, set: getSet,
+    track: { get: getTrack, put: putTrack, del: delTrack }, swapTrack: swapTrack, hasFile: function () { return bt.kind === 'file' && bt.song === song.id; }, remove: removeSong, set: getSet,
     saveSong: function (s, put) {   // one write for the song and everything timed to its recording
       var c = cleanSong(s), was = imported(), imp = was.filter(function (x) { return x.id !== c.id; }), bad = false; imp.push(c);
       if (store.set('imported', imp) === false) bad = true; Object.keys(put || {}).forEach(function (k) { if (!bad && store.set(c.id + ':' + k, put[k]) === false) bad = true; });

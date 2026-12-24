@@ -17,4 +17,12 @@
 
 **Known limits.** Chords drafted from a full band contain errors. Tab from video is an estimate, weaker for strummed chords than for single notes, and weaker still with talking or other instruments.
 
-**Later.** Muting the guitar or vocals in a recording, tested on its own first.
+**Muting the guitar or vocals (added 2.1.0).** Models compared on six test mixes with known parts:
+
+| Version | Guitar left | Vocals left | Peak memory |
+|---|---|---|---|
+| Demucs 6 sources, 7.8 s pieces | -22 dB | -19 dB | 2.6 GB |
+| Same, 2.6 s pieces (chosen) | -21 dB | -19 dB | 1.0 GB |
+| BS-RoFormer 6 sources | not scored | not scored | ran out of memory at 15 GB |
+
+The guitar and vocals are stored as 8-bit blocks with their own scale, about 45 MB for four minutes. "No guitar" is the original minus the guitar, so nothing else is lost to the split. Worst case was strummed acoustic guitar, at -9 dB.

@@ -140,3 +140,5 @@ body.v-songs header.top{display:none}body.v-songs .dock{display:none}body.v-song
 .ls-step{display:flex;gap:6px;align-items:flex-end}
 #songTabs{display:none}
 @media (max-width:640px){.st b{font-size:.95rem}.ls-card{padding:8px 10px}.ls-card b{font-size:1.3rem}}
+.pl-hear{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:10px 0 14px}.pl-hear[hidden]{display:none}.pl-hear p{margin:0;flex:1 1 260px}
+.pl-splitw{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;flex:1 1 100%}.pl-splitw[hidden]{display:none}.pl-splitw .as-bar{flex:1 1 100%}
