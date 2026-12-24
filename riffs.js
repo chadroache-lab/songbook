@@ -260,7 +260,16 @@ function renderPositions(){
   $('positions').innerHTML = '<span class="rl-lbl">Position</span>' + ['All', ...Array.from({length:n}, (_, i) => i + 1)].map((t, i) => `<button type="button" data-p="${i}" aria-pressed="${state.pos === i}">${t}</button>`).join('');
 }
 function renderTab(){
-  let out = ''; const sp = spb();
+  let out = ''; const sp = spb(), pn = window.Inst.is();
+  if (pn){   // at the piano a riff reads top to bottom by pitch, one row for each note it uses
+    const rows = [...new Set(state.riff.slice(0, state.len).filter(Boolean).map(n => OPEN[n.s] + n.f))].sort((a, b) => b - a); if (!rows.length) rows.push(null);
+    for (let blk = 0; blk < state.bars; blk++){
+      let h = '<span></span>' + TS[state.ts].hd.map(t => `<span class="rl-hd">${t}</span>`).join('');
+      rows.forEach(m => { const nm = m == null ? '' : window.Inst.name(m); h += `<span class="rl-sl">${nm}</span>`; for (let j = 0; j < sp; j++){ const i = blk * sp + j, n = state.riff[i], here = n && OPEN[n.s] + n.f === m; h += `<button type="button" class="rl-cell${here ? ' has' : ''}" data-step="${i}" aria-label="Step ${i + 1}${here ? ', ' + nm : ''}">${here ? nm : '–'}</button>`; } });
+      out += `<div>${state.bars > 1 ? `<div class="rl-bt">Riff bar ${blk + 1}</div>` : ''}<div class="rl-tab" style="grid-template-columns:24px repeat(${sp},minmax(0,1fr))">${h}</div></div>`;
+    }
+    $('tab').innerHTML = out; paintHit(); return;
+  }
   for (let blk = 0; blk < state.bars; blk++){
     let h = '<span></span>' + TS[state.ts].hd.map(t => `<span class="rl-hd">${t}</span>`).join('');
     for (let s = 5; s >= 0; s--){
@@ -396,6 +405,7 @@ function pluck(t, midi, dur, vel, bright, pan, out){
 /* chord voices. 'guitar' is the original plucked sound; the others are built from simple oscillators. */
 function chordNote(t, midi, dur, vel, bright = 2000){
   const kind = state.sound;
+  if (kind === 'guitar' && window.Inst.is()){ window.Inst.play(ctx, t + Math.random() * .006, midi, dur, Math.min(.3, vel * 1.1), inst || master); return; }
   // two guitars, one each side and a hair apart, the way a record doubles its rhythm part
   if (kind === 'guitar'){ const h = .88 + Math.random() * .24; pluck(t + Math.random() * .004, midi, dur, vel * .72 * h, bright * h, -.55); return pluck(t + .009 + Math.random() * .006, midi, dur, vel * .66 * h, bright * 1.15, .55); }
   const f = hz(midi), g = ctx.createGain(), lp = ctx.createBiquadFilter(), end = t + dur;
@@ -519,7 +529,7 @@ function playStep(step, bar, t, barNo){
     if (hh === 'h') hat(t, .05, .2 * hv); else if (hh === 'g') hat(t, .04, .11 * hv); else if (hh === 'o') hat(t, .24, .2 * hv);
   }
   const ri = state.bars > 1 ? (barNo % state.bars) * sp + step : step, n = state.riff[ri];
-  if (state.mix.riff && n) pluck(t, OPEN[n.s] + n.f, e, .3, 3200);
+  if (state.mix.riff && n && window.Inst.is()) window.Inst.play(ctx, t, OPEN[n.s] + n.f, e, .4, inst || master); else if (state.mix.riff && n) pluck(t, OPEN[n.s] + n.f, e, .3, 3200);
   queue.push({t, bar, step: ri, s0: step});
 }
 function schedule(){
@@ -582,7 +592,7 @@ function stopPlay(){
   state.playing = false; clearInterval(timer); cancelAnimationFrame(raf); queue.length = 0; state.step = -1;
   paintPlayLabel(); $('playicon').innerHTML = '&#9654;'; paintHit();
 }
-function audition(s, f){ ensureCtx(); pluck(ctx.currentTime + .01, OPEN[s] + f, .9, .32, 3200); document.dispatchEvent(new CustomEvent('rl:hit', {detail:{s, f}})); }
+function audition(s, f){ ensureCtx(); if (window.Inst.is()) window.Inst.play(ctx, ctx.currentTime + .01, OPEN[s] + f, 1, .42, master); else pluck(ctx.currentTime + .01, OPEN[s] + f, .9, .32, 3200); document.dispatchEvent(new CustomEvent('rl:hit', {detail:{s, f}})); }
 
 /* ---------- tuner ---------- */
 /* (the trainer and checker below use the same microphone) */
@@ -590,7 +600,7 @@ function audition(s, f){ ensureCtx(); pluck(ctx.currentTime + .01, OPEN[s] + f, 
 function detectPitch(buf, sr){
   let rms = 0; for (let i = 0; i < buf.length; i++) rms += buf[i] * buf[i];
   if (Math.sqrt(rms / buf.length) < 0.008) return 0;
-  const W = buf.length >> 1, tauMax = Math.min(W - 1, Math.floor(sr / 60)), tauMin = Math.max(2, Math.floor(sr / 800));
+  const W = buf.length >> 1, tauMax = Math.min(W - 1, Math.floor(sr / 60)), tauMin = Math.max(2, Math.floor(sr / (window.Inst.is() ? 1700 : 800)));
   const d = new Float32Array(tauMax + 2), cm = new Float32Array(tauMax + 2);
   for (let tau = 1; tau <= tauMax; tau++){ let s = 0; for (let k = 0; k < W; k++){ const x = buf[k] - buf[k + tau]; s += x * x; } d[tau] = s; }
   let run = 0; cm[0] = 1;
@@ -645,7 +655,7 @@ function micTick(ts){
   mic.raf = requestAnimationFrame(micTick);
   if (ts - mic.last < 33) return; mic.last = ts;
   mic.an.getFloatTimeDomainData(mic.buf);
-  let f = detectPitch(mic.buf, ctx.sampleRate); if (f > 750) f = 0;   // above the guitar's range: a click or noise
+  let f = detectPitch(mic.buf, ctx.sampleRate); if (f > (window.Inst.is() ? 1600 : 750)) f = 0;   // above the guitar's range: a click or noise
   const now = ctx.currentTime;
   mic.subs.forEach(s => s(f, now));
 }
@@ -743,8 +753,20 @@ function endConduct(finished){
 const STRNAME = ['low E', 'A', 'D', 'G', 'B', 'high e'];
 const trn = {on:false, mode:'find', ans:'mic', strs:'all', maxF:12, cur:null, t0:0, wrong:false, locked:false, armed:false, armAt:0, quiet:0, hold:{pc:-1, c:0},
   streak:0, best:0, n:0, times:[], marks:[], timer:0};
-function trnPool(){ return trn.strs === 'low' ? [0, 1, 2] : trn.strs === 'high' ? [3, 4, 5] : [0, 1, 2, 3, 4, 5]; }
+/* at the piano the drill runs on two octaves from middle C: a key is kept as a distance from the high e string, so the
+   answers are checked the same way */
+const trnP = () => window.Inst.is(), trnOn = c => trnP() ? '' : ' on the ' + STRNAME[c.s] + ' string';
+const trnOk = c => { const o = []; for (let f = trnP() ? -4 : 0; f <= (trnP() ? 19 : trn.maxF); f++) if ((OPEN[c.s] + f) % 12 === c.pc) o.push({s:c.s, f, cls:'ok', label:NS[c.pc]}); return o; };
+function trnKeys(){
+  const BK = [1, 3, 6, 8, 10], w = 66; let wh = '', bk = '', tx = '', i = 0; const tap = trn.on && trn.mode === 'find' && trn.ans === 'tap' && !trn.locked, X = {};
+  for (let m = 60; m < 84; m++){ const b = BK.includes(m % 12), x = b ? 38 + i * w - 20 : 38 + i++ * w, mk = trn.marks.find(q => OPEN[q.s] + q.f === m), fill = mk ? {ok:'#2f9e63', bad:'#d2453c', lit:'#ffb02e'}[mk.cls] : b ? '#17171d' : '#fffdf8'; X[m] = x;
+    const r = `<rect${tap ? ' class="tc"' : ''} data-s="5" data-f="${m - 64}" x="${x}" y="8" width="${b ? 40 : w}" height="${b ? 118 : 190}" rx="5" fill="${fill}" stroke="#56606c"/>`; if (b) bk += r; else wh += r;
+    if (mk) tx += `<text x="${x + (b ? 20 : w / 2)}" y="${b ? 112 : 180}" text-anchor="middle" font-size="20" font-weight="700" pointer-events="none" fill="${mk.cls === 'lit' ? '#170b04' : '#fff'}">${mk.label}</text>`; }
+  $('trboard').innerHTML = wh + bk + tx;
+}
+function trnPool(){ if (trnP()) return [5]; return trn.strs === 'low' ? [0, 1, 2] : trn.strs === 'high' ? [3, 4, 5] : [0, 1, 2, 3, 4, 5]; }
 function trnBoard(){
+  if (trnP()) return trnKeys();
   const W = 1000, nutX = 64, endX = 984, fw = (endX - nutX) / 12, top = 24, gap = 30;
   const X = f => f === 0 ? nutX - 26 : nutX + (f - .5) * fw, Y = s => top + (5 - s) * gap;
   let b = `<rect x="${nutX}" y="${top - 14}" width="${endX - nutX}" height="${5 * gap + 28}" rx="5" fill="var(--rl-wood)"/>`;
@@ -775,18 +797,18 @@ function trnPrompt(){
   const c = trn.cur;
   if (!trn.on){ $('trprompt').textContent = 'Press Start drill'; return; }
   if (trn.mode === 'find'){
-    $('trprompt').innerHTML = `Find <b>${NS[c.pc]}</b> on the <b>${STRNAME[c.s]}</b> string`;
-  } else $('trprompt').innerHTML = 'What note is the amber dot?';
+    $('trprompt').innerHTML = trnP() ? `Find <b>${NS[c.pc]}</b>` : `Find <b>${NS[c.pc]}</b> on the <b>${STRNAME[c.s]}</b> string`;
+  } else $('trprompt').innerHTML = 'What note is the amber ' + (trnP() ? 'key?' : 'dot?');
   $('trnotes').hidden = !(trn.on && trn.mode === 'name');
 }
 function trnNext(){
   clearTimeout(trn.timer);
   const pool = trnPool(); let s, f, tries = 0;
-  do { s = pool[(Math.random() * pool.length) | 0]; f = (Math.random() * (trn.maxF + 1)) | 0; tries++; } while (trn.cur && trn.cur.s === s && trn.cur.f === f && tries < 10);
+  do { s = pool[(Math.random() * pool.length) | 0]; f = trnP() ? ((Math.random() * 24) | 0) - 4 : (Math.random() * (trn.maxF + 1)) | 0; tries++; } while (trn.cur && trn.cur.s === s && trn.cur.f === f && tries < 10);
   trn.cur = {s, f, pc:(OPEN[s] + f) % 12}; trn.t0 = performance.now(); trn.wrong = false; trn.locked = false;
   trn.armed = false; trn.armAt = performance.now() + 1500; trn.quiet = 0; trn.hold = {pc:-1, c:0};
   trn.marks = trn.mode === 'name' ? [{s, f, cls:'lit', label:'?'}] : [];
-  trnMsg(trn.mode === 'find' ? (trn.ans === 'mic' ? 'Play it on your guitar.' : 'Tap the spot on the fretboard.') : 'Tap the note name below.');
+  trnMsg(trn.mode === 'find' ? (trn.ans === 'mic' ? 'Play it on your ' + (trnP() ? 'piano, in any octave.' : 'guitar.') : trnP() ? 'Tap the key.' : 'Tap the spot on the fretboard.') : 'Tap the note name below.');
   trnPrompt(); trnBoard(); trnStats();
 }
 function trnMsg(t, cls){ const m = $('trmsg'); m.textContent = t; m.className = 'rl-trmsg' + (cls ? ' ' + cls : ''); }
@@ -796,15 +818,14 @@ function trnAnswer(pc, pos){
   if (rightNote && rightString){
     const sec = (performance.now() - trn.t0) / 1000;
     trn.locked = true; trn.n++; if (!trn.wrong) trn.streak++; trn.best = Math.max(trn.best, trn.streak); trn.times.push(sec); if (trn.times.length > 30) trn.times.shift();
-    trn.marks = [];
-    for (let f = 0; f <= trn.maxF; f++) if ((OPEN[c.s] + f) % 12 === c.pc) trn.marks.push({s:c.s, f, cls:'ok', label:NS[c.pc]});
-    trnMsg((trn.wrong ? 'Got it. ' : 'Correct. ') + NS[c.pc] + ' on the ' + STRNAME[c.s] + ' string, fret ' + c.f + ' (' + sec.toFixed(1) + ' s)', 'good');
+    trn.marks = trnOk(c);
+    trnMsg((trn.wrong ? 'Got it. ' : 'Correct. ') + NS[c.pc] + trnOn(c) + (trnP() ? '' : ', fret ' + c.f) + ' (' + sec.toFixed(1) + ' s)', 'good');
     trnStats(); trnBoard(); save(); if (window.OSBLog) window.OSBLog.act('trainer');
     trn.timer = setTimeout(trnNext, 1100);
   } else {
     if (!trn.wrong){ trn.wrong = true; trn.streak = 0; trnStats(); }
     if (pos && rightNote) trnMsg('Right note, wrong string. Find ' + NS[c.pc] + ' on the ' + STRNAME[c.s] + ' string.', 'bad');
-    else trnMsg('That was ' + NS[pc] + '. Find ' + NS[c.pc] + (trn.mode === 'find' ? ' on the ' + STRNAME[c.s] + ' string.' : '.'), 'bad');
+    else trnMsg('That was ' + NS[pc] + '. Find ' + NS[c.pc] + (trn.mode === 'find' ? trnOn(c) : '') + '.', 'bad');
     if (pos){ trn.marks = trn.marks.filter(m => m.cls !== 'bad').concat([{s:pos.s, f:pos.f, cls:'bad', label:NS[((OPEN[pos.s] + pos.f) % 12)]}]); trnBoard(); }
   }
 }
@@ -845,9 +866,8 @@ function trnPaint(){
 $('trstart').onclick = () => trn.on ? trnStop() : trnStart();
 $('trskip').onclick = () => {
   if (!trn.on || !trn.cur) return; const c = trn.cur; trn.streak = 0; trn.locked = true; trnStats();
-  trn.marks = [];
-  for (let f = 0; f <= trn.maxF; f++) if ((OPEN[c.s] + f) % 12 === c.pc) trn.marks.push({s:c.s, f, cls:'ok', label:NS[c.pc]});
-  trnMsg('It was ' + NS[c.pc] + ' on the ' + STRNAME[c.s] + ' string.'); trnBoard(); trn.timer = setTimeout(trnNext, 1500);
+  trn.marks = trnOk(c);
+  trnMsg('It was ' + NS[c.pc] + trnOn(c) + '.'); trnBoard(); trn.timer = setTimeout(trnNext, 1500);
 };
 $('trmode').onclick = e => { const b = e.target.closest('button'); if (!b) return; const was = trn.on; if (was) trnStop(); trn.mode = b.dataset.v; trnPaint(); trnPrompt(); trnBoard(); save(); };
 $('trans').onclick = e => { const b = e.target.closest('button'); if (!b) return; const was = trn.on; if (was) trnStop(); trn.ans = b.dataset.v; trnPaint(); trnBoard(); save(); };
@@ -859,6 +879,7 @@ $('trboard').onclick = e => {
 };
 $('trnotes').innerHTML = NS.map((n, i) => `<button type="button" data-pc="${i}">${n}</button>`).join('');
 $('trnotes').onclick = e => { const b = e.target.closest('button'); if (b) trnAnswer(+b.dataset.pc, null); };
+document.addEventListener('osb:inst', () => { trnStop(); trn.marks = []; trnBoard(); });
 $('trainer').addEventListener('toggle', () => { if (!$('trainer').open) trnStop(); });
 
 /* ---------- riff checker: listens while you play your riff against a click ---------- */
@@ -1034,18 +1055,19 @@ function setDim(d){
   const want3d = d === '3d';
   $('dim').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.dataset.d === (want3d ? '3d' : 'flat')));
   $('3d').hidden = !want3d; $('board').parentElement.hidden = want3d;
-  try { localStorage.setItem('osb:riff3d', want3d ? '1' : '0'); } catch (e) {}
+  if (!window.Inst.is()) try { localStorage.setItem('osb:riff3d', want3d ? '1' : '0'); } catch (e) {}
   if (!want3d || g3d || g3dLoading) return;
   $('3dmsg').textContent = 'Building the guitar…';
-  g3dLoading = import('./guitar3d.js').then(m => {
-    g3d = m.mount($('3d'), $('board')); g3d.setCapo(state.capo);
-    $('3dmsg').textContent = 'Drag sideways to slide along the neck, up and down to tilt. Pinch or scroll to zoom. Tap a note to hear it and add it to your riff.';
+  g3dLoading = window.Inst.mount($('3d'), $('board')).then(m => {
+    g3d = m; g3d.setCapo(state.capo);
+    $('3dmsg').textContent = window.Inst.is() ? 'Lit keys are the notes of the scale. Drag sideways to move along the piano, and tap a lit key to hear it and add it to your riff.' : 'Drag sideways to slide along the neck, up and down to tilt. Pinch or scroll to zoom. Tap a note to hear it and add it to your riff.';
   }).catch(err => {
     g3dLoading = null; console.warn('3D guitar', err);
     $('3dmsg').textContent = 'This device could not draw the 3D guitar, so the flat fretboard is back.';
     setTimeout(() => setDim('flat'), 2500);
   });
 }
+const instDim = () => { const p = window.Inst.is(); $('dim').hidden = p; if (p){ const off = $('shapes').querySelector('button'); if (off) off.click(); state.pos = 0; renderPositions(); renderFretboard(); setDim('3d'); $('3dmsg').textContent = 'Lit keys are the notes of the scale. Drag sideways to move along the piano, and tap a lit key to hear it and add it to your riff.'; } else { let v = '0'; try { v = localStorage.getItem('osb:riff3d'); } catch (e) {} setDim(v === '1' ? '3d' : 'flat'); } renderTab(); }; document.addEventListener('osb:inst', instDim);
 $('dim').onclick = e => { const b = e.target.closest('button'); if (b) setDim(b.dataset.d); };
 $('3d').querySelectorAll('[data-cam]').forEach(b => b.onclick = () => g3d && g3d.view(b.dataset.cam));
 $('board').onclick = e => {
@@ -1235,7 +1257,7 @@ $('shapes').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed
 paintCapo();
 $('showOrder').checked = state.showOrder; $('countIn').checked = state.countIn;
 refreshAll();
-try { if (localStorage.getItem('osb:riff3d') === '1') setDim('3d'); } catch (e) {}
+if (window.Inst.is()) instDim(); else try { if (localStorage.getItem('osb:riff3d') === '1') setDim('3d'); } catch (e) {}
 if (!had) { state.recipe = 'chug'; $('recipe').value = 'chug'; loadRecipe('chug'); }
 
 

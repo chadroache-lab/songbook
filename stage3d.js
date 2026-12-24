@@ -106,7 +106,7 @@ function beam(len, r){
 }
 
 /* render to a high-range buffer, let the bright parts bleed like they do in a lens, then grade */
-class Glow {
+export class Glow {
   constructor(r){
     this.r = r; const o = {type:THREE.HalfFloatType, depthBuffer:false}; this.main = new THREE.WebGLRenderTarget(4, 4, {type:THREE.HalfFloatType, samples:4});
     this.mips = [0, 1, 2, 3, 4].map(() => new THREE.WebGLRenderTarget(4, 4, o)); this.ups = [0, 1, 2, 3].map(() => new THREE.WebGLRenderTarget(4, 4, o));
@@ -125,7 +125,9 @@ class Glow {
   size(w, h){ this.main.setSize(w, h); this.mips.forEach((m, i) => m.setSize(Math.max(2, w >> (i + 1)), Math.max(2, h >> (i + 1)))); this.ups.forEach((m, i) => m.setSize(Math.max(2, w >> (i + 1)), Math.max(2, h >> (i + 1)))); }
   pass(mat, to){ this.q.material = mat; this.r.setRenderTarget(to); this.r.render(this.sc, this.cam); }
   render(scene, cam, time){
-    const r = this.r; r.setRenderTarget(this.main); r.render(scene, cam);
+    const r = this.r; r.setRenderTarget(this.main); r.render(scene, cam); this.lens(time);
+  }
+  lens(time){
     let src = this.main; this.mips.forEach((m, i) => { const u = this.down.uniforms; u.t.value = src.texture; u.px.value.set(1 / src.width, 1 / src.height); u.th.value = i ? 0 : .85; this.pass(this.down, m); src = m; });
     for (let i = 3; i >= 0; i--){ const u = this.up.uniforms, s = i === 3 ? this.mips[4] : this.ups[i + 1]; u.t.value = s.texture; u.b.value = this.mips[i].texture; u.px.value.set(1 / s.width, 1 / s.height); this.pass(this.up, this.ups[i]); }
     const u = this.mix.uniforms; u.t.value = this.main.texture; u.b.value = this.ups[0].texture; u.time.value = time % 10; this.pass(this.mix, null);

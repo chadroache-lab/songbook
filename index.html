@@ -918,7 +918,7 @@ select,textarea,input[type=text]{border-radius:10px}
 <div id="view-play" hidden>
   <section class="block pl">
     <div class="pl-path" id="plPath" role="group" aria-label="Steps for learning this song"></div>
-    <div class="pl-why"><p id="plWhy"></p><button class="btn sm" type="button" id="plEdit">Edit this song</button></div>
+    <div class="pl-why"><div class="rl-seg inst" role="group" aria-label="Your instrument"><button type="button" data-inst="guitar">Guitar</button><button type="button" data-inst="piano">Piano</button></div><p id="plWhy"></p><button class="btn sm" type="button" id="plEdit">Edit this song</button></div>
     <div class="pl-ctrl">
 
       <button class="btn primary pl-go" id="plGo" type="button"><span id="plGoIcon" aria-hidden="true">&#9654;</span> <span id="plGoTxt">Play</span></button>
@@ -926,7 +926,7 @@ select,textarea,input[type=text]{border-radius:10px}
       <label class="f" for="plFrom">From<select id="plFrom"></select></label>
       <label class="chk pl-loop" for="plLoop"><input type="checkbox" id="plLoop"> Loop it</label>
       <label class="f" for="plSpeed">Speed<select id="plSpeed"></select></label>
-      <label class="chk pl-gtr" for="plGtr"><input type="checkbox" id="plGtr" checked> 3D guitar</label>
+      <label class="chk pl-gtr" for="plGtr"><input type="checkbox" id="plGtr" checked> <span class="gw">3D guitar</span><span class="pw">3D piano</span></label>
     </div>
     <div class="pl-seekrow" id="plSeekRow" hidden>
       <input type="range" id="plSeek" min="0" max="1000" value="0" step="1" aria-label="Position in the song">
@@ -983,6 +983,7 @@ select,textarea,input[type=text]{border-radius:10px}
 <div id="view-chart" hidden>
   <section class="block" style="padding-top:16px">
     <div class="panel">
+      <div class="rl-seg inst" role="group" aria-label="Your instrument"><button type="button" data-inst="guitar">Guitar</button><button type="button" data-inst="piano">Piano</button></div>
       <div class="row">
         <label class="f" for="keySel">Sounding key<select id="keySel"></select></label>
         <label class="f" for="capoSel">Capo fret
@@ -1082,7 +1083,7 @@ select,textarea,input[type=text]{border-radius:10px}
       <div class="ck-head"><b id="ckTitle"></b><button class="btn sm" id="ckClose" type="button">Close</button></div>
       <p class="ck-msg" id="ckMsg" role="status" aria-live="polite"></p>
       <div class="ck-notes" id="ckNotes"></div>
-      <p class="fine">The checker hears which notes are ringing, not which string they came from, so it points to the strings that should make each missing note. It works best with a quiet room and the phone close to the guitar.</p>
+      <p class="fine"><span class="gw">The checker hears which notes are ringing, not which string they came from, so it points to the strings that should make each missing note. It works best with a quiet room and the phone close to the guitar.</span><span class="pw">The checker hears which notes are ringing, not which octave they are in. It works best with a quiet room and the phone close to the piano.</span></p>
     </div>
   </section>
   <section class="block">
@@ -1288,15 +1289,15 @@ select,textarea,input[type=text]{border-radius:10px}
 
   <section class="block" style="padding-top:16px">
     <details class="panel rl-tunerbox" id="rl-trainer">
-      <summary><span class="rl-tsum">Fretboard trainer</span><span class="rl-thint">Find notes fast, checked by your microphone</span></summary>
+      <summary><span class="rl-tsum"><span class="gw">Fretboard</span><span class="pw">Keyboard</span> trainer</span><span class="rl-thint">Find notes fast, checked by your microphone</span></summary>
       <div class="rl-tbody">
         <div class="rl-controls">
           <div class="rl-field"><span class="rl-lbl">Drill</span>
             <div class="rl-seg" id="rl-trmode" role="group" aria-label="Drill type"><button type="button" data-v="find" aria-pressed="true">Find the note</button><button type="button" data-v="name" aria-pressed="false">Name the spot</button></div></div>
           <div class="rl-field" id="rl-trans"><span class="rl-lbl">Answer by</span>
             <div class="rl-seg" role="group" aria-label="How to answer"><button type="button" data-v="mic" aria-pressed="true">Playing it</button><button type="button" data-v="tap" aria-pressed="false">Tapping it</button></div></div>
-          <div class="rl-field"><label for="rl-trstr">Strings</label><select id="rl-trstr"><option value="all">All six</option><option value="low">Low E, A, D</option><option value="high">G, B, high e</option></select></div>
-          <div class="rl-field"><label for="rl-trfret">Frets</label><select id="rl-trfret"><option value="5">Open to 5</option><option value="12" selected>Open to 12</option></select></div>
+          <div class="rl-field gw"><label for="rl-trstr">Strings</label><select id="rl-trstr"><option value="all">All six</option><option value="low">Low E, A, D</option><option value="high">G, B, high e</option></select></div>
+          <div class="rl-field gw"><label for="rl-trfret">Frets</label><select id="rl-trfret"><option value="5">Open to 5</option><option value="12" selected>Open to 12</option></select></div>
           <div class="rl-field"><button class="btn primary rl-play" id="rl-trstart" type="button">Start drill</button></div>
         </div>
         <div class="rl-trhead">
@@ -1305,16 +1306,16 @@ select,textarea,input[type=text]{border-radius:10px}
         </div>
         <div class="rl-board-wrap"><svg id="rl-trboard" viewBox="0 0 1000 210" role="img" aria-label="Fretboard for the drill"></svg></div>
         <div class="rl-trnotes" id="rl-trnotes" hidden></div>
-        <p class="rl-trmsg" id="rl-trmsg" role="status">Standard tuning. Pick a drill and press Start.</p>
+        <p class="rl-trmsg" id="rl-trmsg" role="status">Pick a drill and press Start.</p>
         <div class="rl-tools"><button class="btn sm" type="button" id="rl-trskip" disabled>Skip and show it</button></div>
-        <p class="fine">When you answer by playing, the app listens through the microphone, so pluck one clear note at a time. In Tap mode no microphone is needed. Your best streak is saved on this device.</p>
+        <p class="fine">When you answer by playing, the app listens through the microphone, so play one clear note at a time. In Tap mode no microphone is needed. Your best streak is saved on this device.</p>
       </div>
     </details>
   </section>
 
   <section class="block" style="padding-top:16px">
     <h2>Riff Lab</h2>
-    <p class="sub">Pick a key and a scale, start a backing track, and play the lit-up notes. Tap notes on the fretboard to write your own riff.</p>
+    <p class="sub">Pick a key and a scale, start a backing track, and play the lit-up notes. Tap notes on the <span class="gw">fretboard</span><span class="pw">keys</span> to write your own riff.</p>
     <div class="panel">
       <div class="rl-controls">
         <div class="rl-field"><label for="rl-key">Key</label><select id="rl-key"></select></div>
@@ -1348,7 +1349,7 @@ select,textarea,input[type=text]{border-radius:10px}
 
   <section class="block">
     <h2>Chords, one per bar</h2>
-    <p class="sub">Tap a chord to see its notes on the fretboard.</p>
+    <p class="sub">Tap a chord to see its notes on the <span class="gw">fretboard</span><span class="pw">keys</span>.</p>
     <div class="panel">
       <div class="rl-fromsong" id="rl-fromsong" hidden>
         <label for="rl-sections">Use the chords from <b id="rl-songname"></b></label>
@@ -1371,8 +1372,8 @@ select,textarea,input[type=text]{border-radius:10px}
   </section>
 
   <section class="block">
-    <h2>Fretboard</h2>
-    <p class="sub">Tap any note to hear it and add it to your riff. Scroll sideways on a phone.</p>
+    <h2><span class="gw">Fretboard</span><span class="pw">Keyboard</span></h2>
+    <p class="sub">Tap any note to hear it and add it to your riff.<span class="gw"> Scroll sideways on a phone.</span></p>
     <div class="panel">
       <div class="rl-opts">
         <div class="rl-seg" id="rl-dim" role="group" aria-label="Fretboard view"><span class="rl-lbl">View</span>
@@ -1420,7 +1421,7 @@ select,textarea,input[type=text]{border-radius:10px}
 
   <section class="block">
     <h2>Your riff</h2>
-    <p class="sub">8th notes. A 1-bar riff repeats every bar; a 2-bar riff covers two bars. Tap a column, then tap a note on the fretboard.</p>
+    <p class="sub">8th notes. A 1-bar riff repeats every bar; a 2-bar riff covers two bars. Tap a column, then tap a note on the <span class="gw">fretboard</span><span class="pw">keys</span>.</p>
     <div class="panel">
       <div class="rl-seg" id="rl-rlen" role="group" aria-label="Riff length" style="margin-bottom:12px"><span class="rl-lbl">Length</span>
         <button type="button" data-n="1" aria-pressed="true">1 bar</button>
@@ -1444,6 +1445,12 @@ select,textarea,input[type=text]{border-radius:10px}
 
 <!-- PREP -->
 <div id="view-chords" hidden>
+  <div class="inst-row"><div class="rl-seg inst" role="group" aria-label="Your instrument"><button type="button" data-inst="guitar">Guitar</button><button type="button" data-inst="piano">Piano</button></div></div>
+  <section class="block" id="chPiano" style="padding-top:12px">
+    <h2>Chord finder</h2>
+    <p class="sub">Pick any chord to see and hear every way to play it on the piano.</p>
+    <div id="pf-root"></div>
+  </section>
   <div class="chmode"><div class="tabs" role="tablist" id="chModeTabs" aria-label="Chords or CAGED"><button class="tab" type="button" role="tab" data-m="find" aria-selected="true">Chord finder</button><button class="tab" type="button" role="tab" data-m="caged" aria-selected="false">CAGED shapes</button></div></div>
   <section class="block" id="chFind" style="padding-top:12px">
     <h2>Chord finder</h2>
@@ -1618,6 +1625,7 @@ select,textarea,input[type=text]{border-radius:10px}
   <div class="st-lyr" id="stLyr"></div>
 </div>
 <script src="songs.js"></script>
+<script src="piano.js"></script>
 <script src="riffs.js"></script>
 <script src="timing.js"></script>
 <script src="chords.js"></script>

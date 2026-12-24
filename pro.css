@@ -142,3 +142,13 @@ body.v-songs header.top{display:none}body.v-songs .dock{display:none}body.v-song
 @media (max-width:640px){.st b{font-size:.95rem}.ls-card{padding:8px 10px}.ls-card b{font-size:1.3rem}}
 .pl-hear{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:10px 0 14px}.pl-hear[hidden]{display:none}.pl-hear p{margin:0;flex:1 1 260px}
 .pl-splitw{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;flex:1 1 100%}.pl-splitw[hidden]{display:none}.pl-splitw .as-bar{flex:1 1 100%}
+/* guitar or piano */
+.pw,#chPiano{display:none}.piano .pw{display:inline}.piano #chPiano{display:block}.piano .gw,.piano .chmode,.piano #chFind,.piano #chCaged,.piano label[for=capoSel],.piano [data-more],.piano #plCamNeck,.piano [data-cam],.piano #rl-capoinfo,.piano #fa-ov .fa-tab-wrap,.piano #fa-ov .fa-legend{display:none!important}
+.inst{flex:0 0 auto;margin:0}.pl-why{flex-wrap:wrap}.panel>.inst{margin:0 0 12px;width:max-content}.inst-row{display:flex;padding:14px 0 0}
+.kbd{width:100%;height:auto;display:block}.kbd .kw{fill:#fffdf8;stroke:#56606c;stroke-width:.7}.kbd .kb{fill:#17171d}.kbd .on{fill:#ff9a1f}.kbd .kf{font:700 6.5px var(--body);text-anchor:middle;fill:#170b04}.kbd .kl{font:600 8px var(--body);text-anchor:middle;fill:currentColor}
+.pf-now h3{margin:14px 0 0;font-size:1.5rem}.pf-now p{margin:2px 0 12px}.pf-inv{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}.pf-inv .shape{margin:0}
+.rt-keys{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.rt-keys span{min-width:38px;padding:7px 8px;border-radius:8px;text-align:center;font-weight:700;border:1px solid var(--line)}.rt-keys .ok{opacity:.5}.rt-keys .now{background:#ff9a1f;color:#170b04;border-color:#ff9a1f}
+.piano #fa-ov .fa-board-wrap{flex:1 1 auto;min-height:46vh}.piano #fa-ov #fa-board{height:100%;min-height:46vh}
+.piano .ls-card svg{display:none}.pf-now+.pf-inv{margin-bottom:12px}#pf-root .tabs{margin-bottom:10px;flex-wrap:wrap}
+.piano #rl-positions,.piano #rl-shapes,.piano label[for=rl-showOrder]{display:none!important}@media (max-width:640px){.piano #pl3d [data-skin]{display:none}}
+.piano #rl-tuner{display:none!important}
