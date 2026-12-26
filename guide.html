@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="en"><head>
+<html lang="en" data-theme="light"><head>
 <meta charset="utf-8">
 <title>Whatisanote Field Guide</title>
-<meta name="color-scheme" content="light dark">
+<meta name="color-scheme" content="light">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=DM+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=IBM+Plex+Mono:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,400&display=swap">
 <style>
 /* Layout concept: one idea per tab. Every tab opens with a 30-second box, then visuals you can poke.
    Colour is a code: teal = notes, violet = keys, amber = chords, coral = rhythm. */
@@ -17,7 +17,7 @@
   --on-hl:#ffffff; --pw:#ffffff; --pb:#1c2733; --pbt:#e8eef4;
   --disp:'Bricolage Grotesque','Segoe UI',system-ui,sans-serif;
   --body:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
-  --mono:'DM Mono',ui-monospace,Menlo,Consolas,monospace;
+  --mono:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#0e151c; --surface:#16202a; --surface2:#1e2b37; --fg:#e8eef4; --muted:#a3b0bd; --line:#2b3a48;
@@ -205,6 +205,11 @@ body::before{display:none}
 .qtopic b{font-family:var(--disp);font-size:1.1rem}
 #qViz .fretb{min-width:0}
 .qfb.good{border-left:5px solid var(--notes)} .qfb.bad{border-left:5px solid var(--rhythm)}
+:root[data-theme="light"]{--bg:#f7f6f2;--surface:#ffffff;--surface2:#e2e6fa;--fg:#14207a;--muted:#46529b;--line:#bcc5ee;--pb:#14207a;--body:'Source Serif 4',Georgia,serif;color-scheme:light}
+h1,h2,h3{font-variation-settings:"wdth" 75,"opsz" 96;letter-spacing:-.012em;color:#284bff}
+.top{background:#284bff;color:#f7f6f2;border:0}.top h1{color:#f7f6f2}.top :is(p,small,span){color:#e4e8ff}
+button,select,input,label,small{font-family:var(--disp)}
+.top button{background:transparent!important;color:#f7f6f2!important;border:1px solid #f7f6f2!important;border-radius:0!important}.top button[aria-pressed="true"]{background:#f7f6f2!important;color:#1a34c4!important}
 </style>
 
 </head><body>
@@ -346,7 +351,7 @@ body::before{display:none}
   <h3>The six steps</h3>
   <div class="grid">
     <div class="card sec-n"><h3>2 Riffs</h3><ul class="tight small"><li>The tab moves past a line while the notes light up on the neck, in time with the recording.</li><li><b>Wait for me</b> holds each note until the microphone hears you play it.</li><li>Pick one part, loop it, slow it to 25%. <b>Speed up as I loop</b> raises the speed each time round.</li></ul></div>
-    <div class="card sec-c"><h3>3 Play along</h3><ul class="tight small"><li>The whole song with the recording, chords, words and 3D guitar on one clock.</li></ul></div>
+    <div class="card sec-c"><h3>3 Play along</h3><ul class="tight small"><li>The whole song with the recording, chords, words and 3D guitar on one clock.</li><li>The song chart lights up bar by bar. Tap a part, such as Chorus, to start from there. On a phone, switch between <b>Song chart</b> and <b>Lyrics</b>.</li></ul></div>
     <div class="card sec-c"><h3>1 Learn</h3><ul class="tight small"><li>Splits the song into its chords, its hardest changes, its different parts, then the whole thing.</li><li>Tap a speed and the part loops. It is ticked once you have played it through.</li><li>Tells you if a capo makes the song easier. <b>Easy chords</b> swaps barres and sevenths for simpler shapes.</li></ul></div>
     <div class="card sec-r"><h3>4 Coach</h3><ul class="tight small"><li><b>Listen</b>: scores chords, changes and timing bar by bar, then gives up to three things to fix, each with a button to practise it.</li><li>Without headphones the band goes silent after the count-in, so the coach hears only you.</li><li><b>Watch</b>: prop the phone so both hands show. It looks for elbow strumming, stop-and-start strumming, flat fingers and a flying little finger. It cannot see which string you press.</li><li>It follows rules a teacher would use. It is a guide, not a judge.</li></ul></div>
     <div class="card sec-k"><h3>5 Stage</h3><ul class="tight small"><li><b>Space flight</b>: past nebulas and galaxies, into a black hole where the song peaks, and out into another universe by the last chord. <b>Just fly</b> runs without a song and <b>Black hole</b> goes straight there.</li><li>Or pick a club, an arena or a festival. Lights and crowd follow the song, with chords and lyrics at your feet.</li><li>Drag to look around. Tap the scene to bring the controls back while you play.</li><li><b>Me on the big screen</b> puts your camera on the video wall.</li></ul></div>
