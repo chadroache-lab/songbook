@@ -4,7 +4,7 @@ A small practice app for learning songs to play at open mic nights. It installs 
 
 ## One song, one path
 
-**Songs › Add a song** (`addsong.js`) takes a recording, plus an optional pasted chart and tab. `analyze.js` listens to it in a worker (beat, bars, key, chords), lines the chart up with it, and stores one time grid that every other tool follows. The song page then has six steps: Learn, Riffs, Play along, Coach, Stage, Record. `home.js` holds the song list, the steps and a daily plan built from what the coach heard. `lesson.js` is the moving tab and fretboard, with loop, 25% to 100% speed and a mode that waits for each note.
+**Songs › Add a song** (`addsong.js`) takes a recording, plus an optional pasted chart and tab. `analyze.js` listens to it in a worker (beat, bars, key, chords), lines the chart up with it, and stores one time grid that every other tool follows. The song page then has six steps: Learn, Riffs, Play along, Coach, Stage, Record. `look.css` is the look (cobalt pages, white cards, lime for the next thing to do) and loads last. `home.js` holds the song list, the steps and a daily plan built from what the coach heard. `lesson.js` is the moving tab and fretboard, with loop, 25% to 100% speed and a mode that waits for each note.
 
 **Video to tab** (`clip.js`, `tabscribe.js`): a video of one guitar becomes an editable tab. The notes come from Spotify's Basic Pitch model (Apache 2.0, in `vendor/notes`), the place on the neck from MediaPipe hand landmarks. It all runs on the device. Text, MIDI and video can be saved out. The tab is an estimate.
 

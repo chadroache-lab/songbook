@@ -65,7 +65,7 @@
   /* ---------- keys and falling notes on a canvas (lesson, follow along) ---------- */
   function span(ms, wide) { var lo = Math.min.apply(null, ms), hi = Math.max.apply(null, ms), need = wide ? 36 : 22; lo -= 1; hi += 1; while (hi - lo < need) { if ((lo + hi) / 2 > 62) lo--; else hi++; } while (BL[((lo % 12) + 12) % 12]) lo--; while (BL[hi % 12]) hi++; return [lo, hi]; }
   function lay(lo, hi, x, w) { var W = whites(lo, hi), ww = w / W.length, o = {}; W.forEach(function (m, i) { o[m] = [x + i * ww, ww, 0]; }); for (var m = lo; m <= hi; m++) if (BL[m % 12]) { var p = o[m - 1]; if (p) o[m] = [p[0] + ww - ww * 0.29, ww * 0.58, 1]; } return o; }
-  var C2 = { l: ['#59c2ff', '#1673c9', 'rgba(70,170,255,'], r: ['#ffc861', '#ff8a1f', 'rgba(255,160,50,'] };
+  var C2 = { l: ['#59c2ff', '#1673c9', 'rgba(70,170,255,'], r: ['#e4ff7a', '#a9d400', 'rgba(214,255,61,'] };
   function rr(g, x, y, w, h, r) { r = Math.max(0, Math.min(r, w / 2, h / 2)); g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
   function roll(g, o) {   // o: {x,y,w,h, t, pps, lo, hi, notes:[{m,t,d,h}], bars:[t], now, next:{m:1}, wait}
     var kh = Math.max(74, Math.min(190, o.h * 0.27)), Y = o.y + o.h - kh, L = lay(o.lo, o.hi, o.x, o.w), on = {}, m, k, ff = '"Source Sans 3",system-ui,sans-serif';

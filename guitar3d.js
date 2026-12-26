@@ -276,12 +276,12 @@ export function mount(host, svg, opts = {}){
     const key = kind + '|' + label + '|' + ring; if (texCache.has(key)) return texCache.get(key);
     const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
     const N = skinNow === 'neon';
-    const fill = (N ? {root:'#ffb02e', note:'#e9f7ff', shape:'#0c6f9c', shapeRoot:'#0a3f5e', mute:'rgba(0,0,0,0)'} : {root:'#e29a24', note:'#f6efdf', shape:'#2f6489', shapeRoot:'#1d3f57', mute:'rgba(0,0,0,0)'})[kind];
-    const ink = (N ? {root:'#1d1100', note:'#06202e', shape:'#ffffff', shapeRoot:'#ffd38a', mute:'#ff7ab8'} : {root:'#1d1100', note:'#2a2118', shape:'#ffffff', shapeRoot:'#ffd38a', mute:'#e8e2d6'})[kind];
+    const fill = (N ? {root:'#d6ff3d', note:'#f7f6f2', shape:'#284bff', shapeRoot:'#14207a', mute:'rgba(0,0,0,0)'} : {root:'#e29a24', note:'#f6efdf', shape:'#2f6489', shapeRoot:'#1d3f57', mute:'rgba(0,0,0,0)'})[kind];
+    const ink = (N ? {root:'#14207a', note:'#14207a', shape:'#ffffff', shapeRoot:'#d6ff3d', mute:'#ff7ab8'} : {root:'#1d1100', note:'#2a2118', shape:'#ffffff', shapeRoot:'#ffd38a', mute:'#e8e2d6'})[kind];
     if (ring){ g.beginPath(); g.arc(64, 64, 58, 0, Math.PI * 2); g.fillStyle = '#1fb8cc'; g.fill(); }
     if (kind !== 'mute'){
       g.beginPath(); g.arc(64, 64, ring ? 46 : 54, 0, Math.PI * 2); g.fillStyle = fill; g.fill();
-      g.lineWidth = 5; g.strokeStyle = kind === 'note' ? '#bda98a' : kind === 'shapeRoot' ? '#e29a24' : fill;
+      g.lineWidth = 5; g.strokeStyle = kind === 'note' ? (N ? '#aab6f5' : '#bda98a') : kind === 'shapeRoot' ? (N ? '#d6ff3d' : '#e29a24') : fill;
       if (kind === 'note' && label === '\u0000out') g.setLineDash([10, 7]);
       g.stroke(); g.setLineDash([]);
     }

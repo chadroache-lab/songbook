@@ -1,7 +1,7 @@
 /* Open Mic Songbook app. Everything the person adds (lyrics, ticks, settings, recordings) stays on this device. */
 (function () {
   'use strict';
-  var APP_VERSION = '2.3.1';
+  var APP_VERSION = '2.4.0';
 
   /* ---------- small helpers ---------- */
   function $(id) { return document.getElementById(id); }
@@ -268,7 +268,7 @@
   }
   function renderHeader() {
     var parts = [song.artist, song.year, song.writers ? 'written by ' + song.writers : ''].filter(Boolean);
-    $('byline').textContent = parts.join(' · ');
+    $('byline').textContent = parts.join(', ');
     $('songTitle').textContent = song.title;
     var f = [['Original key', keyName(song.key)], ['Tempo', song.bpm + ' BPM'], ['Time', song.time || '4/4'], ['Tuning', song.tuning || 'Standard']];
     if (song.alt) f.push(['Alt. way to play it', song.alt]);
@@ -2834,6 +2834,7 @@
   function plRenderLyrics() {
     var text = store.get(sk('lyrics'), ''), lk = store.get(sk('lyrKey'), song.lyricsKey != null ? song.lyricsKey : song.key);
     var semis = ((shapeKey() - lk) % 12 + 12) % 12, host = $('plLyr');
+    $('plStage').classList.toggle('has-lyr', !!text.trim());
     pl.lyrKey = song.id + '|' + text.length + '|' + semis + '|' + state.capo;
     if (!text.trim()) { host.innerHTML = '<p class="st-empty">No lyrics saved for this song yet. Press Edit this song on the Play tab and they will follow along here with the chords.</p>'; pl.units = []; pl.tokens = []; return; }
     host.innerHTML = '<div class="sheet" id="plSheet">' + sheetHtml(text, semis, shapeKey()) + '</div>';
@@ -2858,7 +2859,7 @@
       return '<option value="' + i + '">' + esc(s.name + (totN[s.name] > 1 ? ' ' + seenN[s.name] : '')) + '</option>'; }).join('');
     $('plFrom').value = pl.songId === song.id && keep ? keep : 'all'; pl.songId = song.id;
     pl.marks = plTimed(); pl.mode = plPickMode(); pl.modeKey = '';
-    plRenderLyrics(); pl.bar = -2; plShowBar(-1, 0);
+    plRenderLyrics(); plChart(); pl.bar = -2; plShowBar(-1, 0);
     plPaintMode(); plGuitar();
     if (!pl.bars.length) $('plSrc').textContent = 'This song has no chord chart yet, so there is nothing to follow.';
     cancelAnimationFrame(pl.raf); pl.raf = requestAnimationFrame(plFrame);
@@ -2883,21 +2884,64 @@
   }
   function plGuitar() {
     var want = store.get('pl3d', true) !== false; $('plGtr').checked = want; $('pl3d').hidden = !want;
+    plFlat();
     if (!want) return;
     if (pl.g3d || pl.g3dLoading) { plGuitarShow(true); return; }
     $('pl3dMsg').textContent = 'Building the ' + (Inst.is() ? 'piano' : 'guitar') + '…';
     var holder = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    pl.g3dLoading = Inst.mount($('pl3d'), holder, { listen: false, fit: 9, height: function (w) { return w < 560 ? Math.max(150, Math.round(w * .42)) : Math.max(200, Math.min(320, w * .42)); } }).then(function (g) {
+    pl.g3dLoading = Inst.mount($('pl3d'), holder, { listen: false, fit: 9, height: function (w) { return w < 560 ? Math.max(150, Math.round(w * .42)) : Math.max(210, Math.min(270, w * .3)); } }).then(function (g) {
       pl.g3d = g; pl.g3dSvg = holder; pl.g3d.setCapo(state.capo);
       pl3dSay();
       plGuitarShow(true);
     }).catch(function (err) {
-      pl.g3dLoading = null; if (window.console) console.warn('3D guitar', err);
+      pl.g3dLoading = null; pl.g3dBad = true; plFlat(); if (window.console) console.warn('3D guitar', err);
       $('pl3dMsg').textContent = 'This device could not draw the 3D ' + (Inst.is() ? 'piano' : 'guitar') + '. The chord diagram above shows the shape instead.';
     });
   }
-  function pl3dSay() { $('pl3dMsg').textContent = Inst.is() ? 'The lit keys are the chord to play now: blue for the left hand, amber for the right. Tap a key to hear it.' : 'The guitar shows the shape to play now and slides to it. Drag to look around.'; }
+  function pl3dSay() { $('pl3dMsg').textContent = Inst.is() ? 'The lit keys are the chord to play now: blue for the left hand, lime for the right. Tap a key to hear it.' : 'The guitar shows the shape to play now and slides to it. Drag to look around.'; }
+  /* the song laid out bar by bar, four to a row, so the shape of it shows and the next chords can be read ahead */
+  function plChart() {
+    var memo = {}, g = 0, seen = {}, tot = {}, host = $('plChart'); (song.sections || []).forEach(function (s) { tot[s.name] = (tot[s.name] || 0) + 1; });
+    host.innerHTML = (song.sections || []).map(function (s, i) {
+      seen[s.name] = (seen[s.name] || 0) + 1; var n = (s.lines || []).map(function (l) { return l.length; }), three = n.length && n.every(function (x) { return x % 3 === 0; });
+      return '<div class="pc-sec"><button type="button" class="pc-n" data-si="' + i + '" aria-label="Play from ' + esc(s.name) + '">' + esc(s.name + (tot[s.name] > 1 ? ' ' + seen[s.name] : '')) + '</button><div class="pc-bars' + (three ? ' three' : '') + '">' +
+        (s.lines || []).map(function (l) { return l.map(function (d) { var c = memo[d] || (memo[d] = paShape(d).name); return '<span data-si="' + i + '" data-g="' + (g++) + '"' + (c.length > 5 ? ' class="long"' : '') + '>' + esc(c) + '</span>'; }).join(''); }).join('') + '</div></div>';
+    }).join('') || '<p class="st-empty">This song has no chord chart yet.</p>';
+    pl.cells = [].slice.call(host.querySelectorAll('[data-g]')); pl.cell = null; host.scrollTop = 0;
+  }
+  function plChartAt(b) {
+    if (pl.cell) pl.cell.classList.remove('on');
+    var c = pl.cell = (pl.cells || [])[b] || null, box = $('plChart'); if (!c) return; c.classList.add('on');
+    if (Date.now() - (pl.chartHeld || 0) < 5000) return;   // someone is looking ahead: leave the chart where they put it
+    var y = c.getBoundingClientRect().top - box.getBoundingClientRect().top;
+    if (y < 40 || y > box.clientHeight * 0.55) { var top = Math.max(0, box.scrollTop + y - 56); if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) box.scrollTop = top; else box.scrollTo({ top: top, behavior: 'smooth' }); }
+  }
+  ['wheel', 'touchmove'].forEach(function (n) { $('plChart').addEventListener(n, function () { pl.chartHeld = Date.now(); }, { passive: true }); });
+  $('plChart').addEventListener('click', function (e) {   // tap a part to start there
+    var b = e.target.closest('[data-si]'); if (!b) return; var on = plIsOn();
+    $('plFrom').value = b.dataset.si; pl.fromDirty = true; pl.chartHeld = 0;
+    if (pl.mode === 'track') { if (on) plStartTrack(true); } else if (on) { paStop(); plStartBand(); }
+    if (!on) toast('Play will start from ' + $('plFrom').selectedOptions[0].textContent + '.');
+  });
+  function plPane(p) { if (p) store.set('plPane', p); p = store.get('plPane', 'chart'); $('plStage').classList.toggle('show-lyr', p === 'lyrics'); $('plPane').querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.p === p ? 'true' : 'false'); }); if (p === 'chart' && pl.cell) { pl.chartHeld = 0; plChartAt(pl.bar); } }
+  $('plPane').addEventListener('click', function (e) { var b = e.target.closest('[data-p]'); if (b) plPane(b.dataset.p); });
+  plPane();
+  /* the lit neck: a flat drawing of the shape to play now, for when the 3D guitar is off or cannot be drawn */
+  function plFlat() {
+    var host = $('plFlat'), on = $('pl3d').hidden || !!pl.g3dBad; host.hidden = !on; if (!on) return;
+    var b = pl.bars[Math.max(0, pl.bar)], c = b ? paShape(b.deg) : null; if (!c) { host.innerHTML = ''; return; }
+    if (Inst.is()) { host.innerHTML = c.svg; return; }
+    var d = shapeFor(c.name), pc = parseChord(c.name.split('/')[0]); if (!d || !pc) { host.innerHTML = c.svg; return; }
+    var w = window.innerWidth < 700 ? 520 : 1160, h = 190, N = w < 600 ? 5 : 9, x0 = 46, top = 22, gap = 29, fw = (w - x0 - 8) / N, hi = Math.max.apply(null, d.f), lo = d.f.reduce(function (a, f) { return f > 0 ? Math.min(a, f) : a; }, 99), off = hi <= N ? 0 : lo - 1, o = '', f, s;
+    o += '<rect class="nk-w" x="' + x0 + '" y="' + (top - 12) + '" width="' + (w - x0 - 8) + '" height="' + (gap * 5 + 24) + '" rx="6"/>';
+    for (f = 1; f <= N; f++) { var x = x0 + f * fw, m = off + f + state.capo, my = top + gap * 2.5; if (f < N) o += '<path class="nk-f" d="M' + x + ' ' + (top - 12) + 'v' + (gap * 5 + 24) + '"/>'; if ([3, 5, 7, 9, 15, 17].indexOf(m) >= 0) o += '<circle class="nk-i" cx="' + (x - fw / 2) + '" cy="' + my + '" r="6"/>'; if (m === 12) o += '<circle class="nk-i" cx="' + (x - fw / 2) + '" cy="' + (my - gap) + '" r="6"/><circle class="nk-i" cx="' + (x - fw / 2) + '" cy="' + (my + gap) + '" r="6"/>'; }
+    if (off) o += '<text class="nk-t" x="' + (x0 + fw / 2) + '" y="' + (h - 2) + '">fret ' + (off + 1 + Math.max(0, state.capo)) + '</text>'; else { o += '<rect class="nk-n" x="' + (x0 - 8) + '" y="' + (top - 12) + '" width="8" height="' + (gap * 5 + 24) + '"/>'; if (state.capo > 0) o += '<text class="nk-t" x="' + x0 + '" y="' + (h - 2) + '">capo ' + state.capo + '</text>'; }
+    for (s = 0; s < 6; s++) { var y = top + (5 - s) * gap, v = d.f[s]; o += '<path class="nk-s' + (v < 0 ? ' off' : '') + '" stroke-width="' + (3.6 - s * 0.4) + '" d="M' + x0 + ' ' + y + 'H' + (w - 8) + '"/>'; if (v <= 0) o += '<text class="nk-t" x="22" y="' + (y + 5) + '">' + (v < 0 ? '×' : '○') + '</text>'; }
+    d.f.forEach(function (v, s) { if (v <= 0) return; var X = x0 + (v - off - 0.5) * fw, Y = top + (5 - s) * gap; o += '<circle class="nk-d" cx="' + X + '" cy="' + Y + '" r="14.5"/><text class="nk-l" x="' + X + '" y="' + (Y + 5) + '">' + PL_ROLE[((PL_OPEN[s] + v - pc.pc) % 12 + 12) % 12] + '</text>'; });
+    host.innerHTML = '<svg viewBox="0 0 ' + w + ' ' + h + '" role="img" aria-label="' + esc(c.name) + ' on the guitar neck">' + o + '</svg>';
+  }
   function plGuitarShow(strum) {
+    plFlat();
     if (!pl.g3d || $('pl3d').hidden) return;
     var b = pl.bars[Math.max(0, pl.bar)], name = b ? paShape(b.deg).name : (pl.bars[0] ? paShape(pl.bars[0].deg).name : null);
     if (!name) return;
@@ -2910,7 +2954,7 @@
   function plShowBar(b, frac, note) {
     var bars = pl.bars; pl.at = { b: b, frac: frac, note: note || '' };
     if (b !== pl.bar) {
-      pl.bar = b;
+      pl.bar = b; plChartAt(b);
       var cur = bars[b], first = bars[0];
       if (cur) {
         var c = paShape(cur.deg); $('plName').textContent = c.name; $('plSvg').innerHTML = c.svg;
@@ -2994,8 +3038,8 @@
   var plSeeking = false;
   /* bring the controls, chord, guitar and lyrics up together when a run starts */
   function plBringIn() {
-    var r = $('view-play').getBoundingClientRect(), bar = document.querySelector('.views'), top = r.top - (bar ? bar.offsetHeight : 0);
-    if (Math.abs(top) > 40) try { window.scrollTo({ top: window.scrollY + top - 6, behavior: 'smooth' }); } catch (e) { window.scrollTo(0, window.scrollY + top - 6); }
+    var r = $('plStage').getBoundingClientRect(), bar = document.querySelector('.views'), top = r.top - (bar ? bar.offsetHeight : 0);
+    if (Math.abs(top) > 40) try { window.scrollTo({ top: window.scrollY + top - 14, behavior: 'smooth' }); } catch (e) { window.scrollTo(0, window.scrollY + top - 14); }
   }
   function plStartBand() {
     $('paFrom').value = $('plFrom').value; $('paLoop').checked = $('plLoop').checked; paLoopLabel();
@@ -3356,6 +3400,7 @@
       SONGS = allSongs(); if (bt.song === c.id) { btUnload(); bt.song = null; }
     },
     tabs: function (id) { id = id || song.id; var t = store.get(id + ':tabs', null), o; if (Array.isArray(t)) return t; o = store.get(id + ':tab', null); return o && o.text && o.text.trim() ? [{ name: 'My tab', text: o.text, per: o.per || 4, bpm: o.bpm || 0 }] : []; },
+    keyOf: function (s) { return KEYLABEL[((s.key % 12) + 12) % 12] + (s.minor ? 'm' : ''); },
     song: function () { return song; }, songs: function () { return SONGS; }, key: function () { return state.key; }, capo: cap, store: store, sk: sk, esc: esc, fmtDur: fmtDur, toast: toast,
     ctx: getCtx, audioSession: audioSession, wakeOn: wakeOn, wakeOff: wakeOff, setView: setView, decode: decodeAudio, takesFor: takesFor, getTake: getTake, putTake: putTake, newId: newId, renderTakes: renderTakes, askPersist: askPersist,
     pcs: function (n) { if (Inst.is()) return Inst.pcs(n); var s = shapeFor(n), o = {}; if (s) s.f.forEach(function (f, i) { if (f >= 0) o[(OPENM[i] + f + state.capo + 120) % 12] = 1; }); return Object.keys(o).map(Number); },
@@ -3398,7 +3443,7 @@
   $('plEdit').addEventListener('click', function () { window.SongIn.open(song.id); });
   $('rl-learn').addEventListener('click', function () { window.Learn.riff(window.RiffLab.riff()); });
   document.addEventListener('osb:inst', function () {   // guitar to piano or back: every chart, diagram and 3D view follows
-    state.pat = 0; renderMap(); renderShapes(); renderPattern(); if (view === 'chart') renderLyricsView(); if (pl.g3d) { pl3dSay(); pl.g3d.setCapo(state.capo); } tellRiffs(); if (view === 'play') plRender(); paintSkin(); if (view === 'chords') chSetMode('find'); if (window.Home) { window.Home.song(); if (view === 'songs') window.Home.show(); }
+    state.pat = 0; renderHeader(); renderMap(); renderShapes(); renderPattern(); if (view === 'chart') renderLyricsView(); if (pl.g3d) { pl3dSay(); pl.g3d.setCapo(state.capo); } tellRiffs(); if (view === 'play') plRender(); paintSkin(); if (view === 'chords') chSetMode('find'); if (window.Home) { window.Home.song(); if (view === 'songs') window.Home.show(); }
     toast(Inst.is() ? 'Piano. Chords now show the keys they sound in.' : 'Guitar. Chords are back to your shapes and capo.');
   });
   function paintSkin() { var n = store.get('skin', 'neon') !== 'classic'; document.querySelectorAll('[data-skin]').forEach(function (b) { b.textContent = Inst.is() ? (n ? 'Wooden piano' : 'Neon piano') : n ? 'Wooden guitar' : 'Electric guitar'; }); }

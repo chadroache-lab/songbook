@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="en"><head>
+<html lang="en" data-theme="light"><head>
 <meta charset="utf-8">
 <title>Fretboard in a Week</title>
 <meta name="color-scheme" content="light dark">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=IBM+Plex+Mono:wght@400;600&display=swap">
 <style>
 [hidden]{display:none!important}
 /* Layout concept: one working column. A wide rosewood fretboard anchors every panel and the notes, drills and checkpoints sit around it. */
@@ -148,6 +148,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline
 input[type=range]{accent-color:var(--accent);width:180px}
 .foot{margin-top:22px;color:var(--muted);font-size:13px;max-width:70ch}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+:root[data-theme="light"]{--bg:#f7f6f2;--panel:#ffffff;--line:#bcc5ee;--fg:#1a34c4;--muted:#46529b;--accent:#284bff;--root:#d6ff3d;--on-root:#14207a;--wood:#14207a;--wood2:#1a2a94;--fretline:#7f94ff;--nut:#f7f6f2;--string:#d5dcff;--inlay:#4a60de;--stk:#f7f6f2;--stk-ink:#14207a;--stk-dim:#3a50c8;--stk-dim-ink:#e4e8ff;--pair:#8cc4ee;--font-body:'Bricolage Grotesque',system-ui,sans-serif;--font-mono:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;color-scheme:light}
+h1,h2,h3{font-weight:800;font-variation-settings:"wdth" 75,"opsz" 96;color:#284bff}
 </style>
 </head><body>
 <div class="wrap">
@@ -206,7 +208,7 @@ input[type=range]{accent-color:var(--accent);width:180px}
 
   <section class="panel" id="free">
     <h2>Free play</h2>
-    <p class="sub">Pick a pattern, switch on a drone, and play only the lit notes. Red dots are home. Start and end your phrases there and everything you play will sound right.</p>
+    <p class="sub">Pick a pattern, switch on a drone, and play only the lit notes. Lime dots are home. Start and end your phrases there and everything you play will sound right.</p>
     <div class="bctl">
       <div class="seg" id="fpPat"><button type="button" data-v="box" aria-pressed="true">Pentatonic box</button><button type="button" data-v="open" aria-pressed="false">Open position</button><button type="button" data-v="all" aria-pressed="false">Stickers only</button></div>
       <div class="seg" id="fpHome"><button type="button" data-v="0" aria-pressed="true">Minor home</button><button type="button" data-v="1" aria-pressed="false">Major home</button></div>
@@ -218,7 +220,7 @@ input[type=range]{accent-color:var(--accent);width:180px}
       <li>Switch on a drone from the bar at the top. For the A minor box use A. For the major home use C.</li>
       <li>Play slowly and name each note as you play it.</li>
       <li>Make a three-note idea, then repeat it on a different string.</li>
-      <li>End every phrase on a red dot.</li>
+      <li>End every phrase on a lime dot.</li>
       <li>Slide the box up the neck. The same fingers play a new key.</li>
     </ol>
   </section>
@@ -450,7 +452,7 @@ var DAYS=[
  free:{pat:'box',r:5,major:true},
  rule:'Today you stop counting. See the note, hear it, and move.',
  learn:['The timed test. You get 60 seconds with the stickers covered. Name as many random notes as you can. Aim for 20.',
-  'Two homes. The same box has a second home. With the red dot on C at low E fret 8 it sounds major. Play the same notes and finish on C.',
+  'Two homes. The same box has a second home. With the lime dot on C at low E fret 8 it sounds major. Play the same notes and finish on C.',
   'Slide the box. Move it to fret 7 for B minor, fret 8 for C minor, fret 10 for D minor. Same fingers, new key.',
   'Tune before you jam. Use the five-fret check in Stay in tune at the bottom of the page.'],
  drills:[[2,'Timed test. Press Start 60-second test in the quiz and beat your best.'],

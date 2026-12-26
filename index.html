@@ -12,11 +12,10 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Songbook">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#dfe9f2" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0e1722" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#284bff">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Source+Sans+3:wght@400;600;700&family=Zilla+Slab:wght@500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=IBM+Plex+Mono:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,400&display=swap">
 <style>
 /* Layout: app shell. Song picker and title on top, a sticky row of views, one view at a time, metronome dock pinned to the bottom. */
 :root{
@@ -887,22 +886,11 @@ select,textarea,input[type=text]{border-radius:10px}
 @media (prefers-reduced-motion:no-preference){.vtab,.tab,.btn{transition:background-color .15s,box-shadow .15s}}
 </style>
 <link rel="stylesheet" href="pro.css">
+<link rel="stylesheet" href="look.css">
 </head>
 <body>
 
-<header class="top gut"><div class="wrap">
-  <div class="setlist" id="songTabs" role="tablist" aria-label="Songs"></div>
-  <div class="setbar" id="setBar" hidden></div>
-  <div class="byline" id="byline"></div>
-  <h1 id="songTitle">Open Mic Songbook</h1>
-  <div class="facts" id="facts"></div>
-  <div class="banner" id="installHint" hidden>
-    <p><b>Install the app:</b> tap the Share button in Safari, then <b>Add to Home Screen</b>. It then opens full screen and works offline.</p>
-    <button class="btn sm" id="installClose" type="button">Got it</button>
-  </div>
-</div></header>
-
-<nav class="views gut" aria-label="Views"><div class="in" role="tablist">
+<nav class="views gut" aria-label="Views"><div class="bar"><span class="logo">Songbook</span><div class="in" role="tablist">
   <button class="vtab" role="tab" type="button" data-view="songs" aria-selected="true">Songs</button>
   <button class="vtab" role="tab" type="button" data-view="play" aria-selected="false">Play</button>
   <button class="vtab" role="tab" type="button" data-view="chart" aria-selected="false">Song</button>
@@ -910,7 +898,19 @@ select,textarea,input[type=text]{border-radius:10px}
   <button class="vtab" role="tab" type="button" data-view="chords" aria-selected="false">Chords</button>
     <button class="vtab" role="tab" type="button" data-view="prep" aria-selected="false">Practice<span class="rec-dot" id="recDot" hidden></span></button>
   <button class="vtab" role="tab" type="button" data-view="more" aria-selected="false">More</button>
-</div></nav>
+</div><div class="rl-seg inst" role="group" aria-label="Your instrument"><button type="button" data-inst="guitar">Guitar</button><button type="button" data-inst="piano">Piano</button></div></div></nav>
+
+<header class="top gut"><div class="wrap">
+  <div class="setlist" id="songTabs" role="tablist" aria-label="Songs"></div>
+  <div class="setbar" id="setBar" hidden></div>
+  <h1 id="songTitle">Open Mic Songbook</h1>
+  <div class="byline" id="byline"></div>
+  <div class="facts" id="facts"></div>
+  <div class="banner" id="installHint" hidden>
+    <p><b>Install the app:</b> tap the Share button in Safari, then <b>Add to Home Screen</b>. It then opens full screen and works offline.</p>
+    <button class="btn sm" id="installClose" type="button">Got it</button>
+  </div>
+</div></header>
 
 <main class="gut"><div class="wrap">
 
@@ -921,37 +921,17 @@ select,textarea,input[type=text]{border-radius:10px}
 <div id="view-play" hidden>
   <section class="block pl">
     <div class="pl-path" id="plPath" role="group" aria-label="Steps for learning this song"></div>
-    <div class="pl-why"><div class="rl-seg inst" role="group" aria-label="Your instrument"><button type="button" data-inst="guitar">Guitar</button><button type="button" data-inst="piano">Piano</button></div><p id="plWhy"></p><button class="btn sm" type="button" id="plEdit">Edit this song</button></div>
-    <div class="pl-ctrl">
-
-      <button class="btn primary pl-go" id="plGo" type="button"><span id="plGoIcon" aria-hidden="true">&#9654;</span> <span id="plGoTxt">Play</span></button>
-      <button class="btn" id="plRestart" type="button">Start over</button>
-      <label class="f" for="plFrom">From<select id="plFrom"></select></label>
-      <label class="chk pl-loop" for="plLoop"><input type="checkbox" id="plLoop"> Loop it</label>
-      <label class="f" for="plSpeed">Speed<select id="plSpeed"></select></label>
-      <label class="chk pl-gtr" for="plGtr"><input type="checkbox" id="plGtr" checked> <span class="gw">3D guitar</span><span class="pw">3D piano</span></label>
-    </div>
-    <div class="pl-seekrow" id="plSeekRow" hidden>
-      <input type="range" id="plSeek" min="0" max="1000" value="0" step="1" aria-label="Position in the song">
-      <span class="pl-time" id="plTime">0:00</span>
-    </div>
-    <div class="pl-src" id="plSrcBox">
-      <div class="rl-seg pl-mode" id="plMode" role="group" aria-label="Play with"><span class="rl-lbl">Play with</span>
-        <button type="button" data-m="track" aria-pressed="false">My track</button>
-        <button type="button" data-m="band" aria-pressed="true">App band</button>
-      </div>
-      <p class="fine" id="plSrc"></p>
-      <button class="btn sm primary" id="plTime1" type="button" hidden>Time my track</button>
-      <button class="btn sm" id="plTime2" type="button" hidden>Tap each chord instead</button>
-    </div>
-    <div class="pl-hear" id="plHear" hidden>
-      <label class="f" for="plHearS" id="plHearF" hidden>Hear<select id="plHearS"></select></label>
-      <button class="btn sm" id="plSplit" type="button">Mute the guitar or vocals</button>
-      <p class="fine" id="plSplitN">Splits your recording on this device, once per song. It takes a few minutes, and the first time it downloads about 90 MB. Keep the app open.</p>
-      <div class="pl-splitw" id="plSplitW" hidden><div class="as-bar"><i id="plSplitB"></i></div><p class="fine" id="plSplitT" aria-live="off"></p><button class="btn sm" id="plSplitX" type="button">Stop</button></div>
-    </div>
+    <div class="pl-why"><p id="plWhy"></p><button class="btn sm" type="button" id="plEdit">Edit this song</button></div>
     <div class="pl-stage" id="plStage">
-      <div class="pl-left">
+      <div class="pl-neck" id="plNeck">
+    <div class="pl-flat" id="plFlat" hidden></div>
+    <div class="rl-3d pl-3d" id="pl3d" hidden>
+      <canvas aria-label="3D guitar showing the chord to play now"></canvas>
+      <div class="rl-3dbar"><button class="btn sm" type="button" id="plCamNeck">Follow the chord</button><button class="btn sm" type="button" data-skin></button><span class="fine" id="pl3dMsg">The guitar shows the shape to play now and slides to it. Drag to look around.</span></div>
+    </div>
+      </div>
+      <div class="pl-side">
+        <div class="pl-nowc">
     <div class="pl-head">
       <div class="pl-now">
         <div class="pl-sec" id="plSec">Ready</div>
@@ -962,12 +942,8 @@ select,textarea,input[type=text]{border-radius:10px}
       <div class="pl-next"><small>Next</small><div class="pl-nname" id="plNext">–</div><div class="pl-in" id="plIn"></div></div>
     </div>
     <div class="pl-meter" aria-hidden="true"><i id="plFill"></i></div>
-    <div class="rl-3d pl-3d" id="pl3d" hidden>
-      <canvas aria-label="3D guitar showing the chord to play now"></canvas>
-      <div class="rl-3dbar"><button class="btn sm" type="button" id="plCamNeck">Follow the chord</button><button class="btn sm" type="button" data-skin></button><span class="fine" id="pl3dMsg">The guitar shows the shape to play now and slides to it. Drag to look around.</span></div>
-    </div>
-      </div>
-      <div class="pl-right">
+        </div>
+        <div class="pl-right" id="plRight">
     <div class="pl-lyrhead">
       <h3>Lyrics and chords</h3>
       <div class="pl-lyrbtns">
@@ -977,7 +953,42 @@ select,textarea,input[type=text]{border-radius:10px}
       </div>
     </div>
     <div class="pl-lyr" id="plLyr"></div>
+        </div>
       </div>
+      <div class="pl-desk" id="plDesk">
+    <div class="pl-ctrl">
+
+      <button class="btn primary pl-go" id="plGo" type="button"><span id="plGoIcon" aria-hidden="true">&#9654;</span> <span id="plGoTxt">Play</span></button>
+      <button class="btn" id="plRestart" type="button">Start over</button>
+      <label class="f" for="plFrom">From<select id="plFrom"></select></label>
+      <label class="chk pl-loop" for="plLoop"><input type="checkbox" id="plLoop"> Loop it</label>
+      <label class="f" for="plSpeed">Speed<select id="plSpeed"></select></label>
+      <label class="chk pl-gtr" for="plGtr"><input type="checkbox" id="plGtr" checked> <span class="gw">3D guitar</span><span class="pw">3D piano</span></label>
+      <div class="rl-seg pl-mode" id="plMode" role="group" aria-label="Play with"><span class="rl-lbl">Play with</span>
+        <button type="button" data-m="track" aria-pressed="false">My track</button>
+        <button type="button" data-m="band" aria-pressed="true">App band</button>
+      </div>
+    </div>
+    <div class="pl-seekrow" id="plSeekRow" hidden>
+      <input type="range" id="plSeek" min="0" max="1000" value="0" step="1" aria-label="Position in the song">
+      <span class="pl-time" id="plTime">0:00</span>
+    </div>
+      </div>
+      <div class="rl-seg pl-pane" id="plPane" role="group" aria-label="Show"><button type="button" data-p="chart" aria-pressed="true">Song chart</button><button type="button" data-p="lyrics" aria-pressed="false">Lyrics</button></div>
+      <div class="pl-chart" id="plChart" tabindex="0" role="group" aria-label="Song chart"></div>
+    </div>
+    <div class="pl-set">
+    <div class="pl-src" id="plSrcBox">
+      <p class="fine" id="plSrc"></p>
+      <button class="btn sm primary" id="plTime1" type="button" hidden>Time my track</button>
+      <button class="btn sm" id="plTime2" type="button" hidden>Tap each chord instead</button>
+    </div>
+    <div class="pl-hear" id="plHear" hidden>
+      <label class="f" for="plHearS" id="plHearF" hidden>Hear<select id="plHearS"></select></label>
+      <button class="btn sm" id="plSplit" type="button">Mute the guitar or vocals</button>
+      <p class="fine" id="plSplitN">Splits your recording on this device, once per song. It takes a few minutes, and the first time it downloads about 90 MB. Keep the app open.</p>
+      <div class="pl-splitw" id="plSplitW" hidden><div class="as-bar"><i id="plSplitB"></i></div><p class="fine" id="plSplitT" aria-live="off"></p><button class="btn sm" id="plSplitX" type="button">Stop</button></div>
+    </div>
     </div>
     <div id="plBtSlot"></div>
   </section>
@@ -986,7 +997,7 @@ select,textarea,input[type=text]{border-radius:10px}
 <div id="view-chart" hidden>
   <section class="block" style="padding-top:16px">
     <div class="panel">
-      <div class="rl-seg inst" role="group" aria-label="Your instrument"><button type="button" data-inst="guitar">Guitar</button><button type="button" data-inst="piano">Piano</button></div>
+      
       <div class="row">
         <label class="f" for="keySel">Sounding key<select id="keySel"></select></label>
         <label class="f" for="capoSel">Capo fret
@@ -1449,7 +1460,7 @@ select,textarea,input[type=text]{border-radius:10px}
 
 <!-- PREP -->
 <div id="view-chords" hidden>
-  <div class="inst-row"><div class="rl-seg inst" role="group" aria-label="Your instrument"><button type="button" data-inst="guitar">Guitar</button><button type="button" data-inst="piano">Piano</button></div></div>
+  
   <section class="block" id="chPiano" style="padding-top:12px">
     <h2>Chord finder</h2>
     <p class="sub">Pick any chord to see and hear every way to play it on the piano.</p>
