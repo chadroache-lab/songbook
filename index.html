@@ -409,6 +409,9 @@ body.v-play #view-bt section{padding-top:4px}
 .lists{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
 .check{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-top:1px solid var(--line)}
 .check:first-of-type{border-top:0}
+.wk h3{font-size:1.1rem}.wk h3:not(:first-child){margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}.wk p{margin:4px 0 10px}
+.wk-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:8px 0}.wk-row code{font-family:var(--mono);font-size:.88rem;overflow-wrap:anywhere}.wk-row small{grid-column:1/-1;color:var(--muted)}
+#routineList .vfbox{margin-bottom:10px}#routineList .vf-body{padding:0 16px 14px}
 .check input{margin-top:4px;width:20px;height:20px;flex:none;accent-color:var(--amber)}
 .check b{display:block}
 .check span{color:var(--muted);font-size:.92rem}
@@ -1291,6 +1294,7 @@ select,textarea,input[type=text]{border-radius:10px}
     <details class="panel rl-tunerbox" id="rl-trainer">
       <summary><span class="rl-tsum"><span class="gw">Fretboard</span><span class="pw">Keyboard</span> trainer</span><span class="rl-thint">Find notes fast, checked by your microphone</span></summary>
       <div class="rl-tbody">
+        <p class="sub gw">New to the neck? The 7-day course teaches every note, a string or two a day. <button class="btn sm" type="button" data-course>Open Fretboard in a Week</button></p>
         <div class="rl-controls">
           <div class="rl-field"><span class="rl-lbl">Drill</span>
             <div class="rl-seg" id="rl-trmode" role="group" aria-label="Drill type"><button type="button" data-v="find" aria-pressed="true">Find the note</button><button type="button" data-v="name" aria-pressed="false">Name the spot</button></div></div>
@@ -1493,6 +1497,12 @@ select,textarea,input[type=text]{border-radius:10px}
     <div class="panel" id="planList"></div>
     <p style="margin:10px 0 0"><button class="btn sm" id="planReset" type="button">Clear all ticks</button></p>
   </section>
+  <section class="block gw">
+    <h2>Practice routines</h2>
+    <p class="sub">Longer plans that run over days. Tick them off as you go.</p>
+    <div id="routineList"></div>
+    <p style="margin:10px 0 0"><button class="btn sm" type="button" data-course>Open Fretboard in a Week</button> <button class="btn sm" id="routineReset" type="button">Clear routine ticks</button></p>
+  </section>
     <section class="block" id="recSection">
     <h2>Record a take</h2>
     <div class="panel recbox">
@@ -1532,7 +1542,7 @@ select,textarea,input[type=text]{border-radius:10px}
 
 <!-- GUIDE -->
 <div id="view-guide" hidden>
-  <iframe id="guideFrame" aria-label="Field guide: app tour, music theory, glossary" style="display:block;width:100%;height:70vh;border:0;background:var(--bg)"></iframe>
+  <iframe id="guideFrame" title="Field guide: app tour, music theory, glossary" style="display:block;width:100%;height:70vh;border:0;background:var(--bg)"></iframe>
 </div>
 
 <!-- MORE -->
@@ -1547,9 +1557,22 @@ select,textarea,input[type=text]{border-radius:10px}
     <p class="status" id="songStatus" role="status"></p>
   </section>
   <section class="block">
-    <h2>Guide</h2>
-    <p class="sub">A tour of the app, music theory in plain words, and a glossary.</p>
-    <button class="btn" type="button" id="goGuide">Open the guide</button>
+    <h2>Guide and course</h2>
+    <p class="sub">A tour of the app, music theory in plain words, and a glossary. The 7-day course teaches the notes on the neck.</p>
+    <div class="row"><button class="btn" type="button" id="goGuide">Open the guide</button> <button class="btn gw" type="button" data-course>Open Fretboard in a Week</button></div>
+  </section>
+  <section class="block" id="workOn">
+    <h2>Add to this app</h2>
+    <p class="sub">This app is the one home for everything songbook. There are two ways to add to it.</p>
+    <div class="panel wk">
+      <h3>Add a song yourself</h3>
+      <p>Use your own recording. It takes a chart and a tab too, if you have them.</p>
+      <button class="btn primary" type="button" id="wkAdd">Add a song</button>
+      <h3>Ask Claude</h3>
+      <p>Start a message to Claude with one of these, then fill in the end. The change reaches this app as an Update prompt.</p>
+      <div class="wk-row"><code>/open-mic-songbook add the song </code><button class="btn sm" type="button" data-copy="/open-mic-songbook add the song ">Copy</button><small>A built-in song, with its key, tempo and chords looked up</small></div>
+      <div class="wk-row"><code>/open-mic-songbook change the app: </code><button class="btn sm" type="button" data-copy="/open-mic-songbook change the app: ">Copy</button><small>A new feature, a fix or a new look</small></div>
+    </div>
   </section>
   <section class="block">
     <h2>Back up</h2>

@@ -1,0 +1,709 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<title>Fretboard in a Week</title>
+<meta name="color-scheme" content="light dark">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+[hidden]{display:none!important}
+/* Layout concept: one working column. A wide rosewood fretboard anchors every panel and the notes, drills and checkpoints sit around it. */
+:root{
+  --bg:#edf1f5; --panel:#fbfcfd; --line:#d2dbe4; --fg:#132130; --muted:#566676;
+  --accent:#2f6489; --on-accent:#FFFFFF; --root:#C9461A; --on-root:#FFFFFF;
+  --good:#1B8A4B; --on-good:#FFFFFF; --bad:#B93434; --on-bad:#FFFFFF;
+  --wood:#43291B; --wood2:#52341F; --fretline:#B9BEC4; --nut:#E9E1CF; --string:#D9D3C3; --inlay:#7B6246;
+  --stk:#F3EEE1; --stk-ink:#2B2118; --stk-dim:#6F5C4A; --stk-dim-ink:#CFC3AF; --pair:#8cc4ee;
+  --font-display:'Bricolage Grotesque','Avenir Next','Segoe UI',system-ui,sans-serif;
+  --font-body:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --font-mono:'JetBrains Mono',ui-monospace,'SF Mono',Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f1823; --panel:#172331; --line:#273a4e; --fg:#e6edf4; --muted:#98a8b8;
+    --accent:#7fb0d6; --on-accent:#0f1823; --root:#FF8F5C; --on-root:#2B1007;
+    --good:#4CD08A; --on-good:#04220F; --bad:#FF7A7A; --on-bad:#2B0808;
+    --wood:#3A2518; --wood2:#46301F; --fretline:#8E949B; --nut:#CFC6B2; --string:#C9C3B3; --inlay:#6A5238;
+    --stk:#EFE8D6; --stk-ink:#2B2118; --stk-dim:#5C4C3D; --stk-dim-ink:#B8AB97; --pair:#8cc4ee;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f1823; --panel:#172331; --line:#273a4e; --fg:#e6edf4; --muted:#98a8b8;
+  --accent:#7fb0d6; --on-accent:#0f1823; --root:#FF8F5C; --on-root:#2B1007;
+  --good:#4CD08A; --on-good:#04220F; --bad:#FF7A7A; --on-bad:#2B0808;
+  --wood:#3A2518; --wood2:#46301F; --fretline:#8E949B; --nut:#CFC6B2; --string:#C9C3B3; --inlay:#6A5238;
+  --stk:#EFE8D6; --stk-ink:#2B2118; --stk-dim:#5C4C3D; --stk-dim-ink:#B8AB97; --pair:#8cc4ee;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 var(--font-body);padding-block:28px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1040px;margin:0 auto}
+h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0;letter-spacing:-0.01em}
+h1{font-size:clamp(2.1rem,6vw,3.4rem);line-height:1.02;font-weight:700}
+h2{font-size:1.5rem;line-height:1.15;font-weight:700}
+h3{font-size:1.05rem;font-weight:600}
+p{margin:0}
+button{font-family:inherit}
+.kicker,.eyebrow,.glabel{font:600 11px/1.2 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.top{display:flex;flex-direction:column;gap:10px}
+.lede{max-width:60ch;color:var(--muted);font-size:1.05rem}
+.prog{display:flex;align-items:center;gap:12px;margin-top:4px;flex-wrap:wrap}
+.bars{display:flex;gap:4px}
+.bars i{width:28px;height:8px;border-radius:2px;background:var(--line);display:block}
+.bars i.on{background:var(--accent)}
+.prog .txt{font:500 12px var(--font-mono);color:var(--muted)}
+
+.bar{display:flex;flex-wrap:wrap;gap:12px 24px;margin-top:22px;padding:12px 14px;background:var(--panel);border:1px solid var(--line);border-radius:10px}
+.grp{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.seg{display:inline-flex;flex-wrap:wrap}
+.seg button{font:500 13px/1 var(--font-body);padding:9px 12px;min-height:36px;background:var(--panel);color:var(--fg);border:1px solid var(--line);margin-left:-1px;cursor:pointer}
+.seg button:first-child{border-radius:7px 0 0 7px;margin-left:0}
+.seg button:last-child{border-radius:0 7px 7px 0}
+.seg button:only-child{border-radius:7px}
+.seg button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent);position:relative;z-index:1}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:22px}
+.days button{text-align:left;padding:10px;border:1px solid var(--line);background:var(--panel);border-radius:9px;cursor:pointer;color:var(--fg);display:flex;flex-direction:column;gap:4px}
+.days .dn{font:600 11px var(--font-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.days .ds{font:600 13px/1.25 var(--font-body)}
+.days button[aria-selected="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.days button[aria-selected="true"] .dn{color:var(--accent)}
+@media (max-width:760px){.days{display:flex;overflow-x:auto;padding-bottom:4px}.days button{flex:0 0 116px}}
+
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px;margin-top:14px}
+.panel>h2{margin-bottom:6px}
+.day-head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.day-head .eyebrow{margin-bottom:8px}
+.done{display:flex;align-items:center;gap:8px;font-weight:500;cursor:pointer}
+.done input{width:18px;height:18px;accent-color:var(--accent)}
+.rule{margin-top:14px;padding:12px 14px;background:var(--bg);border-radius:8px;max-width:78ch}
+.rule b{font:600 11px var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--accent);display:block;margin-bottom:4px}
+.sub{color:var(--muted);max-width:70ch}
+.bctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:16px 0 10px}
+.board-scroll{overflow-x:auto;border-radius:10px}
+.fb{display:block;width:100%;min-width:760px;height:auto}
+.fb .head{fill:var(--wood2)}
+.fb .board{fill:var(--wood)}
+.fb .fretline{stroke:var(--fretline);stroke-width:2}
+.fb .nut{stroke:var(--nut);stroke-width:6}
+.fb .strg{stroke:var(--string);stroke-linecap:round}
+.fb .inlay{fill:var(--inlay)}
+.fb .fnum,.fb .snum{font:500 11px var(--font-mono);fill:var(--muted);text-anchor:middle}
+.fb .fnum.lm{font-weight:700;fill:var(--fg)}
+.fb .pair{stroke:var(--pair);stroke-width:2.5;stroke-linecap:round;opacity:.95}
+.fb .dot{cursor:pointer}
+.fb .dot circle{fill:var(--stk);stroke:var(--stk-ink);stroke-width:1}
+.fb .dot text{font:700 12.5px var(--font-mono);fill:var(--stk-ink);text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.fb .dot.dim circle{fill:var(--stk-dim);stroke:none}
+.fb .dot.dim text{fill:var(--stk-dim-ink)}
+.fb .dot.hl circle{fill:var(--accent);stroke:var(--stk);stroke-width:2.5}
+.fb .dot.hl text{fill:var(--on-accent)}
+.fb .dot.root circle,.fb .dot.target circle{fill:var(--root);stroke:var(--stk);stroke-width:2.5}
+.fb .dot.root text,.fb .dot.target text{fill:var(--on-root)}
+.fb .dot.ghost circle{fill:none;stroke:var(--stk);stroke-width:1.5;stroke-dasharray:3 3}
+.fb .dot.ghost text{fill:var(--stk)}
+.fb .dot.found circle{fill:var(--good);stroke:var(--stk);stroke-width:2.5}
+.fb .dot.found text{fill:var(--on-good)}
+.fb .dot.wrong circle{fill:var(--bad);stroke:var(--stk);stroke-width:2.5}
+.fb .dot.wrong text{fill:var(--on-bad)}
+.fb .dot:focus-visible{outline:none}
+.fb .dot:focus-visible circle{stroke:#fff;stroke-width:3.5}
+
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;margin-top:20px}
+@media (max-width:760px){.cols{grid-template-columns:minmax(0,1fr)}}
+.learn{margin:10px 0 0;padding-left:1.15em;display:flex;flex-direction:column;gap:9px}
+.drills{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:10px}
+.drills li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:start;padding:10px 12px;border:1px solid var(--line);border-radius:8px}
+.tm{font:600 12px var(--font-mono);padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);cursor:pointer;white-space:nowrap;min-width:84px}
+.tm[aria-pressed="true"]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.check{margin-top:20px;padding-top:16px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;justify-content:space-between}
+.check .ct{max-width:62ch}
+.check .eyebrow{display:block;margin-bottom:4px}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.btn{font:600 13px/1 var(--font-body);padding:12px 14px;border-radius:8px;border:1px solid var(--accent);background:var(--accent);color:var(--on-accent);cursor:pointer}
+.btn.alt{background:transparent;color:var(--accent)}
+
+.qctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-top:14px}
+.prompt{font:600 1.15rem/1.3 var(--font-display);margin:14px 0 8px;min-height:1.5em}
+.answers{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.answers button{font:700 1.1rem var(--font-mono);min-width:52px;padding:12px 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer}
+.answers button:hover:not(:disabled){border-color:var(--accent)}
+.answers button:disabled{opacity:.55;cursor:default}
+.stats{display:flex;gap:6px 18px;flex-wrap:wrap;font:500 12px var(--font-mono);color:var(--muted);margin-top:12px}
+.stats b{color:var(--fg);font-weight:700}
+
+.recipe{margin:14px 0 0;padding-left:1.2em;display:flex;flex-direction:column;gap:8px;max-width:78ch}
+.info{margin-top:12px;font-weight:500}
+.tune{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.trow{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;padding:10px 12px;border:1px solid var(--line);border-radius:8px}
+.trow .tx{flex:1 1 280px}
+.tbtn{display:inline-flex;gap:6px}
+.tbtn button{font:600 12px var(--font-mono);padding:9px 12px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer}
+.tbtn button:hover{border-color:var(--accent)}
+.refrow{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px;align-items:center}
+.refrow button{font:700 13px var(--font-mono);padding:9px 13px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer;min-width:48px}
+.refrow button:hover{border-color:var(--accent)}
+input[type=range]{accent-color:var(--accent);width:180px}
+.foot{margin-top:22px;color:var(--muted);font-size:13px;max-width:70ch}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head><body>
+<div class="wrap">
+  <header class="top">
+    <p class="kicker">Standard tuning · E A D G B E</p>
+    <h1>Fretboard in a Week</h1>
+    <p class="lede">Seven days, a few short drills a day. Your stickers carry you at the start. By the end you cover them and prove you know the neck.</p>
+    <div class="prog"><div class="bars" id="bars"></div><span class="txt" id="progTxt"></span></div>
+  </header>
+
+  <div class="bar" role="toolbar" aria-label="Board settings">
+    <div class="grp"><span class="glabel">View</span>
+      <div class="seg" data-g="flip"><button type="button" data-v="0" aria-pressed="true">Player view</button><button type="button" data-v="1" aria-pressed="false">Tab view</button></div></div>
+    <div class="grp"><span class="glabel">Names</span>
+      <div class="seg" data-g="flat"><button type="button" data-v="0" aria-pressed="true">Sharps ♯</button><button type="button" data-v="1" aria-pressed="false">Flats ♭</button></div></div>
+    <div class="grp"><span class="glabel">Tap to hear</span>
+      <div class="seg" data-g="sound"><button type="button" data-v="1" aria-pressed="true">On</button><button type="button" data-v="0" aria-pressed="false">Off</button></div></div>
+    <div class="grp"><span class="glabel">Drone</span>
+      <div class="seg" data-g="drone"><button type="button" data-v="off" aria-pressed="true">Off</button><button type="button" data-v="A" aria-pressed="false">A</button><button type="button" data-v="C" aria-pressed="false">C</button><button type="button" data-v="D" aria-pressed="false">D</button><button type="button" data-v="E" aria-pressed="false">E</button><button type="button" data-v="G" aria-pressed="false">G</button></div></div>
+  </div>
+
+  <nav class="days" id="days" role="tablist" aria-label="Days"></nav>
+
+  <section class="panel" id="dayPanel" role="tabpanel">
+    <div class="day-head">
+      <div><p class="eyebrow" id="dEyebrow"></p><h2 id="dTitle"></h2></div>
+      <label class="done" for="doneBox"><input type="checkbox" id="doneBox"> I passed today&rsquo;s checkpoint</label>
+    </div>
+    <p class="rule" id="dRule"></p>
+    <div class="bctl" id="dCtl"></div>
+    <div class="board-scroll" id="dayBoard"></div>
+    <div class="cols">
+      <div><h3>Learn</h3><ul class="learn" id="dLearn"></ul></div>
+      <div><h3>Drills</h3><ol class="drills" id="dDrills"></ol></div>
+    </div>
+    <div class="check">
+      <div class="ct"><span class="eyebrow">Checkpoint</span><p id="dCheck"></p></div>
+      <div class="btns"><button type="button" class="btn" id="goQuiz">Quiz these strings</button><button type="button" class="btn alt" id="goFree" hidden>Open in Free play</button></div>
+    </div>
+  </section>
+
+  <section class="panel" id="quiz">
+    <h2>Quiz</h2>
+    <p class="sub">The board is covered. Name the lit dot, or tap every place a note lives. Pick the strings you want to train.</p>
+    <div class="qctl">
+      <div class="seg" id="qMode"><button type="button" data-v="name" aria-pressed="true">Name the note</button><button type="button" data-v="find" aria-pressed="false">Find the note</button></div>
+      <div class="grp"><span class="glabel">Strings</span><div class="seg" id="qStr"></div></div>
+      <div class="seg" id="qAcc"><button type="button" data-v="0" aria-pressed="true">Natural notes</button><button type="button" data-v="1" aria-pressed="false">With ♯ and ♭</button></div>
+    </div>
+    <p class="prompt" id="qPrompt" aria-live="polite"></p>
+    <div class="board-scroll" id="quizBoard"></div>
+    <div class="answers" id="answers"></div>
+    <div class="stats" id="qStats"></div>
+    <div class="btns" style="margin-top:14px"><button type="button" class="btn" id="qTimed">Start 60-second test</button><button type="button" class="btn alt" id="qReset">Reset score</button></div>
+  </section>
+
+  <section class="panel" id="free">
+    <h2>Free play</h2>
+    <p class="sub">Pick a pattern, switch on a drone, and play only the lit notes. Red dots are home. Start and end your phrases there and everything you play will sound right.</p>
+    <div class="bctl">
+      <div class="seg" id="fpPat"><button type="button" data-v="box" aria-pressed="true">Pentatonic box</button><button type="button" data-v="open" aria-pressed="false">Open position</button><button type="button" data-v="all" aria-pressed="false">Stickers only</button></div>
+      <div class="seg" id="fpHome"><button type="button" data-v="0" aria-pressed="true">Minor home</button><button type="button" data-v="1" aria-pressed="false">Major home</button></div>
+      <label class="grp" id="fpSlideWrap" for="fpSlide"><span class="glabel">Slide the box</span><input type="range" id="fpSlide" min="0" max="9" value="5"><output id="fpOut" class="glabel"></output></label>
+    </div>
+    <div class="board-scroll" id="freeBoard"></div>
+    <p class="info" id="fpInfo"></p>
+    <ol class="recipe">
+      <li>Switch on a drone from the bar at the top. For the A minor box use A. For the major home use C.</li>
+      <li>Play slowly and name each note as you play it.</li>
+      <li>Make a three-note idea, then repeat it on a different string.</li>
+      <li>End every phrase on a red dot.</li>
+      <li>Slide the box up the neck. The same fingers play a new key.</li>
+    </ol>
+  </section>
+
+  <section class="panel" id="tuning">
+    <h2>Stay in tune</h2>
+    <p class="sub">Tune the low E with the tuner in the Riffs tab. Then check each string against the one beside it. Play the fretted note and the open string together. They should sound like one note with no wobble. Tune up to the pitch, and if you overshoot, drop below it and come back up.</p>
+    <div class="tune" id="tuneRows"></div>
+    <div class="refrow" id="refRow"><span class="glabel" style="margin-right:6px">Reference pitches</span></div>
+    <p class="foot">These tones are generated on your device. They work for a quick ear check. The tuner in the Riffs tab is the final word.</p>
+  </section>
+
+  <p class="foot">When the week is done, keep one two-minute quiz as your daily warm-up. Progress ticks are saved on this device and go into the app’s backup.</p>
+</div>
+
+<script>
+(function(){
+'use strict';
+var SHARP=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
+var FLAT=['C','D♭','D','E♭','E','F','G♭','G','A♭','A','B♭','B'];
+var NATS=[0,2,4,5,7,9,11];
+var STR=[{n:6,m:40},{n:5,m:45},{n:4,m:50},{n:3,m:55},{n:2,m:59},{n:1,m:64}];
+var ORD={6:'6th',5:'5th',4:'4th',3:'3rd',2:'2nd',1:'1st'};
+var FRETS=12;
+var G={flip:false,flat:false,sound:true};
+var boards=[];
+var KEY='osb:fretweek';   // osb: keeps it in the app's backup file
+var store=(function(){var s=null;try{var raw=localStorage.getItem(KEY);if(raw)s=JSON.parse(raw);}catch(e){}
+  s=s||{};s.done=s.done||[];s.bestStreak=s.bestStreak||0;s.bestTimed=s.bestTimed||0;return s;})();
+function save(){try{localStorage.setItem(KEY,JSON.stringify(store));}catch(e){}}
+function $(s){return document.querySelector(s);}
+function nm(pc){return (G.flat?FLAT:SHARP)[pc];}
+function pcOf(s,f){return (STR[s].m+f)%12;}
+function isNat(pc){return NATS.indexOf(pc)!==-1;}
+function fmt(sec){var m=Math.floor(sec/60),s=sec%60;return m+':'+(s<10?'0':'')+s;}
+function r1(n){return Math.round(n*10)/10;}
+function goto(el){var rm=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;try{el.scrollIntoView({behavior:rm?'auto':'smooth',block:'start'});}catch(e){el.scrollIntoView();}}
+function setPressed(seg,btn){[].forEach.call(seg.children,function(x){x.setAttribute('aria-pressed',x===btn?'true':'false');});}
+
+/* ---------- audio ---------- */
+var ac=null,droneNodes=null;
+function ctx(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)();}catch(e){ac=null;}}
+  if(ac&&ac.state==='suspended'){try{ac.resume();}catch(e){}}return ac;}
+function freq(m){return 440*Math.pow(2,(m-69)/12);}
+function pluck(m,force){
+  if(!G.sound&&!force)return;var a=ctx();if(!a)return;var t=a.currentTime;
+  var g=a.createGain();g.gain.setValueAtTime(0.0001,t);
+  g.gain.exponentialRampToValueAtTime(0.3,t+0.008);g.gain.exponentialRampToValueAtTime(0.0001,t+1.6);g.connect(a.destination);
+  [[1,'triangle',1],[2,'sine',0.35]].forEach(function(p){
+    var o=a.createOscillator(),og=a.createGain();o.type=p[1];o.frequency.value=freq(m)*p[0];og.gain.value=p[2];
+    o.connect(og);og.connect(g);o.start(t);o.stop(t+1.7);});
+}
+var DRONE={A:45,C:48,D:50,E:52,G:55};
+function stopDrone(){
+  if(!droneNodes)return;var d=droneNodes;droneNodes=null;
+  try{var t=d.a.currentTime;d.master.gain.cancelScheduledValues(t);
+    d.master.gain.setValueAtTime(Math.max(d.master.gain.value,0.0001),t);
+    d.master.gain.exponentialRampToValueAtTime(0.0001,t+0.4);
+    d.oscs.forEach(function(o){o.stop(t+0.5);});}catch(e){}
+}
+function setDrone(k){
+  stopDrone();if(!k)return;var a=ctx();if(!a)return;var t=a.currentTime;
+  var master=a.createGain();master.gain.setValueAtTime(0.0001,t);master.gain.exponentialRampToValueAtTime(0.1,t+0.6);master.connect(a.destination);
+  var oscs=[];
+  [0,7,12].forEach(function(iv,i){
+    var o=a.createOscillator();o.type=i===1?'sine':'triangle';o.frequency.value=freq(DRONE[k]+iv);
+    var g=a.createGain();g.gain.value=i===0?1:0.5;o.connect(g);g.connect(master);o.start();oscs.push(o);});
+  droneNodes={master:master,oscs:oscs,a:a};
+}
+
+/* ---------- fretboard ---------- */
+var W=980,H=268,NUT=66,END=962,L=(END-NUT)/0.5,TOP=34,GAP=39;
+var THICK=[3.4,2.8,2.2,1.7,1.3,1];
+function fx(n){return NUT+L*(1-Math.pow(2,-n/12));}
+function dx(f){return f===0?NUT-30:(fx(f-1)+fx(f))/2;}
+function dy(s){return TOP+(G.flip?5-s:s)*GAP;}
+
+function Board(host,cfg){
+  var self=this;
+  this.host=host;
+  this.c={focus:null,hl:null,overlay:null,pairs:null,cover:false,noReveal:false,showAcc:false,target:null,found:null,wrong:null,show:null,onDot:null};
+  Object.assign(this.c,cfg||{});
+  this.revealed={};
+  function hit(e){var g=e.target.closest&&e.target.closest('[data-s]');if(!g)return false;
+    self.hit(+g.getAttribute('data-s'),+g.getAttribute('data-f'));return true;}
+  host.addEventListener('click',function(e){hit(e);});
+  host.addEventListener('keydown',function(e){if(e.key!=='Enter'&&e.key!==' ')return;if(hit(e))e.preventDefault();});
+  boards.push(this);
+  this.draw();
+}
+Board.prototype.set=function(o){Object.assign(this.c,o);this.draw();};
+Board.prototype.hit=function(s,f){
+  pluck(STR[s].m+f);
+  if(this.c.cover&&!this.c.noReveal){var k=s+','+f;this.revealed[k]=!this.revealed[k];}
+  if(this.c.onDot)this.c.onDot(s,f);
+  this.draw();
+};
+Board.prototype.draw=function(){
+  var c=this.c,o=[],s,f,n;
+  var ae=document.activeElement,fk=null;
+  if(ae&&this.host.contains(ae)&&ae.getAttribute)fk=ae.getAttribute('data-k');
+  var top=TOP-19,bot=TOP+5*GAP+19;
+  o.push('<svg class="fb" viewBox="0 0 '+W+' '+H+'" role="group" aria-label="Guitar fretboard, open strings and frets 1 to 12">');
+  o.push('<rect class="head" x="2" y="'+top+'" width="'+(NUT-2)+'" height="'+(bot-top)+'" rx="6"/>');
+  o.push('<rect class="board" x="'+NUT+'" y="'+top+'" width="'+(END-NUT)+'" height="'+(bot-top)+'" rx="4"/>');
+  [3,5,7,9].forEach(function(n){o.push('<circle class="inlay" cx="'+r1(dx(n))+'" cy="'+(TOP+2.5*GAP)+'" r="7"/>');});
+  [1.5,3.5].forEach(function(k){o.push('<circle class="inlay" cx="'+r1(dx(12))+'" cy="'+(TOP+k*GAP)+'" r="7"/>');});
+  for(n=1;n<=FRETS;n++)o.push('<line class="fretline" x1="'+r1(fx(n))+'" x2="'+r1(fx(n))+'" y1="'+top+'" y2="'+bot+'"/>');
+  o.push('<line class="nut" x1="'+NUT+'" x2="'+NUT+'" y1="'+top+'" y2="'+bot+'"/>');
+  for(s=0;s<6;s++)o.push('<line class="strg" x1="4" x2="'+END+'" y1="'+dy(s)+'" y2="'+dy(s)+'" stroke-width="'+THICK[s]+'"/>');
+  o.push('<text class="fnum" x="36" y="262">open</text>');
+  for(f=1;f<=FRETS;f++)o.push('<text class="fnum'+([3,5,7,9,12].indexOf(f)!==-1?' lm':'')+'" x="'+r1(dx(f))+'" y="262">'+f+'</text>');
+  for(s=0;s<6;s++)o.push('<text class="snum" x="10" y="'+(dy(s)+4)+'">'+STR[s].n+'</text>');
+  if(c.pairs)c.pairs.forEach(function(p){
+    o.push('<line class="pair" x1="'+r1(dx(p[1]))+'" y1="'+dy(p[0])+'" x2="'+r1(dx(p[3]))+'" y2="'+dy(p[2])+'"/>');});
+  for(s=0;s<6;s++)for(f=0;f<=FRETS;f++){
+    var pc=pcOf(s,f),nat=isNat(pc),key=s+','+f;
+    var ov=c.overlay?c.overlay[key]:null;
+    if(!(nat||c.showAcc||ov))continue;
+    var inFocus=!c.focus||c.focus.indexOf(s)!==-1;
+    var role='base';
+    if(ov)role=ov==='root'?'root':'hl';
+    else if(c.overlay)role='dim';
+    else if(!inFocus)role='dim';
+    else if(c.hl&&c.hl.length){role=c.hl.indexOf(pc)!==-1?'hl':'dim';}
+    if(!nat&&role==='dim')continue;
+    if(!nat&&role==='base')role='ghost';
+    var isT=c.target&&c.target.s===s&&c.target.f===f;
+    if(c.found&&c.found[key])role='found';
+    else if(c.wrong&&c.wrong[key])role='wrong';
+    else if(isT)role='target';
+    var label=nm(pc);
+    var covered=c.cover&&!this.revealed[key]&&!(c.show&&c.show[key])&&role!=='found'&&role!=='wrong';
+    if(role==='target'&&covered)label='?';
+    else if(covered)label='';
+    var x=r1(dx(f)),y=dy(s),r=role==='ghost'?12:15;
+    var aria=ORD[STR[s].n]+' string, fret '+f+(covered?'':', '+nm(pc));
+    o.push('<g class="dot '+role+'" data-s="'+s+'" data-f="'+f+'" data-k="'+key+'" tabindex="'+(role==='dim'?-1:0)+'" role="button" aria-label="'+aria+'">'+
+      '<circle cx="'+x+'" cy="'+y+'" r="'+r+'"/><text x="'+x+'" y="'+y+'">'+label+'</text></g>');
+  }
+  o.push('</svg>');
+  this.host.innerHTML=o.join('');
+  if(fk){var el=this.host.querySelector('[data-k="'+fk+'"]');if(el&&el.focus){try{el.focus({preventScroll:true});}catch(e){}}}
+};
+function redrawAll(){boards.forEach(function(b){b.draw();});}
+
+/* ---------- patterns ---------- */
+var SHAPES=[[0,2,2],[1,3,2],[2,4,3],[3,5,3]];
+function octavePairs(pc){
+  var out=[];
+  SHAPES.forEach(function(p){for(var f=0;f<=FRETS;f++){if(pcOf(p[0],f)===pc&&f+p[2]<=FRETS)out.push([p[0],f,p[1],f+p[2]]);}});
+  return out;
+}
+function twinPairs(){
+  var out=[];for(var f=5;f<=FRETS;f++){if(isNat(pcOf(0,f)))out.push([0,f,1,f-5]);}return out;
+}
+function boxOverlay(r,major){
+  var offs=[[0,3],[0,2],[0,2],[0,2],[0,3],[0,3]];
+  var rootPc=(40+r+(major?3:0))%12,m={};
+  offs.forEach(function(row,s){row.forEach(function(d){var f=r+d;m[s+','+f]=(pcOf(s,f)===rootPc)?'root':'hl';});});
+  return {map:m,rootPc:rootPc};
+}
+
+/* ---------- days ---------- */
+var ALL=[0,1,2,3,4,5];
+var DAYS=[
+{short:'Low E',title:'The low E string',mins:'about 15 min',focus:[0],strings:[0],
+ rule:'The notes run A B C D E F G, then start over. Only E to F and B to C sit one fret apart with nothing between them.',
+ learn:['Open strings from thick to thin are E A D G B E. Say it as Eddie Ate Dynamite, Good Bye Eddie.',
+  'The natural notes on the low E string sit at frets 0, 1, 3, 5, 7, 8, 10 and 12. They read E F G A B C D E.',
+  'Learn four anchors first. Fret 3 is G, fret 5 is A, fret 8 is C and fret 12 is E again.',
+  'Count from the nearest anchor. B is two frets above A, so it is fret 7. D is two frets above C, so it is fret 10.'],
+ drills:[[3,'Walk the string. Play frets 0 to 12 and say each note out loud, then walk back down. Do three round trips.'],
+  [4,'Cover and call. Press Cover stickers above. Pick a fret, say the note, then tap the dot to check. Cycle through frets 3, 8, 5, 12, 7 and 10.'],
+  [5,'Run the quiz on the low E string until you get 10 in a row.']],
+ check:'I can name any natural note on the low E string in about a second, without counting up from the open string.'},
+{short:'A string',title:'The A string',mins:'about 15 min',focus:[0,1],strings:[0,1],twins:true,
+ rule:'A note on the low E string sits 5 frets lower on the A string. The A string is the same pattern, starting earlier.',
+ learn:['The natural notes on the A string are open A, fret 2 B, fret 3 C, fret 5 D, fret 7 E, fret 8 F, fret 10 G and fret 12 A.',
+  'The blue lines show twin notes. Low E fret 8 is C. A string fret 3 is the same C.',
+  'Play low E fret 5 and the open A string together. They are the same pitch. This is also how you tune.',
+  'Anchors on the A string are fret 3 for C, fret 5 for D, fret 7 for E and fret 12 for A.'],
+ drills:[[3,'Walk the A string up and down, saying each note.'],
+  [4,'Twin notes. Pick any note on the low E string and find it 5 frets lower on the A string. Do six of them.'],
+  [5,'Run the quiz on strings 6 and 5 until you get 12 in a row.']],
+ check:'I can name notes on both thick strings with the stickers covered, and find the same note on the other string.'},
+{short:'D and G',title:'The D and G strings',mins:'about 20 min',focus:[0,1,2,3],strings:[2,3],picker:true,defaultPick:0,
+ rule:'Moving to the next string up means going back 5 frets. The one exception is G to B, where you go back 4.',
+ learn:['The natural notes on the D string are open D, fret 2 E, fret 3 F, fret 5 G, fret 7 A, fret 9 B, fret 10 C and fret 12 D.',
+  'On the G string they are open G, fret 2 A, fret 4 B, fret 5 C, fret 7 D, fret 9 E, fret 10 F and fret 12 G.',
+  'One note, four places. C is low E fret 8, A string fret 3, D string fret 10 and G string fret 5. Pick a note above to light it up.',
+  'The inlay dots at frets 3, 5, 7 and 9, and the double dot at 12, are your map. Use them to know where you are before you read a sticker.'],
+ drills:[[4,'Walk the D string, then the G string, saying each note.'],
+  [5,'Same note, four places. Pick C, then G, then E. Find each one on strings 6 to 3 before you check the board.'],
+  [5,'Run the quiz on strings 4 and 3. Then add strings 6 and 5 and run it again.']],
+ check:'I can find C, G and E on the four thick strings in under 15 seconds each.'},
+{short:'B and high E',title:'The B and high E strings',mins:'about 20 min',focus:[4,5],strings:[4,5],
+ rule:'The high E string is the low E string again, two octaves higher. You already know it.',
+ learn:['The natural notes on the B string are open B, fret 1 C, fret 3 D, fret 5 E, fret 6 F, fret 8 G, fret 10 A and fret 12 B.',
+  'The high E string reads E F G A B C D E at frets 0, 1, 3, 5, 7, 8, 10 and 12, exactly like the low E string.',
+  'The B string is 4 frets back from the G string. G string fret 4 and open B are the same note.',
+  'Row check. Fret 5 reads A D G C E A from thick to thin. Fret 10 reads D G C F A D.'],
+ drills:[[3,'Walk the low E string, then the high E string. The notes match.'],
+  [4,'Walk the B string, saying each note. Then cover the stickers and do it again.'],
+  [6,'Run the quiz on all six strings until you get 10 in a row.']],
+ check:'With stickers covered, I can name 10 random natural notes in a row across all six strings.'},
+{short:'Octaves',title:'Octave shapes',mins:'about 20 min',focus:null,strings:ALL,picker:true,octave:true,defaultPick:7,
+ rule:'An octave is the same note higher. On the guitar it is always the same shape, so you can find any note twice.',
+ learn:['From the low E or A string, go up two strings and two frets. Low E fret 3 and D string fret 5 are both G.',
+  'From the D or G string, go up two strings and three frets. D string fret 5 and B string fret 8 are both G.',
+  'The blue lines show the shapes. Pick a different note above and watch the same four shapes appear.',
+  'Use the shape to double check. Find a note once, then find its octave. If both agree, you are right.'],
+ drills:[[4,'Shape of the day. Pick a note above and trace each blue octave pair with your finger.'],
+  [5,'Run the quiz in Find the note mode on all strings. Do G, C and A.'],
+  [4,'Blind octave. Call out a note and fret, then play its octave without looking at the board.']],
+ check:'Given any natural note, I can find three places for it on the board within 10 seconds.'},
+{short:'Sharps and flats',title:'Sharps and flats',mins:'about 20 min',focus:null,strings:ALL,acc:true,boxToggle:true,
+ free:{pat:'box',r:5,major:false},
+ rule:'Your stickers cover the natural notes. A sharp sits one fret above a sticker and a flat sits one fret below.',
+ learn:['Between most stickers there is one empty fret. It is the sharp of the note on its left and the flat of the note on its right. Low E fret 4 is G♯, also called A♭.',
+  'Dashed dots are notes with no sticker. E to F and B to C have no gap, so there is no E♯ and no B♯ to learn.',
+  'If you play only sticker notes you stay in C major, or A minor. Everything sounds right. End on C for a bright feel or A for a darker one.',
+  'Tap Show the A minor box. It sits at fret 5, uses only sticker notes, and is the safest place to start free play.'],
+ drills:[[4,'Fill the gaps. Name every dashed dot on the A string, then switch between sharp and flat names.'],
+  [4,'Box walk. Play the 12 notes of the box slowly, up and down, naming each one.'],
+  [6,'Drone jam. Switch on the A drone and improvise with box notes only. End each phrase on A.']],
+ check:'I can play the box up and down, name any note in it, and end a phrase on A.'},
+{short:'Free play',title:'Navigate it',mins:'about 25 min',focus:null,strings:ALL,cover:true,
+ free:{pat:'box',r:5,major:true},
+ rule:'Today you stop counting. See the note, hear it, and move.',
+ learn:['The timed test. You get 60 seconds with the stickers covered. Name as many random notes as you can. Aim for 20.',
+  'Two homes. The same box has a second home. With the red dot on C at low E fret 8 it sounds major. Play the same notes and finish on C.',
+  'Slide the box. Move it to fret 7 for B minor, fret 8 for C minor, fret 10 for D minor. Same fingers, new key.',
+  'Tune before you jam. Use the five-fret check in Stay in tune at the bottom of the page.'],
+ drills:[[2,'Timed test. Press Start 60-second test in the quiz and beat your best.'],
+  [6,'Two homes. Use the A drone with the box, then the C drone with the same box.'],
+  [6,'Slide it. Move the box to fret 7, 8 and 10 and play eight notes in each.']],
+ check:'I can name 20 notes in 60 seconds, and I can free play for five minutes inside the box without staring at the neck.'}
+];
+
+var dayBoard=new Board($('#dayBoard'),{});
+var cur=0,coverOn=false,pickPc=null,boxOn=false,timers={};
+
+function clearTimers(){Object.keys(timers).forEach(function(k){clearInterval(timers[k]);});timers={};}
+function applyDay(){
+  var d=DAYS[cur];
+  var cfg={focus:d.focus||null,showAcc:!!d.acc,cover:coverOn,hl:null,pairs:null,overlay:null};
+  if(d.picker&&pickPc!==null){cfg.hl=[pickPc];if(d.octave)cfg.pairs=octavePairs(pickPc);}
+  if(d.twins)cfg.pairs=twinPairs();
+  if(d.boxToggle&&boxOn)cfg.overlay=boxOverlay(5,false).map;
+  dayBoard.revealed={};
+  dayBoard.set(cfg);
+}
+function renderTabs(){
+  $('#days').innerHTML=DAYS.map(function(d,i){
+    var done=store.done.indexOf(i)!==-1;
+    return '<button type="button" role="tab" aria-selected="'+(i===cur)+'" data-i="'+i+'"><span class="dn">Day '+(i+1)+(done?' ✓':'')+'</span><span class="ds">'+d.short+'</span></button>';
+  }).join('');
+  var n=store.done.length;
+  $('#bars').innerHTML=DAYS.map(function(d,i){return '<i class="'+(store.done.indexOf(i)!==-1?'on':'')+'"></i>';}).join('');
+  $('#progTxt').textContent=n+' of 7 days done';
+}
+function showDay(i){
+  cur=i;var d=DAYS[i];clearTimers();
+  coverOn=!!d.cover;pickPc=(d.picker&&d.defaultPick!=null)?d.defaultPick:null;boxOn=false;
+  $('#dEyebrow').textContent='Day '+(i+1)+' of 7 · '+d.mins;
+  $('#dTitle').textContent=d.title;
+  $('#dRule').innerHTML='<b>Today&rsquo;s rule</b>'+d.rule;
+  $('#dLearn').innerHTML=d.learn.map(function(t){return '<li>'+t+'</li>';}).join('');
+  $('#dDrills').innerHTML=d.drills.map(function(x,k){var sec=x[0]*60;
+    return '<li><span>'+x[1]+'</span><button type="button" class="tm" data-id="'+k+'" data-sec="'+sec+'" aria-pressed="false">Start '+fmt(sec)+'</button></li>';}).join('');
+  $('#dCheck').textContent=d.check;
+  $('#doneBox').checked=store.done.indexOf(i)!==-1;
+  $('#goFree').hidden=!d.free;
+  var h='<div class="seg"><button type="button" id="bCover" aria-pressed="'+coverOn+'">Cover stickers</button></div>';
+  if(d.picker){h+='<div class="grp"><span class="glabel">Show note</span><div class="seg" id="bPick">'+NATS.map(function(pc){
+    return '<button type="button" data-pc="'+pc+'" aria-pressed="'+(pickPc===pc)+'">'+nm(pc)+'</button>';}).join('')+'</div></div>';}
+  if(d.boxToggle)h+='<div class="seg"><button type="button" id="bBox" aria-pressed="false">Show the A minor box</button></div>';
+  $('#dCtl').innerHTML=h;
+  renderTabs();applyDay();
+}
+$('#days').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;showDay(+b.getAttribute('data-i'));});
+$('#dCtl').addEventListener('click',function(e){
+  var b=e.target.closest('button');if(!b)return;
+  if(b.id==='bCover'){coverOn=!coverOn;b.setAttribute('aria-pressed',String(coverOn));}
+  else if(b.id==='bBox'){boxOn=!boxOn;b.setAttribute('aria-pressed',String(boxOn));}
+  else if(b.hasAttribute('data-pc')){var pc=+b.getAttribute('data-pc');pickPc=(pickPc===pc)?null:pc;
+    [].forEach.call(b.parentNode.children,function(x){x.setAttribute('aria-pressed',String(+x.getAttribute('data-pc')===pickPc));});}
+  applyDay();
+});
+$('#dDrills').addEventListener('click',function(e){
+  var b=e.target.closest('.tm');if(!b)return;
+  var id=b.getAttribute('data-id'),sec=+b.getAttribute('data-sec');
+  if(timers[id]){clearInterval(timers[id]);delete timers[id];b.textContent='Start '+fmt(sec);b.setAttribute('aria-pressed','false');return;}
+  var left=sec;b.setAttribute('aria-pressed','true');b.textContent=fmt(left);
+  timers[id]=setInterval(function(){left--;
+    if(left<=0){clearInterval(timers[id]);delete timers[id];b.textContent='Done';b.setAttribute('aria-pressed','false');}
+    else b.textContent=fmt(left);},1000);
+});
+$('#doneBox').addEventListener('change',function(){
+  var i=store.done.indexOf(cur);
+  if(this.checked&&i===-1)store.done.push(cur);
+  if(!this.checked&&i!==-1)store.done.splice(i,1);
+  save();renderTabs();
+});
+
+/* ---------- settings bar ---------- */
+document.querySelector('.bar').addEventListener('click',function(e){
+  var b=e.target.closest('button');if(!b)return;
+  var seg=b.parentNode,key=seg.getAttribute('data-g'),v=b.getAttribute('data-v');
+  if(!key)return;
+  if(key==='flip')G.flip=v==='1';
+  else if(key==='flat')G.flat=v==='1';
+  else if(key==='sound')G.sound=v==='1';
+  else if(key==='drone')setDrone(v==='off'?null:v);
+  setPressed(seg,b);
+  if(key==='flip'||key==='flat'){showDayControlsRefresh();redrawAll();qRender();drawFree();}
+});
+function showDayControlsRefresh(){
+  var bp=$('#bPick');if(bp)[].forEach.call(bp.children,function(x){x.textContent=nm(+x.getAttribute('data-pc'));});
+}
+
+/* ---------- quiz ---------- */
+var Q={mode:'name',strings:[0],acc:false,score:0,miss:0,streak:0,target:null,pc:null,found:{},wrong:{},need:0,t0:0,locked:false,over:false,timedEnd:null,timeLeft:0,timer:null,nt:null,qid:0,last:'',msg:''};
+var qBoard=new Board($('#quizBoard'),{cover:true,noReveal:true,onDot:function(s,f){qTap(s,f);}});
+
+function buildStrChips(){
+  var h='';
+  for(var s=0;s<6;s++)h+='<button type="button" data-s="'+s+'" aria-pressed="'+(Q.strings.indexOf(s)!==-1)+'">'+STR[s].n+'</button>';
+  h+='<button type="button" data-all="1" aria-pressed="'+(Q.strings.length===6)+'">All</button>';
+  $('#qStr').innerHTML=h;
+}
+function qPool(){
+  var arr=[];Q.strings.forEach(function(s){for(var f=0;f<=FRETS;f++){var pc=pcOf(s,f);if(isNat(pc)||Q.acc)arr.push([s,f]);}});
+  return arr;
+}
+function qNext(){
+  clearTimeout(Q.nt);Q.qid++;Q.locked=false;Q.over=false;Q.found={};Q.wrong={};Q.msg='';
+  if(Q.mode==='name'){
+    var pool=qPool(),pick,tries=0;
+    do{pick=pool[Math.floor(Math.random()*pool.length)];tries++;}while(pool.length>1&&pick.join()===Q.last&&tries<12);
+    Q.last=pick.join();Q.target={s:pick[0],f:pick[1]};Q.pc=pcOf(pick[0],pick[1]);Q.need=0;
+  }else{
+    var pcs=Q.acc?[0,1,2,3,4,5,6,7,8,9,10,11]:NATS,pc,t=0;
+    do{pc=pcs[Math.floor(Math.random()*pcs.length)];t++;}while(pc===Q.pc&&t<12);
+    Q.pc=pc;Q.target=null;Q.t0=Date.now();Q.need=0;
+    Q.strings.forEach(function(s){for(var f=0;f<=FRETS;f++)if(pcOf(s,f)===pc)Q.need++;});
+  }
+  qRender();
+}
+function qRender(){
+  var c={focus:Q.strings,showAcc:Q.acc,cover:true,noReveal:true,target:null,found:Q.found,wrong:Q.wrong,show:null};
+  if(Q.mode==='name'&&Q.target){c.target=Q.target;if(Q.locked){c.show={};c.show[Q.target.s+','+Q.target.f]=true;}}
+  qBoard.set(c);
+  var p;
+  if(Q.over)p=Q.msg;
+  else if(Q.mode==='name')p=Q.locked?Q.msg:'Which note is the lit dot?';
+  else p=Q.locked?Q.msg:'Tap every '+nm(Q.pc)+' on the lit strings. '+Object.keys(Q.found).length+' of '+Q.need+' found.';
+  $('#qPrompt').textContent=p;
+  var pcs=Q.acc?[0,1,2,3,4,5,6,7,8,9,10,11]:NATS;
+  $('#answers').innerHTML=pcs.map(function(pc){return '<button type="button" data-pc="'+pc+'"'+((Q.locked||Q.over)?' disabled':'')+'>'+nm(pc)+'</button>';}).join('');
+  $('#answers').hidden=Q.mode!=='name';
+  renderStats();
+  $('#qTimed').textContent=Q.timedEnd?'Stop test':'Start 60-second test';
+}
+function renderStats(){
+  var t=Q.timedEnd?'<span>Time <b>'+Math.ceil(Q.timeLeft/1000)+'s</b></span>':'';
+  $('#qStats').innerHTML=t+'<span>Correct <b>'+Q.score+'</b></span><span>Missed <b>'+Q.miss+'</b></span><span>Streak <b>'+Q.streak+'</b></span><span>Best streak <b>'+store.bestStreak+'</b></span><span>Best 60-second test <b>'+store.bestTimed+'</b></span>';
+}
+function good(){Q.score++;Q.streak++;if(Q.streak>store.bestStreak){store.bestStreak=Q.streak;save();}}
+function answer(pc){
+  if(Q.locked||Q.over||Q.mode!=='name')return;
+  Q.locked=true;var ok=pc===Q.pc,key=Q.target.s+','+Q.target.f;
+  if(ok){good();Q.found[key]=true;Q.msg='Correct, '+nm(Q.pc)+'.';}
+  else{Q.miss++;Q.streak=0;Q.wrong[key]=true;Q.msg='That one is '+nm(Q.pc)+'.';}
+  qRender();
+  Q.nt=setTimeout(qNext,ok?(Q.timedEnd?250:650):(Q.timedEnd?600:1500));
+}
+function qTap(s,f){
+  if(Q.locked||Q.over||Q.mode!=='find'||Q.strings.indexOf(s)===-1)return;
+  var key=s+','+f;if(Q.found[key])return;
+  if(pcOf(s,f)===Q.pc){
+    Q.found[key]=true;
+    if(Object.keys(Q.found).length>=Q.need){
+      Q.locked=true;good();Q.msg='All '+Q.need+' found in '+((Date.now()-Q.t0)/1000).toFixed(1)+' seconds.';
+      qRender();Q.nt=setTimeout(qNext,Q.timedEnd?250:1300);return;
+    }
+    qRender();
+  }else{
+    Q.miss++;Q.streak=0;Q.wrong[key]=true;qRender();
+    var id=Q.qid;setTimeout(function(){if(Q.qid===id&&Q.wrong[key]){delete Q.wrong[key];qRender();}},700);
+  }
+}
+function resetScore(){Q.score=0;Q.miss=0;Q.streak=0;}
+function stopTimed(){clearInterval(Q.timer);Q.timer=null;Q.timedEnd=null;}
+function tick(){
+  Q.timeLeft=Math.max(0,Q.timedEnd-Date.now());
+  if(Q.timeLeft<=0){
+    stopTimed();clearTimeout(Q.nt);Q.locked=true;Q.over=true;
+    if(Q.score>store.bestTimed){store.bestTimed=Q.score;save();}
+    Q.msg='Time. '+Q.score+' correct and '+Q.miss+' missed. Your best is '+store.bestTimed+'. Press Reset score to keep practicing.';
+    qRender();
+  }else renderStats();
+}
+function startTimed(){
+  stopTimed();resetScore();Q.timedEnd=Date.now()+60000;Q.timeLeft=60000;
+  Q.timer=setInterval(tick,250);qNext();
+}
+$('#qTimed').addEventListener('click',function(){if(Q.timedEnd){stopTimed();qNext();}else startTimed();});
+$('#qReset').addEventListener('click',function(){stopTimed();resetScore();qNext();});
+$('#answers').addEventListener('click',function(e){var b=e.target.closest('button');if(b&&!b.disabled)answer(+b.getAttribute('data-pc'));});
+$('#qMode').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;Q.mode=b.getAttribute('data-v');setPressed(this,b);stopTimed();qNext();});
+$('#qAcc').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;Q.acc=b.getAttribute('data-v')==='1';setPressed(this,b);stopTimed();qNext();});
+$('#qStr').addEventListener('click',function(e){
+  var b=e.target.closest('button');if(!b)return;
+  if(b.hasAttribute('data-all'))Q.strings=ALL.slice();
+  else{var s=+b.getAttribute('data-s'),i=Q.strings.indexOf(s);
+    if(i===-1)Q.strings.push(s);else if(Q.strings.length>1)Q.strings.splice(i,1);}
+  Q.strings.sort();buildStrChips();stopTimed();qNext();
+});
+function quizFor(strings,acc){
+  Q.strings=strings.slice();Q.acc=!!acc;stopTimed();resetScore();
+  buildStrChips();
+  setPressed($('#qAcc'),$('#qAcc').children[Q.acc?1:0]);
+  qNext();goto($('#quiz'));
+}
+$('#goQuiz').addEventListener('click',function(){var d=DAYS[cur];quizFor(d.strings||ALL,d.acc);});
+
+/* ---------- free play ---------- */
+var fp={pat:'box',r:5,major:false};
+var freeBoard=new Board($('#freeBoard'),{noReveal:true});
+function fpOverlay(){
+  var m={},info='',s,f,pc;
+  if(fp.pat==='box'){
+    var b=boxOverlay(fp.r,fp.major),rp=b.rootPc;m=b.map;
+    var iv=fp.major?[0,2,4,7,9]:[0,3,5,7,10];
+    info=nm(rp)+(fp.major?' major':' minor')+' pentatonic. Notes: '+iv.map(function(x){return nm((rp+x)%12);}).join(' ')+'. Home note '+nm(rp)+' is red.';
+  }else{
+    var rootPc=fp.major?0:9,maxF=fp.pat==='open'?3:FRETS;
+    for(s=0;s<6;s++)for(f=0;f<=maxF;f++){pc=pcOf(s,f);if(isNat(pc))m[s+','+f]=(pc===rootPc)?'root':'hl';}
+    info=(fp.pat==='open'?'Open position, frets 0 to 3. ':'Every sticker note on the neck. ')+(fp.major?'C major, home note C is red. ':'A natural minor, home note A is red. ')+'The notes are the same either way.';
+  }
+  return {map:m,info:info};
+}
+function drawFree(){
+  var o=fpOverlay();freeBoard.set({overlay:o.map});
+  $('#fpInfo').textContent=o.info;
+  $('#fpSlideWrap').hidden=fp.pat!=='box';
+  $('#fpOut').textContent='fret '+fp.r;
+}
+function syncFreeUI(){
+  var p=$('#fpPat');[].forEach.call(p.children,function(x){x.setAttribute('aria-pressed',String(x.getAttribute('data-v')===fp.pat));});
+  var h=$('#fpHome');[].forEach.call(h.children,function(x){x.setAttribute('aria-pressed',String((x.getAttribute('data-v')==='1')===fp.major));});
+  $('#fpSlide').value=fp.r;
+}
+$('#fpPat').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;fp.pat=b.getAttribute('data-v');syncFreeUI();drawFree();});
+$('#fpHome').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;fp.major=b.getAttribute('data-v')==='1';syncFreeUI();drawFree();});
+$('#fpSlide').addEventListener('input',function(){fp.r=+this.value;drawFree();});
+$('#goFree').addEventListener('click',function(){var d=DAYS[cur];if(d.free){fp.pat=d.free.pat;fp.r=d.free.r;fp.major=d.free.major;syncFreeUI();drawFree();goto($('#free'));}});
+
+/* ---------- tuning ---------- */
+var TUNE=[[0,5,1],[1,5,2],[2,5,3],[3,4,4],[4,5,5]];
+var OPENNAME=['E','A','D','G','B','E'];
+$('#tuneRows').innerHTML=TUNE.map(function(t){
+  var fr=STR[t[0]].m+t[1],op=STR[t[2]].m;
+  return '<div class="trow"><span class="tx">Press the '+ORD[STR[t[0]].n]+' string at fret '+t[1]+' and compare it with the open '+OPENNAME[t[2]]+' string ('+ORD[STR[t[2]].n]+').</span>'+
+    '<span class="tbtn"><button type="button" data-a="'+fr+'">Fretted</button><button type="button" data-a="'+op+'">Open</button><button type="button" data-a="'+fr+','+op+'">Both</button></span></div>';
+}).join('');
+STR.forEach(function(s,i){
+  var b=document.createElement('button');b.type='button';b.setAttribute('data-a',String(s.m));b.textContent=s.n+' · '+OPENNAME[i];
+  $('#refRow').appendChild(b);
+});
+function playAttr(e){
+  var b=e.target.closest('[data-a]');if(!b)return;
+  b.getAttribute('data-a').split(',').forEach(function(m){pluck(+m,true);});
+}
+$('#tuneRows').addEventListener('click',playAttr);
+$('#refRow').addEventListener('click',playAttr);
+
+/* ---------- start ---------- */
+buildStrChips();
+showDay(0);
+quizFor0();
+function quizFor0(){qNext();}
+syncFreeUI();drawFree();
+})();
+</script>
+</body></html>

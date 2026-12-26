@@ -35,6 +35,8 @@ For each song it shows:
 - **Lyrics auto-scroll wait:** the lyrics card on the Song tab has a **Wait** menu (no wait, out the intro, or 5 to 30 seconds). Press start with "Start track too" ticked and the lyrics stay put through the intro, then scroll on time.
 - **Chords:** a chord finder. Pick any root and type (triads, sevenths, sus, add9, 6ths, power chords) to see every way to play it, from open shapes to barre shapes up the neck, with a colour-coded map of where each sits on the whole neck. A second mode shows all the chords of any key. Includes slash chords and tips. The Song tab's chord diagrams have a More button that jumps here. Tap **☆ Use in song** under any shape to save it for the current song: the Song tab then draws your shape for that chord (marked ★), and the saved list at the top of the Chords tab lets you remove it. Saved shapes are included in the backup. It is `chords.js`.
 - **Guide:** a field guide that works offline: how to add a song and follow the path, with a first-10-minutes checklist, a one-page flow chart of how music theory fits together, notes and keys on a guitar neck or a piano (a switch at the top, guitar by default), how chords are built (tap a chord to see and hear it, plus a chord builder), the circle of fifths and fourths, a searchable glossary of about 90 terms, and a **Quiz** of five-question rounds (fretboard notes, keys, chords, fifths and fourths, words, and an ear test) with a reason shown for every answer. It is the file `guide.html`, opened from More.
+- **Fretboard in a Week:** a seven-day course on every note of the neck, with drills, a timed quiz, free play over a drone and a tuning check. It is the file `fretboard.html`, opened from More, Practice and the trainer in Riffs. Guitar only.
+- **Practice routines:** in Practice, plans that run over days (a one-week mix, two weeks of fingerpicking, the Stairway intro in four sessions) with ticks that go into the backup.
 
 ## Install on an iPhone
 
@@ -45,6 +47,22 @@ For each song it shows:
 ## Privacy
 
 Lyrics, notes, ticks and recordings are stored only on the device that made them. Nothing is uploaded. Coach me › Watch my hands downloads the MediaPipe hand tracker from jsDelivr and its model from Google the first time; the video itself never leaves the device. Studio tracks are not in the backup, so export mixes you want to keep. Use **More › Save a backup** for lyrics and settings, and **Share** on each take to keep recordings.
+
+## One home
+
+This app is the only place the songbook is worked on. Older Claude pages were folded into it and are kept as copies only.
+
+| Older page | Where it is now |
+|---|---|
+| Open Mic Songbook (artifact) | The whole app |
+| No Stranger to the Rain | A built-in song |
+| Riff Lab | Riffs tab |
+| Whatisanote Field Guide | More › Open the guide (`guide.html`) |
+| Fretboard in a Week | More, Practice or Riffs › Open Fretboard in a Week (`fretboard.html`) |
+| Guitar Practice Routines, Stairway lesson plan | Practice › Practice routines (`ROUTINES` in `app.js`) |
+| Songbook design directions | Picked and built in 1.x. New looks are proposed as pictures first, then built here. |
+
+**More › Add to this app** tells its owner how to add a song or ask for a change.
 
 ## Adding songs
 

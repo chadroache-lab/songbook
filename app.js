@@ -1,7 +1,7 @@
 /* Open Mic Songbook app. Everything the person adds (lyrics, ticks, settings, recordings) stays on this device. */
 (function () {
   'use strict';
-  var APP_VERSION = '2.2.0';
+  var APP_VERSION = '2.3.0';
 
   /* ---------- small helpers ---------- */
   function $(id) { return document.getElementById(id); }
@@ -390,6 +390,36 @@
     ['If you lose your place, keep strumming', 'Hold the chord you are on and rejoin at the next line.'],
     ['Let the last chord ring', 'Hold it, look up, then stop your hand.']
   ];
+  /* plans that run over days, not tied to the open song. Ticks sit under osb:ck:routine:, so they are in the backup. */
+  var ROUTINES = [
+    { id: 'week', name: 'One-week mix', hint: 'Three or four sessions', about: 'Tears in Heaven, Redemption Song and the Hotel California intro. It joins up what you already know.', items: [
+      ['Start each session: chord changes, 5 minutes', 'Two or three chords you know, slow and in time with a metronome. Then speed up a little.'],
+      ['Tears in Heaven, 15 to 20 minutes', 'Learn about four bars at a time. Move on once those bars feel smooth at a slow tempo.'],
+      ['Redemption Song, two or three times this week', 'Play along with the recording, not only the tab, to work on feel and timing.'],
+      ['Hotel California intro, the stretch piece', 'Only the picking hand, over the first two chords, until it is smooth. Then add the other chords.'],
+      ['If the rhythm slips', 'Mute the strings with your left hand and drill the picking pattern alone. Then add the chord shapes back one at a time.'],
+      ['End each session: 5 minutes of anything', 'No goal. Play whatever sounds good.'],
+      ['By the weekend: record one full song', 'Rough is fine. Use Record a take below.']] },
+    { id: 'pima', name: 'Fingerpicking in two weeks', hint: 'Redemption Song chords', about: 'The chords are G, Em, C and D. A capo at fret 2 matches the original key. Thumb independence in week one is the hard part, so do not rush it.', items: [
+      ['Days 1 and 2: chord shapes only', 'One strum per chord, 5 to 10 minutes. Aim for no buzz and no muted strings.'],
+      ['Days 3 and 4: thumb alone', 'Bass notes in steady quarter notes at 60 to 70 BPM. Use the 6th or 5th string, whichever holds the root.'],
+      ['Days 5 and 6: one finger at a time', 'Add the index finger on the 3rd string, then the middle on the 2nd, then the ring on the 1st.'],
+      ['Days 7 and 8: the full pattern', 'Thumb, index, middle, ring on one chord for a minute or two. Then go back and forth between two chords.'],
+      ['Days 9 and 10: all four chords', 'Start at 50 to 60 BPM and raise it as it smooths out.'],
+      ['Day 11 on: make it musical', 'Play softer in the verses, try a hammer-on, and play along with a recording.']] },
+    { id: 'stairway', name: 'Stairway intro in four sessions', hint: 'About 20 minutes each', about: 'The first four bars, clean and even, not up to speed. Go up 4 to 5 BPM only after three clean passes. A tab you saved with the song is in its Riffs step.', items: [
+      ['Session 1: the falling bass line', 'Your thumb walks down the D string from fret 7 to fret 3. Move on when all five notes are even without looking.'],
+      ['Session 2: bars 1 and 2', 'Hold each shape and let the notes ring. Then practise only the change. Move on after three clean passes.'],
+      ['Session 3: bars 3 and 4', 'Then join bar 2 to bar 3. Move on when the join has no pause.'],
+      ['Session 4: all four bars at about 50 BPM', 'Record one take to play for your teacher.'],
+      ['Ask your teacher', 'Which fingers suit the first two shapes, how long each note should ring, and how to count the last bar.']] }
+  ];
+  function renderRoutines() {
+    $('routineList').innerHTML = ROUTINES.map(function (r) {
+      return '<details class="panel vfbox fold" id="rt-' + r.id + '"><summary><span class="vf-sum">' + esc(r.name) + '</span><span class="vf-hint">' + esc(r.hint) + '</span></summary><div class="vf-body"><p class="sub">' + esc(r.about) + '</p><div id="rtl-' + r.id + '"></div></div></details>';
+    }).join('');
+  }
+  function routineTicks() { ROUTINES.forEach(function (r) { checklist('rtl-' + r.id, 'routine:' + r.id, r.items); }); }
   function checklist(id, key, items) {
     var saved = store.get('ck:' + key, {});
     $(id).innerHTML = items.map(function (it, i) {
@@ -399,6 +429,7 @@
   }
   function renderPrep() {
     checklist('planList', 'plan:' + song.id, planItems());
+    routineTicks();
     checklist('listGear', 'gear', GEAR);
     checklist('listHost', 'host', HOST);
     checklist('listStage', 'stage', STAGE);
@@ -2656,6 +2687,7 @@
   });
 
   /* folded Chart sections remember whether you left them open */
+  renderRoutines();
   document.querySelectorAll('details.fold').forEach(function (d) {
     d.open = !!store.get('fold:' + d.id, false);
     d.addEventListener('toggle', function () { store.set('fold:' + d.id, d.open); });
@@ -3055,7 +3087,8 @@
   }
   function showGuide() {
     var f = $('guideFrame');
-    if (!f.getAttribute('src')) f.setAttribute('src', 'guide.html');
+    var c = store.get('guidePage', '') === 'course' && !Inst.is(), page = c ? 'fretboard.html' : 'guide.html';   // the course is about the guitar neck, so a piano gets the guide
+    if (f.getAttribute('src') !== page) { f.setAttribute('src', page); f.title = c ? 'Fretboard in a Week: a 7-day course' : 'Field guide: app tour, music theory, glossary'; }
     sizeGuide();
     var vh = document.querySelector('.views').offsetHeight;
     window.scrollTo(0, Math.max(0, f.getBoundingClientRect().top + window.scrollY - vh));
@@ -3138,6 +3171,10 @@
   $('planReset').addEventListener('click', function () {
     if (!armed(this, 'Tap again to clear')) return;
     store.set('ck:plan:' + song.id, {}); checklist('planList', 'plan:' + song.id, planItems());
+  });
+  $('routineReset').addEventListener('click', function () {
+    if (!armed(this, 'Tap again to clear')) return;
+    ROUTINES.forEach(function (r) { store.set('ck:routine:' + r.id, {}); }); routineTicks();
   });
 
   // lyrics
@@ -3349,7 +3386,15 @@
   setSong(store.get('song', song.id));
   setView(view);
   document.dispatchEvent(new CustomEvent('osb:ready'));
-  $('goGuide').addEventListener('click', function () { setView('guide'); });
+  $('goGuide').addEventListener('click', function () { store.set('guidePage', ''); setView('guide'); });
+  document.querySelectorAll('[data-course]').forEach(function (b) { b.addEventListener('click', function () { store.set('guidePage', 'course'); setView('guide'); }); });
+  $('wkAdd').addEventListener('click', function () { setView('songs'); window.SongIn.open(); });
+  $('workOn').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-copy]'); if (!b) return; var code = b.parentNode.querySelector('code');
+    function pick() { var r = document.createRange(), s = getSelection(); r.selectNodeContents(code); s.removeAllRanges(); s.addRange(r); toast('Press and hold the highlighted words to copy them.'); }
+    if (!navigator.clipboard) return pick();
+    navigator.clipboard.writeText(b.dataset.copy).then(function () { toast('Copied. Paste it into Claude and finish the line.'); }, pick);
+  });
   $('plEdit').addEventListener('click', function () { window.SongIn.open(song.id); });
   $('rl-learn').addEventListener('click', function () { window.Learn.riff(window.RiffLab.riff()); });
   document.addEventListener('osb:inst', function () {   // guitar to piano or back: every chart, diagram and 3D view follows
