@@ -1,10 +1,10 @@
 /* Open Mic Songbook service worker: keeps the app working offline. Bump VERSION on every release. */
-var VERSION = 'songbook-2.3.0';
+var VERSION = 'songbook-2.3.1';
 var SHELL = ['./', 'index.html', 'app.js', 'songs.js', 'riffs.js','chords.js', 'caged.js', 'follow.js', 'timing.js', 'guide.html', 'fretboard.html', 'guitar3d.js', 'stage3d.js', 'space3d.js', 'piano.js', 'piano3d.js', 'pro.js', 'pro.css', 'learn.js', 'coach.js', 'stage.js', 'studio.js', 'stems.js', 'splitter.js', 'analyze.js', 'addsong.js', 'lesson.js', 'home.js', 'tabscribe.js', 'clip.js', 'vendor/three.module.min.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 var FONT_CACHE = 'songbook-fonts';
 
 self.addEventListener('install', function (e) {
-  e.waitUntil(caches.open(VERSION).then(function (c) { return c.addAll(SHELL); }));
+  e.waitUntil(caches.open(VERSION).then(function (c) { return c.addAll(SHELL.map(function (u) { return new Request(u, { cache: 'reload' }); })); }));   // skip the browser's own cache, or an update can store the old files again
 });
 
 self.addEventListener('activate', function (e) {
